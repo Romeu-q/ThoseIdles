@@ -91,6 +91,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ExportSnapshotCommand = new AsyncCommand(ExportSnapshotAsync);
         OpenLogsCommand = new RelayCommand(() => OpenFolder(AppPaths.LogsFolder));
         OpenDataCommand = new RelayCommand(() => OpenFolder(AppPaths.Root));
+        OpenDeckHubCommand = new AsyncCommand(() => GetDeckTargetSession().OpenHubAsync("pokedex"));
+        OpenDeckTrackerCommand = new AsyncCommand(() => GetDeckTargetSession().OpenTrackerAsync());
+        OpenDeckToolsCommand = new AsyncCommand(() => GetDeckTargetSession().OpenToolsAsync());
 
         _memory.Sampled += OnMemorySampled;
         OnSessionStatusChanged();
@@ -112,6 +115,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand ExportSnapshotCommand { get; }
     public ICommand OpenLogsCommand { get; }
     public ICommand OpenDataCommand { get; }
+    public ICommand OpenDeckHubCommand { get; }
+    public ICommand OpenDeckTrackerCommand { get; }
+    public ICommand OpenDeckToolsCommand { get; }
+
+    private BrowserSession GetDeckTargetSession()
+    {
+        if ((_isSoloMode || _isFocusMode) && _focusedSlot >= 1 && _focusedSlot <= Accounts.Count)
+            return Accounts[_focusedSlot - 1].Session;
+        return Accounts.Take(VisibleAccounts).FirstOrDefault(a => a.IsRunning)?.Session ?? Accounts[0].Session;
+    }
 
     public string RuntimeVersion { get; } = ProfileManager.GetRuntimeVersion() ?? "não encontrado";
     public string DataFolder => AppPaths.Root;

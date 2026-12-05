@@ -25,7 +25,8 @@ public static class AppUpdateService
     /// <summary>Só baixa .exe que venha deste endereço (o autoteste troca pelo servidor local).</summary>
     public static string AllowedAssetPrefix { get; set; } = "https://github.com/Romeu-q/ThoseIdles/releases/download/";
 
-    private static readonly Regex AssetName = new(@"^ThoseIdles[^/\\]*\.exe$", RegexOptions.IgnoreCase);
+    // Nunca escolhe o executável do Launcher quando a Release publicar os dois juntos.
+    private static readonly Regex AssetName = new(@"^ThoseIdles(?!.*Launcher)[^/\\]*\.exe$", RegexOptions.IgnoreCase);
 
     public static Version CurrentVersion
     {
@@ -76,12 +77,18 @@ public static class AppUpdateService
                     var dl = a.TryGetProperty("browser_download_url", out var b) ? b.GetString() : null;
                     if (!AssetName.IsMatch(name) || dl is null) continue;
                     if (!dl.StartsWith(AllowedAssetPrefix, StringComparison.OrdinalIgnoreCase)) continue;
-                    assetUrl = dl;
-                    size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
                     var digest = a.TryGetProperty("digest", out var dg) ? dg.GetString() : null;
-                    if (digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
-                        sha = digest["sha256:".Length..].ToLowerInvariant();
-                    break;
+                    var candidateSha = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                        ? digest["sha256:".Length..].ToLowerInvariant()
+                        : null;
+                    var isExact = string.Equals(name, "ThoseIdles.exe", StringComparison.OrdinalIgnoreCase);
+                    if (assetUrl is null || isExact)
+                    {
+                        assetUrl = dl;
+                        size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
+                        sha = candidateSha;
+                        if (isExact) break;
+                    }
                 }
             }
             return new Release(Normalize(latest), tag, url, assetUrl, sha, size);

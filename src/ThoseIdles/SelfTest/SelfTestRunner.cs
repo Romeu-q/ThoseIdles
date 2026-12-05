@@ -346,6 +346,7 @@ public sealed class SelfTestRunner
             if (Environment.GetEnvironmentVariable("TI_SELFTEST_ONLY") == "ferramentas") await RunSniperTestsAsync();
             await RunHubTestAsync();
             await RunHubXpTestAsync();
+            await RunDeckTrackerToolsTestAsync();
             return;
         }
 
@@ -1097,7 +1098,7 @@ public sealed class SelfTestRunner
             {
                 await Task.Delay(500);
                 estadoXp = await NoHub("localStorage.getItem('pokeidle-painel.calculadora-xp.v2') || ''");
-                ficha = await NoHub("document.querySelector('.xpc-ficha-retorno')?.innerText || ''");
+                ficha = await NoHub("document.querySelector('.xpc-ficha-retorno')?.innerText || document.getElementById('xpc-ficha')?.value || ''");
                 int.TryParse(await NoHub("String(document.querySelectorAll('.ti-cacar').length)"), out botoesCacar);
             }
             // "▶ Caçar" na primeira hunt: o jogo deve receber hunt.select; simulamos o servidor confirmando.
@@ -1144,12 +1145,12 @@ public sealed class SelfTestRunner
                 })();
                 """);
             var botoes = false;
-            for (var i = 0; i < 30 && !(botoes = await core.ExecuteScriptAsync("['ti-fi-dex','ti-fi-xp','ti-fi-vale'].every(id => document.querySelector('#ficha-corpo .fi-acoes #' + id))") == "true"); i++)
+            for (var i = 0; i < 30 && !(botoes = await core.ExecuteScriptAsync("['ti-fi-dex','ti-fi-xp','ti-fi-vale','ti-fi-preco','ti-fi-tracker'].every(id => document.querySelector('#ficha-corpo .fi-acoes #' + id))") == "true"); i++)
                 await Task.Delay(100);
-            // O botão do Hub fica no perfil, na linha logo depois das moedas — nada flutuando sobre o jogo.
+            // Os 4 botões do Deck ficam no perfil, na linha logo depois das moedas — nada flutuando sobre o jogo.
             var pill = false;
             for (var i = 0; i < 30 && !(pill = await core.ExecuteScriptAsync(
-                "!!document.querySelector('.tr-moedas + #ti-dock.tr-moedas #ti-hub-btn.tr-moeda') && !document.querySelector('.ti-pill')") == "true"); i++)
+                "['ti-hub-btn','ti-xp-btn','ti-tracker-btn','ti-tools-btn'].every(id => document.querySelector('.tr-moedas + #ti-dock.tr-moedas #' + id + '.tr-moeda')) && !document.querySelector('.ti-pill')") == "true"); i++)
                 await Task.Delay(100);
             // Uma mensagem fora do combinado (rota desconhecida) não abre nada.
             await core.ExecuteScriptAsync("window.chrome.webview.postMessage({ ti: 'hub', rota: 'https://evil.example' })");
@@ -1178,11 +1179,102 @@ public sealed class SelfTestRunner
         });
     }
 
+    private async Task RunDeckTrackerToolsTestAsync()
+    {
+        await Test("Deck: Tracker PvP (/tracker) e Tools / Precificador (briaoale.github.io/tools) integrados", async () =>
+        {
+            var s = _manager[1];
+            var core = s.Core!;
+
+            // 1. Mensagens maliciosas recusadas
+            await core.ExecuteScriptAsync("window.chrome.webview.postMessage({ ti: 'tracker', nick: '../evil' })");
+            await core.ExecuteScriptAsync("window.chrome.webview.postMessage({ ti: 'tools', sub: 'https://evil.example/' })");
+            await Task.Delay(400);
+            var recusou = s.TrackerWindow is null && s.ToolsWindow is null;
+
+            // 2. Cria ficha #6 Charizard e testa "💎 Precificar" + "⚔ PvP"
+            await core.ExecuteScriptAsync("""
+                (() => {
+                  document.getElementById('ficha-corpo')?.remove();
+                  const d = document.createElement('div');
+                  d.id = 'ficha-corpo';
+                  const stat = (n, a, v) => `<div class="fi-stat"><span class="fi-stat-nome">${n}</span><b class="fi-stat-num">${a}</b><em class="fi-iv">IV ${v}</em></div>`;
+                  d.innerHTML = `<div class="fi-heroi"><div class="fi-heroi-info">
+                      <div class="fi-nome">Charizard</div><span class="fi-nivel-chip">Nv 523</span>
+                      <span class="tm-selo aoe">AoE</span>
+                      <div class="fi-placa pk-selo pk-selo-pot t4"><b>P4</b></div><div class="fi-placa pk-selo pk-selo-q t5"><b>1,796</b></div>
+                      <div class="fi-acoes"><button class="fi-calc fi-acao" id="fi-calc">Calcular</button></div></div></div>
+                    <section class="fi-cartao"><div class="fi-stats">${stat('HP','1.520',17)}${stat('ATK','1.300',25)}${stat('DEF','1.100',11)}${stat('SP.ATK','2.400',21)}${stat('SP.DEF','1.900',31)}${stat('SPD','1.200',5)}</div></section>
+                    <section class="fi-cartao"><div class="fi-placas"><div class="fi-placa"><b>#6 Charizard</b></div></div></section>`;
+                  document.body.appendChild(d);
+                })();
+                """);
+            for (var i = 0; i < 30 && await core.ExecuteScriptAsync("!!document.getElementById('ti-fi-preco')") != "true"; i++)
+                await Task.Delay(100);
+
+            await core.ExecuteScriptAsync("document.getElementById('ti-fi-preco').click()");
+            var abriuTools = await WaitUntil(() => s.ToolsWindow is not null && s.ToolsCore is not null, TimeSpan.FromSeconds(15));
+            var toolsSrc = "";
+            var toolsFicha = "";
+            if (abriuTools)
+            {
+                for (var i = 0; i < 40 && !toolsFicha.Contains("Charizard"); i++)
+                {
+                    await Task.Delay(400);
+                    toolsSrc = s.ToolsCore?.Source ?? "";
+                    try { toolsFicha = JsonDocument.Parse(await s.ToolsCore!.ExecuteScriptAsync("document.getElementById('ficha')?.value ?? ''")).RootElement.GetString() ?? ""; } catch { }
+                }
+            }
+
+            await core.ExecuteScriptAsync("document.getElementById('ti-fi-tracker').click()");
+            var abriuTracker = await WaitUntil(() => s.TrackerWindow is not null && s.TrackerCore is not null, TimeSpan.FromSeconds(15));
+            var trackerPkSrc = "";
+            if (abriuTracker)
+            {
+                for (var i = 0; i < 30 && !trackerPkSrc.EndsWith("/tracker/pokemon/6", StringComparison.OrdinalIgnoreCase); i++)
+                {
+                    await Task.Delay(300);
+                    trackerPkSrc = s.TrackerCore?.Source ?? "";
+                }
+                // Tenta navegar para /app dentro do Tracker: deve ser bloqueado para não derrubar a sessão principal!
+                s.TrackerCore!.Navigate("https://pokeidle.io/app");
+                await Task.Delay(700);
+            }
+            var bloqueouAppNoTracker = s.TrackerCore is not null && !s.TrackerCore.Source.Contains("/app", StringComparison.OrdinalIgnoreCase);
+
+            // 3. Clique em "⚔ Tracker PvP" no perfil do treinador com nick conhecido
+            await core.ExecuteScriptAsync("window.__tiHub.mesclar({ cheio: true, nick: 'TreinadorTeste', level: 500 })");
+            await core.ExecuteScriptAsync("document.getElementById('ti-tracker-btn')?.click()");
+            var trackerNickSrc = "";
+            for (var i = 0; abriuTracker && i < 30 && !trackerNickSrc.EndsWith("/tracker/j/TreinadorTeste", StringComparison.OrdinalIgnoreCase); i++)
+            {
+                await Task.Delay(250);
+                trackerNickSrc = s.TrackerCore?.Source ?? "";
+            }
+
+            await core.ExecuteScriptAsync("document.getElementById('ficha-corpo')?.remove()");
+            s.ToolsWindow?.Close();
+            s.TrackerWindow?.Close();
+
+            var ok = recusou && abriuTools
+                     && toolsSrc.StartsWith("https://briaoale.github.io/tools/precificador-pokemon/", StringComparison.OrdinalIgnoreCase)
+                     && toolsFicha.Contains("Charizard") && toolsFicha.Contains("523")
+                     && abriuTracker && trackerPkSrc.EndsWith("/tracker/pokemon/6", StringComparison.OrdinalIgnoreCase)
+                     && bloqueouAppNoTracker
+                     && trackerNickSrc.EndsWith("/tracker/j/TreinadorTeste", StringComparison.OrdinalIgnoreCase);
+
+            return ok
+                ? Pass($"Precificador abriu ({toolsSrc}) com ficha preenchida; Tracker abriu espécie ({trackerPkSrc}), perfil ({trackerNickSrc}) e bloqueou /app duplicado")
+                : Fail($"recusou={recusou} tools={abriuTools} toolsSrc={toolsSrc} ficha=[{toolsFicha.Replace("\n", "|")}] tracker={abriuTracker} pkSrc={trackerPkSrc} blockApp={bloqueouAppNoTracker} nickSrc={trackerNickSrc}");
+        });
+    }
+
     private async Task RunGameToolsTestsAsync()
     {
         await RunSniperTestsAsync();
         await RunHubTestAsync();
         await RunHubXpTestAsync();
+        await RunDeckTrackerToolsTestAsync();
         await RunAccountCountLayoutTestAsync();
     }
 

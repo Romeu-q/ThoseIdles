@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ThoseIdlesLauncher</AssemblyName>
+    <RootNamespace>ThoseIdles.Launcher</RootNamespace>
+    <Version>1.3.2</Version>
+    <Product>ThoseIdles Launcher</Product>
+    <Description>Launcher oficial e atualizador automático do ThoseIdles para PokeIdle.io</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\ThoseIdles\Assets\pokeball.ico</ApplicationIcon>
+
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+
+    <!-- O launcher fecha após abrir o app, então comprimir o single-file economiza ~75 MB no download. -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\ThoseIdles\Assets\pokeball.ico" Link="Assets\pokeball.ico" />
+    <EmbeddedResource Include="..\ThoseIdles\Assets\pokeball.ico" LogicalName="Pokeball.ico" />
+    <EmbeddedResource Include="$(BundledAppPak)" LogicalName="BundledApp.pak" Condition="'$(BundledAppPak)' != '' and Exists('$(BundledAppPak)')" />
+  </ItemGroup>
+
+</Project>

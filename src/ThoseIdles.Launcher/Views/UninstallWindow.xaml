@@ -1,0 +1,66 @@
+<Window x:Class="ThoseIdles.Launcher.Views.UninstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Desinstalar ThoseIdles"
+        Icon="pack://application:,,,/Assets/pokeball.ico"
+        Width="490" Height="375"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        Background="{DynamicResource WindowBg}"
+        Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource BodyFont}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="42" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{StaticResource Border}" BorderThickness="2">
+        <DockPanel>
+            <Border DockPanel.Dock="Top" Background="{DynamicResource BarBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,2" Height="42" Padding="14,0">
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/Assets/pokeball.ico" Width="20" Height="20" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="Desinstalar ThoseIdles" FontFamily="{StaticResource TituloFont}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource CloseIconButton}" Content="&#xE8BB;" Click="Cancel_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                </DockPanel>
+            </Border>
+
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,2,0,0" Padding="16,12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource SubtleButton}" Content="Cancelar" Click="Cancel_Click" Margin="0,0,10,0" MinWidth="96" />
+                        <Button x:Name="BtnUninstall" Style="{StaticResource DangerButton}" Content="🗑 Desinstalar agora" Click="Uninstall_Click" MinWidth="160" />
+                    </StackPanel>
+                    <Grid />
+                </DockPanel>
+            </Border>
+
+            <Border Margin="16" Background="{DynamicResource CardBg}" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="12" Padding="16" Effect="{StaticResource CardShadow}">
+                <StackPanel>
+                    <TextBlock Text="Remover o ThoseIdles deste computador?" FontFamily="{StaticResource TituloFont}" FontWeight="Bold" FontSize="15" Margin="0,0,0,8" />
+
+                    <TextBlock Text="Serão removidos o Launcher, o executável do ThoseIdles, os atalhos (Área de Trabalho e Menu Iniciar) e a entrada em Aplicativos Instalados do Windows."
+                               FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                    <Border x:Name="RunningWarn" Background="#541E22" BorderBrush="{StaticResource Danger}" BorderThickness="2" CornerRadius="8" Padding="10,8" Margin="0,0,0,10" Visibility="Collapsed">
+                        <TextBlock Text="⚠ O ThoseIdles está aberto agora. Feche o jogo antes de clicar em Desinstalar."
+                                   Foreground="#FFDAD6" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    </Border>
+
+                    <CheckBox x:Name="ChkRemoveData" IsChecked="False"
+                              Content="Apagar também minhas contas salvas, sessões e configurações"
+                              Tag="Se desmarcado, seus logins em %LOCALAPPDATA%\ThoseIdles ficam guardados caso você reinstale depois." />
+
+                    <TextBlock x:Name="TxtResult" FontSize="12.5" Foreground="{StaticResource Good}" FontWeight="SemiBold"
+                               TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
+    </Border>
+</Window>

@@ -14,16 +14,30 @@ namespace ThoseIdles.Services;
 public sealed partial class BrowserSession
 {
     public const string HubOrigin = "https://pokeidleguide.io";
+    public const string TrackerOrigin = "https://pokeidle.io/tracker";
+    public const string ToolsOrigin = "https://briaoale.github.io/tools/";
     private static readonly string[] HubRoutes = { "pokedex", "xp", "hunt", "vale-a-pena", "mercado", "guias", "wishlist" };
+    private static readonly string[] TrackerRoutes = { "", "meta", "ladder", "mensal", "guilds" };
+    private static readonly string[] ToolsSubRoutes = { "", "precificador-pokemon/", "tendencias/", "simulador/" };
     private const int HubMaxFicha = 6000;
 
     private Window? _hubWindow;
     private WebView2? _hubView;
     private string? _hubPending; // script de preencher, à espera do carregamento da página
 
-    /// <summary>A janela do Hub desta conta (o autoteste confere).</summary>
+    private Window? _trackerWindow;
+    private WebView2? _trackerView;
+
+    private Window? _toolsWindow;
+    private WebView2? _toolsView;
+
+    /// <summary>As janelas do Deck desta conta (o autoteste confere).</summary>
     public Window? HubWindow => _hubWindow;
     public CoreWebView2? HubCore => _hubView?.CoreWebView2;
+    public Window? TrackerWindow => _trackerWindow;
+    public CoreWebView2? TrackerCore => _trackerView?.CoreWebView2;
+    public Window? ToolsWindow => _toolsWindow;
+    public CoreWebView2? ToolsCore => _toolsView?.CoreWebView2;
 
     public static bool IsHubUrl(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
@@ -31,9 +45,23 @@ public sealed partial class BrowserSession
             // O endereço antigo (até 11/2026): se ainda redirecionar para o novo, a janela acompanha.
             || string.Equals(u.Host, "pokeidle-gg.pages.dev", StringComparison.OrdinalIgnoreCase));
 
+    public static bool IsTrackerUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+        && string.Equals(u.Host, "pokeidle.io", StringComparison.OrdinalIgnoreCase)
+        && (string.Equals(u.AbsolutePath, "/tracker", StringComparison.OrdinalIgnoreCase)
+            || u.AbsolutePath.StartsWith("/tracker/", StringComparison.OrdinalIgnoreCase));
+
+    public static bool IsToolsUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+        && string.Equals(u.Host, "briaoale.github.io", StringComparison.OrdinalIgnoreCase)
+        && (string.Equals(u.AbsolutePath, "/tools", StringComparison.OrdinalIgnoreCase)
+            || u.AbsolutePath.StartsWith("/tools/", StringComparison.OrdinalIgnoreCase));
+
     private static readonly Lazy<string> HubScript = new(() => ReadResource("PokeIdleHub.js"));
     private static readonly Lazy<string> HubSiteScript = new(() => ReadResource("PokeIdleHubSite.js"));
     private static readonly System.Text.RegularExpressions.Regex SlugValido = new("^[a-z0-9][a-z0-9_-]{0,63}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private static readonly System.Text.RegularExpressions.Regex NickTrackerValido = new("^[A-Za-z0-9_]{3,20}$");
+    private static readonly System.Text.RegularExpressions.Regex HashToolsValido = new("^[A-Za-z0-9_.=&%+-]{1,450}$");
 
     /// <summary>Da página do Hub: só { ti: 'cacar', slug } (o botão "▶ Caçar" da Calculadora de XP).</summary>
     private void OnHubWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -119,6 +147,30 @@ public sealed partial class BrowserSession
             if (Str(r, "ti") == "cacou")
             {
                 AvisarHub(r.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True, Str(r, "msg") ?? "");
+                return;
+            }
+            if (Str(r, "ti") == "tracker")
+            {
+                var nick = Str(r, "nick");
+                if (nick is not null && !NickTrackerValido.IsMatch(nick)) return;
+                int? pkId = null;
+                if (r.TryGetProperty("pokemonId", out var pid))
+                {
+                    if (!pid.TryGetInt32(out var id) || id is < 1 or > 10_000) return;
+                    pkId = id;
+                }
+                var rotaTk = Str(r, "rota");
+                if (rotaTk is not null && !TrackerRoutes.Contains(rotaTk)) return;
+                _ = OpenTrackerAsync(nick, pkId, rotaTk);
+                return;
+            }
+            if (Str(r, "ti") == "tools")
+            {
+                var sub = Str(r, "sub") ?? "";
+                if (!ToolsSubRoutes.Contains(sub)) return;
+                var hash = Str(r, "hash");
+                if (hash is not null && (sub != "precificador-pokemon/" || !HashToolsValido.IsMatch(hash))) return;
+                _ = OpenToolsAsync(sub, hash);
                 return;
             }
             if (Str(r, "ti") != "hub") return;
@@ -300,9 +352,182 @@ public sealed partial class BrowserSession
         }
     }
 
-    /// <summary>Fecha a janela do Hub desta conta (a conta fechou ou foi limpa).</summary>
+    /// <summary>
+    /// Abre (ou traz para a frente) o PokeIdle Tracker (https://pokeidle.io/tracker) desta conta.
+    /// Se souber o nick do treinador (ou receber speciesId), abre direto na página dele.
+    /// </summary>
+    public async Task OpenTrackerAsync(string? nick = null, int? pokemonId = null, string? rota = null)
+    {
+        string targetUrl;
+        if (pokemonId is >= 1 and <= 10_000)
+            targetUrl = $"{TrackerOrigin}/pokemon/{pokemonId.Value}";
+        else if (nick is not null && NickTrackerValido.IsMatch(nick))
+            targetUrl = $"{TrackerOrigin}/j/{Uri.EscapeDataString(nick)}";
+        else if (!string.IsNullOrEmpty(rota) && TrackerRoutes.Contains(rota))
+            targetUrl = $"{TrackerOrigin}/{rota}";
+        else if (rota is null && Game.Nick is { } gn && NickTrackerValido.IsMatch(gn))
+            targetUrl = $"{TrackerOrigin}/j/{Uri.EscapeDataString(gn)}";
+        else
+            targetUrl = TrackerOrigin;
+
+        try
+        {
+            if (_trackerWindow is not null && _trackerView?.CoreWebView2 is { } atual)
+            {
+                if (_trackerWindow.WindowState == WindowState.Minimized) _trackerWindow.WindowState = WindowState.Normal;
+                _trackerWindow.Activate();
+                if (!string.Equals(atual.Source, targetUrl, StringComparison.OrdinalIgnoreCase))
+                    atual.Navigate(targetUrl);
+                LoggingService.Log.Info($"[conta{Slot}] Tracker reutilizado: {targetUrl}.");
+                return;
+            }
+            if (_trackerWindow is not null) { _trackerWindow.Activate(); return; }
+
+            var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x16, 0x10, 0x14) };
+            var win = new Window
+            {
+                Title = $"{Account.DisplayName} — PokeIdle Tracker",
+                Width = 1180,
+                Height = 820,
+                Content = wv,
+                ShowInTaskbar = true,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = Application.Current?.MainWindow,
+            };
+            _trackerWindow = win;
+            _trackerView = wv;
+            win.Closed += (_, _) =>
+            {
+                if (_trackerWindow == win) { _trackerWindow = null; _trackerView = null; }
+                try { wv.Dispose(); } catch { }
+            };
+            win.Show();
+
+            var env = await _profiles.GetEnvironmentAsync();
+            await wv.EnsureCoreWebView2Async(env, _profiles.CreateControllerOptions(env, Slot));
+            var core = wv.CoreWebView2;
+            core.Settings.AreDevToolsEnabled = _settings.DeveloperMode;
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.IsWebMessageEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.DocumentTitleChanged += (_, _) => { try { win.Title = $"{Account.DisplayName} — {core.DocumentTitle}"; } catch { } };
+            core.NavigationStarting += (_, ev) =>
+            {
+                // PROTEÇÃO CRÍTICA: nunca deixa o botão "Jogar" (/app) abrir outra instância do jogo neste perfil,
+                // o que derrubaria a sessão principal com 4001 ("sessão tomada").
+                if (IsTrackerUrl(ev.Uri) || ev.Uri == "about:blank") return;
+                ev.Cancel = true;
+                if (Uri.TryCreate(ev.Uri, UriKind.Absolute, out var u) && string.Equals(u.Host, "pokeidle.io", StringComparison.OrdinalIgnoreCase)
+                    && (u.AbsolutePath is "/" or "/app" || u.AbsolutePath.StartsWith("/app/", StringComparison.OrdinalIgnoreCase)))
+                {
+                    Application.Current?.MainWindow?.Activate();
+                    return;
+                }
+                if (NavigationPolicy.IsSafeExternalUrl(ev.Uri)) OpenExternal(ev.Uri);
+            };
+            core.NewWindowRequested += (_, ev) =>
+            {
+                ev.Handled = true;
+                if (IsTrackerUrl(ev.Uri)) core.Navigate(ev.Uri);
+                else if (NavigationPolicy.IsSafeExternalUrl(ev.Uri)) OpenExternal(ev.Uri);
+            };
+            core.PermissionRequested += OnPermissionRequested;
+            core.DownloadStarting += OnDownloadStarting;
+            core.LaunchingExternalUriScheme += OnLaunchingExternalUriScheme;
+            core.Navigate(targetUrl);
+            LoggingService.Log.Info($"[conta{Slot}] Tracker aberto: {targetUrl}.");
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log.Warn($"[conta{Slot}] Tracker não abriu ({ex.Message}); abrindo no navegador padrão.");
+            try { _trackerWindow?.Close(); } catch { }
+            OpenExternal(targetUrl);
+        }
+    }
+
+    /// <summary>
+    /// Abre (ou traz para a frente) o Tools · PokeIdle (https://briaoale.github.io/tools/) desta conta
+    /// (Precificador em Gemas, Tendências e Simulador de PvP).
+    /// </summary>
+    public async Task OpenToolsAsync(string subRoute = "", string? hash = null)
+    {
+        if (!ToolsSubRoutes.Contains(subRoute)) subRoute = "";
+        var safeHash = subRoute == "precificador-pokemon/" && hash is not null && HashToolsValido.IsMatch(hash)
+            ? "#" + hash
+            : "";
+        var targetUrl = $"{ToolsOrigin}{subRoute}{safeHash}";
+
+        try
+        {
+            if (_toolsWindow is not null && _toolsView?.CoreWebView2 is { } atual)
+            {
+                if (_toolsWindow.WindowState == WindowState.Minimized) _toolsWindow.WindowState = WindowState.Normal;
+                _toolsWindow.Activate();
+                atual.Navigate(targetUrl);
+                LoggingService.Log.Info($"[conta{Slot}] Tools reutilizado: {subRoute}{(safeHash.Length > 0 ? " (com ficha)" : "")}.");
+                return;
+            }
+            if (_toolsWindow is not null) { _toolsWindow.Activate(); return; }
+
+            var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x14, 0x16, 0x1c) };
+            var win = new Window
+            {
+                Title = $"{Account.DisplayName} — Tools · PokeIdle",
+                Width = 1180,
+                Height = 820,
+                Content = wv,
+                ShowInTaskbar = true,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = Application.Current?.MainWindow,
+            };
+            _toolsWindow = win;
+            _toolsView = wv;
+            win.Closed += (_, _) =>
+            {
+                if (_toolsWindow == win) { _toolsWindow = null; _toolsView = null; }
+                try { wv.Dispose(); } catch { }
+            };
+            win.Show();
+
+            var env = await _profiles.GetEnvironmentAsync();
+            await wv.EnsureCoreWebView2Async(env, _profiles.CreateControllerOptions(env, Slot));
+            var core = wv.CoreWebView2;
+            core.Settings.AreDevToolsEnabled = _settings.DeveloperMode;
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.IsWebMessageEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.DocumentTitleChanged += (_, _) => { try { win.Title = $"{Account.DisplayName} — {core.DocumentTitle}"; } catch { } };
+            core.NavigationStarting += (_, ev) =>
+            {
+                if (IsToolsUrl(ev.Uri) || ev.Uri == "about:blank") return;
+                ev.Cancel = true;
+                if (NavigationPolicy.IsSafeExternalUrl(ev.Uri)) OpenExternal(ev.Uri);
+            };
+            core.NewWindowRequested += (_, ev) =>
+            {
+                ev.Handled = true;
+                if (IsToolsUrl(ev.Uri)) core.Navigate(ev.Uri);
+                else if (NavigationPolicy.IsSafeExternalUrl(ev.Uri)) OpenExternal(ev.Uri);
+            };
+            core.PermissionRequested += OnPermissionRequested;
+            core.DownloadStarting += OnDownloadStarting;
+            core.LaunchingExternalUriScheme += OnLaunchingExternalUriScheme;
+            core.Navigate(targetUrl);
+            LoggingService.Log.Info($"[conta{Slot}] Tools aberto: {subRoute}{(safeHash.Length > 0 ? " (com ficha)" : "")}.");
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log.Warn($"[conta{Slot}] Tools não abriu ({ex.Message}); abrindo no navegador padrão.");
+            try { _toolsWindow?.Close(); } catch { }
+            OpenExternal(targetUrl);
+        }
+    }
+
+    /// <summary>Fecha as janelas do Deck desta conta (Hub, Tracker e Tools) quando a conta fecha ou é limpa.</summary>
     private void CloseHubWindow()
     {
         try { _hubWindow?.Close(); } catch { }
+        try { _trackerWindow?.Close(); } catch { }
+        try { _toolsWindow?.Close(); } catch { }
     }
 }

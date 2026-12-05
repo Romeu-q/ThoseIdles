@@ -767,11 +767,25 @@ public sealed partial class BrowserSession : ObservableObject
             OpenLoginPopup(e);
             return;
         }
-        // Links para o PokéIdle Hub: a janela do Hub desta conta, na mesma rota.
+        // Links para o Deck (PokéIdle Hub, Tracker e Tools): abrem na janela correspondente desta conta.
         if (_settings.EnablePokeIdleHub && IsHubUrl(e.Uri))
         {
             var rota = new Uri(e.Uri).Fragment.TrimStart('#').Split('/')[0];
             _ = OpenHubAsync(HubRoutes.Contains(rota) ? rota : "pokedex");
+            return;
+        }
+        if (_settings.EnablePokeIdleHub && IsTrackerUrl(e.Uri))
+        {
+            _ = OpenTrackerAsync(rota: "");
+            return;
+        }
+        if (_settings.EnablePokeIdleHub && IsToolsUrl(e.Uri))
+        {
+            var u = new Uri(e.Uri);
+            var sub = u.AbsolutePath.StartsWith("/tools/", StringComparison.OrdinalIgnoreCase)
+                ? u.AbsolutePath["/tools/".Length..]
+                : "";
+            _ = OpenToolsAsync(sub, u.Fragment.TrimStart('#'));
             return;
         }
         if (!NavigationPolicy.IsSafeExternalUrl(e.Uri)) return;

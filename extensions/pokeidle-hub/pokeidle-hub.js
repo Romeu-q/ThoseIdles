@@ -26,6 +26,16 @@
     try { window.chrome.webview.postMessage({ ti: 'hub', rota, ...extra }); } catch { }
   }
 
+  /** Pede ao app para abrir o PokeIdle Tracker (https://pokeidle.io/tracker) desta conta. */
+  function abrirTracker(extra = {}) {
+    try { window.chrome.webview.postMessage({ ti: 'tracker', ...extra }); } catch { }
+  }
+
+  /** Pede ao app para abrir o Tools (https://briaoale.github.io/tools/) desta conta. */
+  function abrirTools(sub = '', hash = undefined) {
+    try { window.chrome.webview.postMessage({ ti: 'tools', sub, ...(hash ? { hash } : {}) }); } catch { }
+  }
+
   // ------------------------------------------------------------------ o estado da conta (só leitura)
 
   // O servidor manda o estado em DELTA (só o que mudou; pokémon em pkMud/pkFora). Remontagem igual à
@@ -152,9 +162,14 @@
   /** Lê a ficha aberta (#ficha-corpo). null se não der para identificar a espécie. */
   function lerFicha(corpo) {
     let nome = '';
+    let numero = null;
     for (const b of corpo.querySelectorAll('.fi-placa b')) {
-      const m = txt(b).match(/^#[\d.,]+\s+(.+)$/);
-      if (m) { nome = m[1]; break; }
+      const m = txt(b).match(/^#([\d.,]+)\s+(.+)$/);
+      if (m) {
+        numero = Number(m[1].replace(/\D/g, '')) || null;
+        nome = m[2];
+        break;
+      }
     }
     if (!nome) nome = txt(corpo.querySelector('.fi-nome')).replace(/^[^\p{L}]+/u, '').replace(/\s*\+\d+$/, '');
     if (!nome) return null;
@@ -172,10 +187,12 @@
     }
     return {
       nome,
+      numero,
       shiny: !!corpo.querySelector('.hf-shiny'),
       nivel: Number(digitos(txt(heroi.querySelector('.fi-nivel-chip')))) || null,
       refino: Number(digitos(txt(heroi.querySelector('.selo-refino')))) || 0,
       aoe: !!heroi.querySelector('.tm-selo.aoe'),
+      zmove: !!heroi.querySelector('.tm-selo.zmove') || [...heroi.querySelectorAll('.tm-selo')].some(e => /z-?move/i.test(e.textContent || '')),
       pot, qual, stats,
     };
   }
@@ -216,6 +233,21 @@
     return [...raiz.querySelectorAll('button')].some(b => /^\s*(comprar|buy)\b/i.test(b.textContent || ''));
   }
 
+  /** Hash nativo do Precificador (briaoale.github.io/tools/precificador-pokemon/#...), lido por PokeIdleFicha.fromLink. */
+  function hashPrecificador(f) {
+    if (!f?.nome || !f?.nivel) return '';
+    const p = new URLSearchParams({ nome: f.nome, nv: String(f.nivel) });
+    if (f.pot) p.set('p', String(f.pot));
+    let q = f.qual ? Number(String(f.qual).replace(/\./g, '').replace(',', '.')) : null;
+    if (q > 10) q /= 1000;
+    if (Number.isFinite(q) && q >= 0.8 && q <= 1.8) p.set('q', q.toFixed(3));
+    if (f.shiny) p.set('s', '1');
+    if (STATS.some(k => f.stats[k]?.iv)) p.set('iv', STATS.map(k => f.stats[k]?.iv ?? '').join('-'));
+    if (f.zmove) p.set('z', '1');
+    if (f.aoe) p.set('a', '1');
+    return p.toString();
+  }
+
   function daFicha(rota) {
     const corpo = document.getElementById('ficha-corpo');
     const f = corpo && lerFicha(corpo);
@@ -228,24 +260,51 @@
     abrir(rota, { ficha, alvo: rota === 'vale-a-pena' && ehAnuncio(corpo) ? 'candidato' : 'atual', ...(xp ? { xp } : {}) });
   }
 
+  function precificarDaFicha() {
+    const corpo = document.getElementById('ficha-corpo');
+    const f = corpo && lerFicha(corpo);
+    const hash = f && hashPrecificador(f);
+    if (!hash) {
+      UI()?.toast('Precificador', 'Não consegui ler todos os dados desta ficha; abrindo o Precificador vazio.', 'erro');
+      abrirTools('precificador-pokemon/');
+      return;
+    }
+    abrirTools('precificador-pokemon/', hash);
+  }
+
+  function trackerDaFicha() {
+    const corpo = document.getElementById('ficha-corpo');
+    const f = corpo && lerFicha(corpo);
+    if (f?.numero >= 1 && f.numero <= 10000) abrirTracker({ pokemonId: f.numero });
+    else abrirTracker({ rota: 'meta' });
+  }
+
+  function abrirTrackerPerfil() {
+    const nick = String(campos?.nick || '').trim();
+    if (/^[A-Za-z0-9_]{3,20}$/.test(nick)) abrirTracker({ nick });
+    else abrirTracker();
+  }
+
   const BOTOES = [
-    ['ti-fi-dex', '📘 Pokédex', 'PokéIdle Hub: esta espécie na Pokédex', 'pokedex'],
-    ['ti-fi-xp', '📈 Calcular XP', 'PokéIdle Hub: calculadora de XP com esta ficha', 'xp'],
-    ['ti-fi-vale', '⚖ Vale a pena?', 'PokéIdle Hub: comparar este Pokémon (o seu, ou o do anúncio) com outro', 'vale-a-pena'],
+    ['ti-fi-dex', '📘 Pokédex', 'PokéIdle Hub: esta espécie na Pokédex', () => daFicha('pokedex')],
+    ['ti-fi-xp', '📈 Calcular XP', 'PokéIdle Hub: calculadora de XP com esta ficha', () => daFicha('xp')],
+    ['ti-fi-vale', '⚖ Vale a pena?', 'PokéIdle Hub: comparar este Pokémon (o seu, ou o do anúncio) com outro', () => daFicha('vale-a-pena')],
+    ['ti-fi-preco', '💎 Precificar', 'Tools (Brião): estimar o preço em Gemas a partir das vendas recentes do mercado', precificarDaFicha],
+    ['ti-fi-tracker', '⚔ PvP', 'PokeIdle Tracker: uso, winrate, golpes e counters desta espécie no PvP', trackerDaFicha],
   ];
 
   function prepararFicha() {
     const acoes = document.querySelector('#ficha-corpo .fi-acoes');
     if (!acoes || acoes.querySelector('#ti-fi-dex')) return;
     let depois = null;
-    for (const [id, rotulo, titulo, rota] of BOTOES) {
+    for (const [id, rotulo, titulo, acao] of BOTOES) {
       const b = document.createElement('button');
       b.type = 'button';
       b.id = id;
       b.className = 'fi-calc fi-acao';
       b.title = titulo;
       b.innerHTML = `<span>${rotulo}</span>`;
-      b.onclick = () => daFicha(rota);
+      b.onclick = acao;
       if (depois) depois.after(b); else acoes.prepend(b);
       depois = b;
     }
@@ -265,10 +324,14 @@
     if (b && !b.innerHTML) b.innerHTML = '<i>📘</i><span>PokéIdle Hub</span>';
     const x = UI().pill('ti-xp-btn', 'Calculadora de XP do PokéIdle Hub, já com o seu nível, o Pokémon ativo e os bônus ligados', abrirCalculadora);
     if (x && !x.innerHTML) x.innerHTML = '<i>📈</i><span>Calcular XP</span>';
+    const tk = UI().pill('ti-tracker-btn', 'PokeIdle Tracker: seu perfil de PvP, partidas turno a turno, ranking e meta da temporada', abrirTrackerPerfil);
+    if (tk && !tk.innerHTML) tk.innerHTML = '<i>⚔</i><span>Tracker PvP</span>';
+    const tl = UI().pill('ti-tools-btn', 'Tools (Brião): Precificador em Gemas, Tendências de vendas e Simulador de PvP', () => abrirTools(''));
+    if (tl && !tl.innerHTML) tl.innerHTML = '<i>💎</i><span>Tools / Preço</span>';
   }
   setInterval(montar, 2000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 
   // O app chama `cacar`; o autoteste usa o resto.
-  window.__tiHub = { lerFicha, textoDaFicha, ehAnuncio, dadosDeXp, cacar, mesclar };
+  window.__tiHub = { lerFicha, textoDaFicha, hashPrecificador, ehAnuncio, dadosDeXp, cacar, mesclar };
 })();

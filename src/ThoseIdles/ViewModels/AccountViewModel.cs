@@ -98,6 +98,9 @@ public sealed class AccountViewModel : ObservableObject
             IsConfirmingClear = false;
             await Session.ClearDataAsync();
         });
+        OpenHubCommand = new AsyncCommand(() => Session.OpenHubAsync("pokedex"));
+        OpenTrackerCommand = new AsyncCommand(() => Session.OpenTrackerAsync());
+        OpenToolsCommand = new AsyncCommand(() => Session.OpenToolsAsync());
     }
 
     public BrowserSession Session { get; }
@@ -349,6 +352,9 @@ public sealed class AccountViewModel : ObservableObject
     public ICommand ResetZoomCommand { get; }
     public ICommand ZoomInCommand { get; }
     public ICommand ZoomOutCommand { get; }
+    public ICommand OpenHubCommand { get; }
+    public ICommand OpenTrackerCommand { get; }
+    public ICommand OpenToolsCommand { get; }
 
     /// <summary>"110%"; vazio em 100% e nas miniaturas.</summary>
     public string ZoomText => _role == PanelRole.Thumbnail || Math.Abs(Session.Account.Zoom - 1.0) < 0.005

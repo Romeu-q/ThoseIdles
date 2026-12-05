@@ -183,6 +183,33 @@
                             <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding EconomySummaryText}" />
                         </StackPanel>
                     </Button>
+                    <Border Height="2" Background="{StaticResource BorderSoft}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <!-- DECK: ferramentas integradas (PokéIdle Hub, PokeIdle Tracker e Brião Tools) -->
+                <StackPanel Margin="0,0,0,10">
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="DECK" FontSize="11" Foreground="{StaticResource Accent}" Margin="2,0,0,6" />
+                    <Button Command="{Binding OpenDeckHubCommand}"
+                            ToolTip="PokéIdle Hub (pokeidleguide.io): Pokédex, Calculadora de XP, Vale a pena?, Mercado e Guias.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="📘" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="PokéIdle Hub" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding OpenDeckTrackerCommand}"
+                            ToolTip="PokeIdle Tracker (pokeidle.io/tracker): perfil PvP do treinador, partidas turno a turno, ranking e meta da temporada.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⚔" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Tracker PvP" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding OpenDeckToolsCommand}"
+                            ToolTip="Tools · PokeIdle (briaoale.github.io/tools): Precificador em Gemas, Tendências de vendas e Simulador de PvP.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="💎" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Tools / Preço" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </StackPanel>
             </ScrollViewer>
@@ -234,8 +261,8 @@
                                       Tag="Botão &quot;Exportar TXT&quot; na página Shinies: espécie, potência, qualidade, IVs e valor no RMT." />
                             <CheckBox Content="Resumo de todas as contas (números)" IsChecked="{Binding EnableResumo}"
                                       Tag="Alimenta o botão &quot;Resumo&quot; da barra de cima: ouro/h, XP/h, abates, capturas e shinies de cada conta. Com a página do jogo aberta, um script repassa ao app o que o servidor já manda (só leitura). No modo econômico não precisa." />
-                            <CheckBox Content="PokéIdle Hub (Pokédex, XP, Vale a pena?, Mercado, Guias)" IsChecked="{Binding EnablePokeIdleHub}"
-                                      Tag="Botões &quot;📘 Pokédex&quot;, &quot;📈 Calcular XP&quot; e &quot;⚖ Vale a pena?&quot; na ficha do Pokémon e &quot;📘 PokéIdle Hub&quot; no seu perfil, abaixo das moedas: abrem o pokeidleguide.io numa janela do app, já com a ficha colada." />
+                            <CheckBox Content="Deck no jogo (PokéIdle Hub, Tracker PvP e Tools / Precificador)" IsChecked="{Binding EnablePokeIdleHub}"
+                                      Tag="No perfil (abaixo das moedas): &quot;📘 PokéIdle Hub&quot;, &quot;📈 Calcular XP&quot;, &quot;⚔ Tracker PvP&quot; e &quot;💎 Tools / Preço&quot;. Na ficha de qualquer Pokémon: Pokédex, Calcular XP, Vale a pena?, &quot;💎 Precificar&quot; (em Gemas) e &quot;⚔ PvP&quot;." />
                             <CheckBox Content="Rotom Sniper (sniper do Mercado, extensão oficial)" IsChecked="{Binding EnableSniper}"
                                       Tag="Baixa a extensão &quot;Rotom Sniper - Assistente PokéIdle&quot; da loja do Google e carrega em cada conta. O painel dela abre no botão &quot;🎯 Rotom&quot; no topo da conta. Ela compra sozinha no Mercado pelas regras que você configurar: use por sua conta e risco." />
                             <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"

@@ -7,9 +7,9 @@ rodando ao mesmo tempo, inclusive quando só uma está em destaque ou quando a j
 > É um gerenciador de sessões de navegador. Não automatiza jogadas, não altera requisições e não
 > contorna proteções do servidor.
 
-**Baixar:** pegue o `ThoseIdles.exe` na página [Releases](../../releases). Ele não precisa de instalação
-nem do .NET instalado; precisa só do Microsoft Edge WebView2 Runtime, que já vem no Windows 11 e na
-maioria dos Windows 10 (veja a seção 6).
+**Baixar:** pegue o `ThoseIdlesLauncher.exe` na página [Releases](../../releases/latest). É um arquivo só:
+não precisa do .NET instalado, instala os atalhos no Windows sem pedir administrador, mantém o ThoseIdles
+sempre atualizado automaticamente e já instala o Microsoft Edge WebView2 Runtime caso falte no seu PC (veja a seção 6).
 
 ---
 
@@ -25,7 +25,9 @@ Chrome. O app não lê o que você digita.
 
 | Destino | Quando | Para quê |
 |---|---|---|
-| `pokeidle.io` | sempre | o jogo (a página ou, no modo econômico, a conexão leve) |
+| `pokeidle.io` | sempre | o jogo (a página ou, no modo econômico, a conexão leve) e o Tracker PvP (`/tracker`, se você abrir) |
+| `pokeidleguide.io` | só se você abrir o PokéIdle Hub | Pokédex, Calculadora de XP, Vale a pena?, Mercado e Guias |
+| `briaoale.github.io` | só se você abrir o Tools / Precificador | Precificador em Gemas, Tendências de vendas e Simulador de PvP |
 | Twitch (`twitch.tv`) | só se você abrir lives | as lives do bônus de XP |
 | Kick (`kick.com`) | só se você abrir lives da Kick | as lives que rendem os pontos dos resgates do jogo |
 | Google, Discord, Twitch, Kick, Cloudflare | só no login | as páginas de login e o captcha do próprio jogo |
@@ -245,6 +247,19 @@ quando a opção "Extensão /hunt" está ligada); sem ela, esses testes são pul
 ```bash
 dotnet publish src/ThoseIdles/ThoseIdles.csproj -c Release -r win-x64 --self-contained false -o publish/fd
 ```
+
+**Launcher oficial (`ThoseIdlesLauncher.exe`, único arquivo publicado nas Releases):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/publish-launcher.ps1
+```
+
+Resultado: `publish/launcher/ThoseIdlesLauncher.exe` (executável único que já traz o `ThoseIdles.exe`
+compactado e assinado por SHA-256 lá dentro, validado pelo `--selftest` em 14 itens). Na instalação, ele
+extrai o `ThoseIdles.exe` descomprimido em `%LOCALAPPDATA%\ThoseIdles\App` (preservando o baixo consumo de
+RAM em execução), instala a si mesmo em `%LOCALAPPDATA%\ThoseIdles\Launcher`, cria os atalhos na Área de
+Trabalho e no Menu Iniciar, registra o desinstalador em "Aplicativos Instalados" do Windows e, nas próximas
+versões, baixa apenas o novo `ThoseIdlesLauncher.exe` da Release com barra de progresso.
 
 **Ferramenta de benchmark:**
 

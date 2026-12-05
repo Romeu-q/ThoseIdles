@@ -187,6 +187,10 @@
                         </Button.Style>
                     </Button>
                     <Border Width="1" Height="18" Background="{StaticResource Border}" Margin="5,0" />
+                    <Button Content="📘 Hub" Command="{Binding OpenHubCommand}" ToolTip="Abre o PokéIdle Hub (Pokédex, XP, Vale a pena?, Guias) no perfil desta conta." />
+                    <Button Content="⚔ Tracker" Command="{Binding OpenTrackerCommand}" ToolTip="Abre o PokeIdle Tracker (perfil PvP desta conta, partidas, ranking e meta)." />
+                    <Button Content="💎 Tools" Command="{Binding OpenToolsCommand}" ToolTip="Abre o Tools · PokeIdle (Precificador em Gemas, Tendências e Simulador de PvP)." />
+                    <Border Width="1" Height="18" Background="{StaticResource Border}" Margin="5,0" />
                     <Button Content="− Zoom" Command="{Binding ZoomOutCommand}" ToolTip="Diminuir o zoom desta conta" />
                     <Button Content="+ Zoom" Command="{Binding ZoomInCommand}" ToolTip="Aumentar o zoom desta conta" />
                     <Button Content="Zoom 100%" Command="{Binding ResetZoomCommand}" ToolTip="Voltar o zoom ao normal" />
