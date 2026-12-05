@@ -18,6 +18,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = vm;
         RestorePlacement();
+        // Minimizada, nenhuma conta precisa ser desenhada (as flags do WebView2 impedem o Chromium de perceber sozinho).
+        StateChanged += (_, _) => vm.SetMinimized(WindowState == WindowState.Minimized);
     }
 
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]

@@ -332,6 +332,7 @@ public sealed class SelfTestRunner
             await RunTelaMinimaTestAsync();
             await RunValorVendaTestAsync();
             await RunNovidadesJogoTestAsync();
+            await RunUmaSoTestAsync();
             await RunRankingTestAsync();
             await RunRankingMotorHuntTestAsync();
             await RunEscudoNovatoTestAsync();
@@ -1583,6 +1584,54 @@ public sealed class SelfTestRunner
             return ok
                 ? Pass($"jogo na v{ultima.Versao} (aviso {ultima.Aviso}, {ultima.Data}); 1ª checagem só guardou; com o app um aviso atrás: {itens.Count} itens do changelog (1º: “{(itens.Count > 0 ? itens[0][..Math.Min(90, itens[0].Length)] : "")}…”), pode afetar: [{string.Join("; ", rel!.PodeAfetar)}], e a regra de venda mudada foi apontada; não repete; faixa “{faixa}”; dispensar esconde")
                 : Fail($"primeira={primeira is null} guardou={guardou} nova={novaOk} regra={regraOk} semRepetir={semRepetir} arquivo={arquivo} faixa=[{faixa}] dispensou={dispensou} itens={itens.Count} conf=[{string.Join(" | ", rel?.Conferencias ?? Array.Empty<string>())}]");
+        });
+    }
+
+    private async Task RunUmaSoTestAsync()
+    {
+        await Test("\"Uma só\": só a conta escolhida aparece; as outras ficam ocultas (sem desenhar) e conectadas; minimizar oculta todas", async () =>
+        {
+            Views.SessionLayoutPanel.Animar = false;
+            var vm = (ThoseIdles.ViewModels.MainViewModel)_window.DataContext;
+            var focoAntes = vm.IsFocusMode;
+            try
+            {
+                // Layout: a conta 2 ocupa tudo, as outras ficam com tamanho zero.
+                var panel = new Views.SessionLayoutPanel();
+                for (var i = 0; i < 4; i++) panel.Children.Add(new System.Windows.Controls.Border());
+                panel.VisibleCount = 4; panel.IsSoloMode = true; panel.FocusedIndex = 1;
+                var rects = panel.PanelRects(new Size(1000, 600));
+                var layoutOk = rects[1].Width == 1000 && rects[1].Height == 600 && new[] { 0, 2, 3 }.All(i => rects[i].Width * rects[i].Height == 0);
+
+                await _window.Dispatcher.InvokeAsync(() => vm.ShowSoloCommand.Execute("2"));
+                await Task.Delay(500);
+                var papeis = await _window.Dispatcher.InvokeAsync(() => vm.Accounts.Select(a => a.Role).ToArray());
+                var papeisOk = vm.IsSoloMode && papeis[1] == PanelRole.Focused && new[] { 0, 2, 3 }.All(i => papeis[i] == PanelRole.Hidden);
+                // As contas com página: a mostrada fica visível, as outras ocultas — e seguem conectadas.
+                var visiveis = await _window.Dispatcher.InvokeAsync(() => Enumerable.Range(1, 3).Select(k => _manager[k].WebView?.Visibility).ToArray());
+                var ocultaOk = visiveis[1] == System.Windows.Visibility.Visible && visiveis[0] == System.Windows.Visibility.Hidden && visiveis[2] == System.Windows.Visibility.Hidden;
+                var conectadas = Enumerable.Range(1, 3).All(k => _manager[k].WebView is not null);
+
+                // Minimizar oculta todas; restaurar volta ao "Uma só".
+                await _window.Dispatcher.InvokeAsync(() => vm.SetMinimized(true));
+                var minimizadas = await _window.Dispatcher.InvokeAsync(() => vm.Accounts.All(a => a.Role == PanelRole.Hidden) && Enumerable.Range(1, 3).All(k => _manager[k].WebView?.Visibility == System.Windows.Visibility.Hidden));
+                await _window.Dispatcher.InvokeAsync(() => vm.SetMinimized(false));
+                var restaurou = await _window.Dispatcher.InvokeAsync(() => vm.Accounts[1].Role == PanelRole.Focused && vm.Accounts[0].Role == PanelRole.Hidden);
+
+                // Sair do "Uma só": todas voltam a aparecer.
+                await _window.Dispatcher.InvokeAsync(() => vm.ToggleSoloCommand.Execute(null));
+                var voltou = await _window.Dispatcher.InvokeAsync(() => !vm.IsSoloMode && vm.Accounts.All(a => a.Role != PanelRole.Hidden) && Enumerable.Range(1, 3).All(k => _manager[k].WebView?.Visibility == System.Windows.Visibility.Visible));
+
+                var ok = layoutOk && papeisOk && ocultaOk && conectadas && minimizadas && restaurou && voltou;
+                return ok
+                    ? Pass("conta 2 na janela inteira, contas 1/3/4 ocultas (WebView oculto, página viva); minimizar oculta as 4 e restaurar volta; sair do \"Uma só\" mostra todas")
+                    : Fail($"layout={layoutOk} papeis={papeisOk}([{string.Join(",", papeis)}]) oculta={ocultaOk}([{string.Join(",", visiveis)}]) conectadas={conectadas} minimizadas={minimizadas} restaurou={restaurou} voltou={voltou}");
+            }
+            finally
+            {
+                await _window.Dispatcher.InvokeAsync(() => { vm.SetMinimized(false); vm.IsSoloMode = false; vm.IsFocusMode = focoAntes; });
+                Views.SessionLayoutPanel.Animar = true;
+            }
         });
     }
 

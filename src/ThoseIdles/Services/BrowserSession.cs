@@ -31,6 +31,11 @@ public enum PanelRole
     Grid,
     Focused,
     Thumbnail,
+    /// <summary>
+    /// Fora da tela ("Uma só" ou janela minimizada): o controle fica oculto e o Chromium para de desenhar a página
+    /// (menos GPU e CPU), mas o jogo segue rodando e conectado — os timers não são freados (veja ProfileManager).
+    /// </summary>
+    Hidden,
 }
 
 /// <summary>
@@ -367,7 +372,10 @@ public sealed partial class BrowserSession : ObservableObject
         UserZoomChanged?.Invoke(this, z);
     }
 
-    /// <summary>Muda zoom/meta de memória conforme o papel visual. Nunca oculta o controle.</summary>
+    /// <summary>
+    /// Muda zoom/meta de memória conforme o papel visual. Só o papel "Escondida" oculta o controle (o Chromium para de
+    /// desenhar); os timers do jogo continuam, porque o ambiente desliga o freio de páginas ocultas.
+    /// </summary>
     public void ApplyView(PanelRole role, double zoom)
     {
         _role = role;
@@ -381,9 +389,11 @@ public sealed partial class BrowserSession : ObservableObject
                 try { _webView.ZoomFactor = _zoom; }
                 finally { _applyingZoom = false; }
             }
+            var visibilidade = role == PanelRole.Hidden ? System.Windows.Visibility.Hidden : System.Windows.Visibility.Visible;
+            if (_webView.Visibility != visibilidade) _webView.Visibility = visibilidade;
             if (_core is not null)
             {
-                _core.MemoryUsageTargetLevel = role == PanelRole.Thumbnail && _settings.LowMemoryTargetForThumbnails
+                _core.MemoryUsageTargetLevel = role == PanelRole.Hidden || (role == PanelRole.Thumbnail && _settings.LowMemoryTargetForThumbnails)
                     ? CoreWebView2MemoryUsageTargetLevel.Low
                     : CoreWebView2MemoryUsageTargetLevel.Normal;
             }

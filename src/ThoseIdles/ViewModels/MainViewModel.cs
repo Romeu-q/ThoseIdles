@@ -37,6 +37,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly BenchmarkService _benchmark;
 
     private bool _isFocusMode;
+    private bool _isSoloMode;
+    private bool _minimized;
+    private DateTime _ultimoLogMemoria = DateTime.MinValue;
     private bool _isSummaryMode;
     private int _focusedSlot;
     private bool _showSettings;
@@ -61,6 +64,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         Accounts = manager.Sessions.Select(s => new AccountViewModel(s, this, _settings)).ToList();
         _isFocusMode = _settings.FocusMode;
+        _isSoloMode = _settings.SoloMode;
         _isSummaryMode = _settings.SummaryMode;
         _focusedSlot = _settings.FocusedSlot;
         ApplyRoles();
@@ -236,10 +240,77 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         foreach (var a in Accounts)
         {
-            a.Role = !_isFocusMode ? PanelRole.Grid
+            // Janela minimizada: ninguém precisa ser desenhado. "Uma só": só a conta em foco aparece.
+            a.Role = _minimized ? PanelRole.Hidden
+                : _isSoloMode ? (a.Slot == _focusedSlot ? PanelRole.Focused : PanelRole.Hidden)
+                : !_isFocusMode ? PanelRole.Grid
                 : a.Slot == _focusedSlot ? PanelRole.Focused
                 : PanelRole.Thumbnail;
         }
+    }
+
+    /// <summary>
+    /// "Uma só": a conta em foco ocupa a janela inteira; as outras ficam ocultas (o Chromium para de desenhar a página,
+    /// o que alivia a GPU e o processador) mas seguem conectadas e caçando.
+    /// </summary>
+    public bool IsSoloMode
+    {
+        get => _isSoloMode;
+        set
+        {
+            if (!Set(ref _isSoloMode, value)) return;
+            _settings.SoloMode = value;
+            OnPropertyChanged(nameof(SoloButtonText));
+            ApplyRoles();
+            SaveSettings();
+        }
+    }
+
+    public string SoloButtonText => _isSoloMode ? "✓ Uma só" : "Uma só";
+
+    public ICommand ToggleSoloCommand => _toggleSolo ??= new RelayCommand(() => IsSoloMode = !IsSoloMode);
+    private ICommand? _toggleSolo;
+
+    /// <summary>Mostra a conta escolhida no modo "Uma só" (as outras continuam conectadas, ocultas).</summary>
+    public ICommand ShowSoloCommand => _showSolo ??= new RelayCommand((object? p) =>
+    {
+        if (p is null || !int.TryParse(p.ToString(), out var slot) || slot < 1 || slot > Math.Min(Accounts.Count, _settings.VisibleAccounts)) return;
+        _focusedSlot = slot;
+        _settings.FocusedSlot = slot;
+        OnPropertyChanged(nameof(FocusedIndex));
+        if (!_isSoloMode) IsSoloMode = true;
+        else { ApplyRoles(); SaveSettings(); }
+    });
+    private ICommand? _showSolo;
+
+    /// <summary>A janela foi minimizada (ou voltou): minimizada, nenhuma conta é desenhada; todas seguem conectadas.</summary>
+    public void SetMinimized(bool minimized)
+    {
+        if (_minimized == minimized) return;
+        _minimized = minimized;
+        ApplyRoles();
+        LoggingService.Log.Info(minimized ? "Janela minimizada: contas ocultas (seguem conectadas)." : "Janela restaurada.");
+    }
+
+    /// <summary>
+    /// A cada 10 min (ou quando a RAM livre do PC fica baixa), anota no log o consumo do app e a RAM livre do Windows:
+    /// é o que permite entender depois uma travada ("o mouse começou a travar").
+    /// </summary>
+    private void RegistrarMemoria(MemorySnapshot s, long pws)
+    {
+        try
+        {
+            var livre = SistemaMemoria.LivreBytes();
+            var pouca = livre is { } l && l < 1L << 30; // menos de 1 GB livre
+            if (!pouca && DateTime.UtcNow - _ultimoLogMemoria < TimeSpan.FromMinutes(10)) return;
+            if (pouca && DateTime.UtcNow - _ultimoLogMemoria < TimeSpan.FromMinutes(2)) return;
+            _ultimoLogMemoria = DateTime.UtcNow;
+            var contas = string.Join(", ", Enumerable.Range(0, Math.Min(4, s.Accounts.Length)).Select(i => $"c{i + 1} {MemoryMonitor.Format(s.Accounts[i].PrivateWorkingSet)}"));
+            var msg = $"Memória: app+WebView2 {MemoryMonitor.Format(pws)} em {s.Total.Processes} processos ({contas}); RAM livre do PC {(livre is { } lv ? MemoryMonitor.Format(lv) : "?")}.";
+            if (pouca) LoggingService.Log.Warn(msg + " Pouca RAM livre: o Windows pode começar a travar (feche outros programas ou use \"Uma só\" / a Econômica resumida).");
+            else LoggingService.Log.Info(msg);
+        }
+        catch { }
     }
 
     // ------------------------------------------------------------------ estado geral
@@ -288,6 +359,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void OnMemorySampled(object? sender, MemorySnapshot s)
     {
         var pws = s.Total.PrivateWorkingSet > 0 ? s.Total.PrivateWorkingSet : s.Total.WorkingSet;
+        RegistrarMemoria(s, pws);
         MemoryText = $"RAM ≈ {MemoryMonitor.Format(pws)}";
 
         var tip = new StringBuilder();

@@ -209,6 +209,8 @@ public sealed class AppSettings
     public List<string> AllowedHosts { get; set; } = new();
 
     public bool FocusMode { get; set; }
+    /// <summary>"Uma só": só a conta em foco aparece; as outras ficam ocultas e conectadas.</summary>
+    public bool SoloMode { get; set; }
 
     /// <summary>A janela principal mostra o RESUMO das contas (os números das quatro de uma vez) no lugar da grade de jogos.</summary>
     public bool SummaryMode { get; set; }

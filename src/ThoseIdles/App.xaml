@@ -22,8 +22,10 @@
             <SolidColorBrush x:Key="Danger" Color="#E5484D" />
             <Color x:Key="SombraPixel">#000000</Color>
 
-            <!-- A fonte pixel (Pixelify Sans, licença OFL — Assets/Fonts/OFL.txt). -->
-            <FontFamily x:Key="PixelFont">pack://application:,,,/Assets/Fonts/#Pixelify Sans</FontFamily>
+            <!-- A fonte do texto do app. A Pixelify Sans (pixel) ficou difícil de ler em tamanho pequeno; o texto usa a
+                 Segoe UI e o visual pixel fica nas caixas, bordas e no cursor ▶. A Pixelify segue no projeto (PixelTitleFont). -->
+            <FontFamily x:Key="PixelFont">Segoe UI</FontFamily>
+            <FontFamily x:Key="PixelTitleFont">pack://application:,,,/Assets/Fonts/#Pixelify Sans</FontFamily>
 
             <!-- A sombra "dura" de 3 px das caixas do Gen 3 (sem desfoque). -->
             <DropShadowEffect x:Key="SombraCaixa" Color="{StaticResource SombraPixel}" ShadowDepth="3" Direction="315" BlurRadius="0" Opacity="0.7" />
@@ -126,7 +128,7 @@
                 <Setter Property="Background" Value="{StaticResource Accent}" />
                 <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
                 <Setter Property="Foreground" Value="White" />
-                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="FontWeight" Value="SemiBold" />
             </Style>
 
             <!-- Interruptor (liga/desliga). Tag = descrição curta mostrada embaixo do título. -->
@@ -178,7 +180,7 @@
             <Style x:Key="SegmentButton" TargetType="RadioButton">
                 <Setter Property="Foreground" Value="{StaticResource Muted}" />
                 <Setter Property="FontSize" Value="13.5" />
-                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="Template">
@@ -215,7 +217,7 @@
             </Style>
             <Style x:Key="CardTitle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="14.5" />
-                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                 <Setter Property="Margin" Value="0,0,0,6" />
             </Style>
@@ -333,7 +335,7 @@
                         <ControlTemplate TargetType="MenuItem">
                             <Border x:Name="bd" Background="Transparent" CornerRadius="0" Padding="8,6" MinWidth="250">
                                 <DockPanel>
-                                    <TextBlock x:Name="check" DockPanel.Dock="Right" Text="LIGADO" FontSize="11.5" FontWeight="Normal"
+                                    <TextBlock x:Name="check" DockPanel.Dock="Right" Text="LIGADO" FontSize="11.5" FontWeight="SemiBold"
                                                Foreground="{StaticResource Good}" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed" />
                                     <ContentPresenter ContentSource="Icon" Width="22" VerticalAlignment="Center" />
                                     <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />

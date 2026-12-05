@@ -14,7 +14,7 @@
         </Style>
         <Style x:Key="Grande" TargetType="TextBlock">
             <Setter Property="FontSize" Value="24" />
-            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style x:Key="Legenda" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11.5" />
@@ -23,7 +23,7 @@
         </Style>
         <Style x:Key="Secao" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
@@ -37,7 +37,7 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
             <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -146,7 +146,7 @@
         <StackPanel Margin="18,14,18,18">
             <DockPanel Margin="0,0,0,12">
                 <TextBlock DockPanel.Dock="Right" x:Name="Atualizado" Foreground="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" />
-                <TextBlock Text="RESUMO DAS CONTAS" FontSize="13" FontWeight="Normal" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                <TextBlock Text="RESUMO DAS CONTAS" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
             </DockPanel>
 
             <!-- O que precisa de atenção agora (ou "tudo certo") -->
@@ -159,7 +159,7 @@
                                 <Button Style="{StaticResource AvisoBt}" Tag="{Binding Slot}" Click="OnOpenAccount">
                                     <StackPanel Orientation="Horizontal">
                                         <Ellipse Width="9" Height="9" Fill="{Binding Cor}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding Conta}" FontWeight="Normal" FontSize="13.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Conta}" FontWeight="SemiBold" FontSize="13.5" Margin="0,0,10,0" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding Texto}" Foreground="{Binding TextoCor}" FontSize="13.5" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
@@ -169,7 +169,7 @@
                 </StackPanel>
             </Border>
             <Border x:Name="CartaoTudoCerto" Background="#14231A" BorderBrush="#24583A" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,14">
-                <TextBlock x:Name="TudoCerto" Foreground="{StaticResource Good}" FontSize="13.5" FontWeight="Normal" />
+                <TextBlock x:Name="TudoCerto" Foreground="{StaticResource Good}" FontSize="13.5" FontWeight="SemiBold" />
             </Border>
 
             <!-- Por conta -->
@@ -209,10 +209,10 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,12,0" VerticalAlignment="Center">
                                             <Ellipse Width="10" Height="10" Fill="{Binding Cor}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding Conta}" FontSize="13.5" FontWeight="Normal" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Conta}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Style="{StaticResource Cel}" Text="{Binding Hunt}" />
-                                        <TextBlock Grid.Column="2" Style="{StaticResource Cel}" Text="{Binding Area}" Foreground="{Binding AreaCor}" FontWeight="Normal" />
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Cel}" Text="{Binding Area}" Foreground="{Binding AreaCor}" FontWeight="SemiBold" />
                                         <TextBlock Grid.Column="3" Style="{StaticResource Cel}" Text="{Binding Tempo}" Foreground="{StaticResource Muted}" />
                                         <TextBlock Grid.Column="4" Style="{StaticResource Cel}" Text="{Binding OuroH}" Foreground="{StaticResource Good}" />
                                         <TextBlock Grid.Column="5" Style="{StaticResource Cel}" Text="{Binding XpH}" Foreground="#4C8DFF" />
@@ -243,12 +243,12 @@
                             <StackPanel>
                                 <DockPanel>
                                     <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Fill="{Binding Cor}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Conta}" FontSize="14" FontWeight="Normal" VerticalAlignment="Center" />
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Conta}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding Status}" Foreground="{Binding StatusCor}" FontSize="12.5" TextAlignment="Right"
                                                TextTrimming="CharacterEllipsis" Margin="10,0,0,0" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <StackPanel Margin="0,10,0,0" Visibility="{Binding TemNivel, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="{Binding Nivel}" FontSize="13.5" FontWeight="Normal" />
+                                    <TextBlock Text="{Binding Nivel}" FontSize="13.5" FontWeight="SemiBold" />
                                     <ProgressBar Style="{StaticResource Barra}" Value="{Binding NivelPct, Mode=OneWay}" Foreground="{Binding Cor}" Margin="0,5,0,4" />
                                     <TextBlock Text="{Binding NivelDetalhe}" Foreground="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -282,7 +282,7 @@
                                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,14,0" MinWidth="230">
                                         <Ellipse Width="10" Height="10" Fill="{Binding Cor}" Margin="0,3,8,0" VerticalAlignment="Top" />
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Conta}" FontWeight="Normal" FontSize="13.5" />
+                                            <TextBlock Text="{Binding Conta}" FontWeight="SemiBold" FontSize="13.5" />
                                             <TextBlock Text="{Binding Local}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </StackPanel>
@@ -308,7 +308,7 @@
                                     <DockPanel Margin="0,3">
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Hora}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="12,0,0,0" />
                                         <Ellipse DockPanel.Dock="Left" Width="9" Height="9" Fill="{Binding Cor}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Nome}" FontWeight="Normal" FontSize="13.5" Margin="0,0,12,0" />
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Nome}" FontWeight="SemiBold" FontSize="13.5" Margin="0,0,12,0" />
                                         <TextBlock Text="{Binding Detalhe}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" />
                                     </DockPanel>
                                 </DataTemplate>
@@ -326,8 +326,8 @@
                                     <DockPanel Margin="0,3">
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Hora}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="12,0,0,0" />
                                         <Ellipse DockPanel.Dock="Left" Width="9" Height="9" Fill="{Binding Cor}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Resultado}" Foreground="{Binding ResultadoCor}" FontSize="13" FontWeight="Normal" Margin="12,0,0,0" />
-                                        <TextBlock Text="{Binding Nome}" FontWeight="Normal" FontSize="13.5" TextWrapping="Wrap" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Resultado}" Foreground="{Binding ResultadoCor}" FontSize="13" FontWeight="SemiBold" Margin="12,0,0,0" />
+                                        <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" FontSize="13.5" TextWrapping="Wrap" />
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

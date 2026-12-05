@@ -15,9 +15,11 @@ namespace ThoseIdles.Views;
 ///  - foco: uma divisória vertical entre a conta em foco e a coluna de miniaturas.
 /// Duplo clique numa divisória volta ao meio.
 ///
-/// Os painéis NUNCA saem da árvore visual nem ficam ocultos: mudar de modo ou arrastar só muda
-/// retângulos. Ocultar/reparentar um WebView2 faria o Chromium tratar a página como escondida
-/// (requestAnimationFrame para, timers ficam limitados) ou recriaria a janela nativa.
+/// Os painéis NUNCA saem da árvore visual: mudar de modo ou arrastar só muda retângulos (reparentar um
+/// WebView2 recriaria a janela nativa). No modo "Uma só" a conta em foco ocupa tudo e as outras ficam com
+/// tamanho zero; quem as oculta é o papel "Escondida" (BrowserSession.ApplyView), e o jogo segue rodando.
+/// Trocar de modo (grade, foco, "Uma só", outra conta) anima os retângulos por ~0,2 s; arrastar uma
+/// divisória e redimensionar a janela não animam.
 /// As divisórias ficam nos vãos entre os painéis (o WebView2 é um HWND: nada do WPF é desenhado
 /// por cima dele).
 /// </summary>
@@ -45,6 +47,16 @@ public sealed class SessionLayoutPanel : Panel
     public static readonly DependencyProperty IsFocusModeProperty = DependencyProperty.Register(
         nameof(IsFocusMode), typeof(bool), typeof(SessionLayoutPanel),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
+
+    public static readonly DependencyProperty IsSoloModeProperty = DependencyProperty.Register(
+        nameof(IsSoloMode), typeof(bool), typeof(SessionLayoutPanel),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
+
+    public bool IsSoloMode
+    {
+        get => (bool)GetValue(IsSoloModeProperty);
+        set => SetValue(IsSoloModeProperty, value);
+    }
 
     public static readonly DependencyProperty FocusedIndexProperty = DependencyProperty.Register(
         nameof(FocusedIndex), typeof(int), typeof(SessionLayoutPanel),
@@ -110,11 +122,64 @@ public sealed class SessionLayoutPanel : Panel
         return size;
     }
 
+    // ------------------------------------------------------------------ transição suave
+
+    private const double DuracaoMs = 200;
+    private Rect[]? _mostrados;       // o que está na tela agora
+    private Rect[]? _de;              // de onde a animação parte
+    private string? _modoAnterior;
+    private DateTime _inicioAnim;
+    private bool _animando;
+
+    /// <summary>Desligado no autoteste e quando o Windows está com as animações desativadas.</summary>
+    public static bool Animar { get; set; } = true;
+
+    private string Modo() => $"{IsFocusMode}|{IsSoloMode}|{FocusedIndex}|{VisibleCount}";
+
+    private Rect[] Animados(Rect[] alvo)
+    {
+        var modo = Modo();
+        var trocouModo = _modoAnterior is not null && _modoAnterior != modo;
+        _modoAnterior = modo;
+        if (trocouModo && Animar && SystemParameters.ClientAreaAnimation && _mostrados is { } atual && atual.Length == alvo.Length)
+        {
+            _de = atual;
+            _inicioAnim = DateTime.UtcNow;
+            if (!_animando) { _animando = true; CompositionTarget.Rendering += OnQuadro; }
+        }
+        if (!_animando || _de is null || _de.Length != alvo.Length) return _mostrados = alvo;
+
+        var t = Math.Clamp((DateTime.UtcNow - _inicioAnim).TotalMilliseconds / DuracaoMs, 0, 1);
+        if (t >= 1) { Parar(); return _mostrados = alvo; }
+        var e = 1 - Math.Pow(1 - t, 3); // desacelera no fim
+        var r = new Rect[alvo.Length];
+        for (var i = 0; i < alvo.Length; i++)
+        {
+            var a = Vazio(_de[i]) ? new Rect(alvo[i].X + alvo[i].Width / 2, alvo[i].Y + alvo[i].Height / 2, 0, 0) : _de[i];
+            var b = Vazio(alvo[i]) ? new Rect(a.X + a.Width / 2, a.Y + a.Height / 2, 0, 0) : alvo[i];
+            r[i] = new Rect(a.X + (b.X - a.X) * e, a.Y + (b.Y - a.Y) * e, Math.Max(0, a.Width + (b.Width - a.Width) * e), Math.Max(0, a.Height + (b.Height - a.Height) * e));
+        }
+        return _mostrados = r;
+    }
+
+    private static bool Vazio(Rect r) => r.IsEmpty || r.Width <= 0 || r.Height <= 0;
+
+    private void OnQuadro(object? sender, EventArgs e) => InvalidateArrange();
+
+    private void Parar()
+    {
+        if (!_animando) return;
+        _animando = false;
+        _de = null;
+        CompositionTarget.Rendering -= OnQuadro;
+    }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         var l = Compute(finalSize);
+        var rects = Animados(l.Panels);
         var i = 0;
-        foreach (var child in Accounts) child.Arrange(i < l.Panels.Length ? l.Panels[i++] : default);
+        foreach (var child in Accounts) child.Arrange(i < rects.Length ? rects[i++] : default);
         foreach (var (kind, thumb) in _splitters)
         {
             var visible = l.Splitters.TryGetValue(kind, out var r);
@@ -137,6 +202,13 @@ public sealed class SessionLayoutPanel : Panel
         if (n == 1)
         {
             panels[0] = new Rect(0, 0, w, h);
+            return (panels, splitters);
+        }
+
+        if (IsSoloMode)
+        {
+            // "Uma só": a conta em foco ocupa tudo; as outras ficam com tamanho zero (ocultas e conectadas).
+            panels[Math.Clamp(FocusedIndex, 0, n - 1)] = new Rect(0, 0, w, h);
             return (panels, splitters);
         }
 
