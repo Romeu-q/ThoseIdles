@@ -44,7 +44,7 @@ public partial class EconomyGameView : UserControl
     public sealed record TimeLinha(long Id, string Titulo, string Detalhe, string Botao, bool PodeColocar, string Borda, double HpFrac, string HpCor, Visibility HpVisivel);
     public sealed record DepotLinha(long Id, string Titulo, string Detalhe, string BotaoColecao, bool PodeVender, string DicaVender);
     public sealed record BolaLinha(int Id, string Titulo, string Quantidade, string Borda);
-    public sealed record MarketLinha(int Id, string Nome, string Detalhe, bool PodeComprar = true, double Opacidade = 1, string AutoTexto = "🔄 Auto", string AutoBorda = "#2C2C35", bool PodeAuto = true)
+    public sealed record MarketLinha(int Id, string Nome, string Detalhe, bool PodeComprar = true, double Opacidade = 1, string AutoTexto = "🔄 Auto", string AutoBorda = "#5C3948", bool PodeAuto = true)
     {
         public Visibility AutoVisivel => PodeAuto ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -142,7 +142,7 @@ public partial class EconomyGameView : UserControl
                 var libera = h.Nivel <= g.Level;
                 var aqui = h.Slug == g.HuntSlug;
                 return new HuntLinha(h.Slug, h.Nome, $"Nv {h.Nivel:N0}{(h.Outland ? " · 🌌 Outland" : h.Regiao is { Length: > 0 } r ? $" · {r}" : "")}{(h.Slug == melhor ? " · ★ melhor XP agora" : "")}",
-                    aqui ? "● Aqui" : libera ? "▶ Caçar" : $"Nv {h.Nivel:N0}", libera && !aqui, aqui ? "#3FC46E" : "#2C2C35", libera ? 1 : 0.45);
+                    aqui ? "● Aqui" : libera ? "▶ Caçar" : $"Nv {h.Nivel:N0}", libera && !aqui, aqui ? "#3FC46E" : "#5C3948", libera ? 1 : 0.45);
             }).ToList();
         ListaHunts.ItemsSource = linhas;
     }
@@ -191,7 +191,7 @@ public partial class EconomyGameView : UserControl
             var frac = p.MaxHp is > 0 ? Math.Clamp((double)(p.Hp ?? 0) / p.MaxHp.Value, 0, 1) : 0;
             return new TimeLinha(p.Id, $"{(p.Slot ?? 0) + 1}. {p.Nome}{(p.Shiny ? " ✨" : "")}",
                 $"Nv {p.Level:N0} · P{p.Potencia}{(p.MaxHp > 0 ? $" · HP {p.Hp:N0}/{p.MaxHp:N0}" : "")}",
-                ativo ? "● Em campo" : "Em campo", !ativo, ativo ? "#3FC46E" : "#2C2C35", frac,
+                ativo ? "● Em campo" : "Em campo", !ativo, ativo ? "#3FC46E" : "#5C3948", frac,
                 frac > 0.5 ? "#3FC46E" : frac > 0.2 ? "#F0B429" : "#E5484D", p.MaxHp is > 0 ? Visibility.Visible : Visibility.Collapsed);
         }).ToList();
     }
@@ -255,17 +255,17 @@ public partial class EconomyGameView : UserControl
         ListaBolas.ItemsSource = g.CatalogoBolas.Select(b =>
         {
             var on = ids.Contains(b.Id);
-            return new BolaLinha(b.Id, $"{(on ? "✓ " : "")}{b.Nome}", g.Balls(b.Id).ToString("N0", Pt), on ? "#3FC46E" : "#2C2C35");
+            return new BolaLinha(b.Id, $"{(on ? "✓ " : "")}{b.Nome}", g.Balls(b.Id).ToString("N0", Pt), on ? "#3FC46E" : "#5C3948");
         }).ToList();
         ListaAutoPocoes.ItemsSource = pocoes.Select(p =>
         {
             var on = potIds.Contains(p.Id);
-            return new BolaLinha(p.Id, $"{(on ? "✓ " : "")}{p.Nome} ({p.Descricao})", g.Items(p.Id).ToString("N0", Pt), on ? "#3FC46E" : "#2C2C35");
+            return new BolaLinha(p.Id, $"{(on ? "✓ " : "")}{p.Nome} ({p.Descricao})", g.Items(p.Id).ToString("N0", Pt), on ? "#3FC46E" : "#5C3948");
         }).ToList();
         ListaAutoRevives.ItemsSource = revives.Select(r =>
         {
             var on = revIds.Contains(r.Id);
-            return new BolaLinha(r.Id, $"{(on ? "✓ " : "")}{r.Nome} ({r.Descricao})", g.Items(r.Id).ToString("N0", Pt), on ? "#3FC46E" : "#2C2C35");
+            return new BolaLinha(r.Id, $"{(on ? "✓ " : "")}{r.Nome} ({r.Descricao})", g.Items(r.Id).ToString("N0", Pt), on ? "#3FC46E" : "#5C3948");
         }).ToList();
     }
 
@@ -290,7 +290,7 @@ public partial class EconomyGameView : UserControl
             var preco = !b.Compravel ? "Só na loja de diamantes" : b.Preco is { } p and > 0 ? $"🪙 {p.ToString("N0", Pt)} ouro" : "Loja NPC";
             var infoAuto = auto && acc is not null ? $" · 🔄 repõe < {acc.AutoBuyBallsMin:N0} (compra 9.999)" : "";
             return new MarketLinha(b.Id, b.Nome, $"{mult}{preco} · na bolsa: {g.Balls(b.Id).ToString("N0", Pt)}{infoAuto}", pode, pode ? 1 : 0.5,
-                auto ? "✓ Auto" : "🔄 Auto", auto ? "#3FC46E" : "#2C2C35", pode && EconomyClient.PermitidoNaAutoCompra(b.Nome));
+                auto ? "✓ Auto" : "🔄 Auto", auto ? "#3FC46E" : "#5C3948", pode && EconomyClient.PermitidoNaAutoCompra(b.Nome));
         }).ToList();
 
         ListaMarketPocoes.ItemsSource = catalogo.Where(m => m.Categoria == "potion" && EconomyClient.PocaoVisivel(m.Nome))
@@ -299,7 +299,7 @@ public partial class EconomyGameView : UserControl
                 var auto = eco?.EstaEmAutoCompraItem(m.Id) == true;
                 var infoAuto = auto && acc is not null ? $" · 🔄 repõe < {acc.AutoBuyItemsMin:N0} (compra 9.999)" : "";
                 return new MarketLinha(m.Id, m.Nome, $"{m.Descricao} · 🪙 {m.Preco.ToString("N0", Pt)} ouro · na bolsa: {g.Items(m.Id).ToString("N0", Pt)}{infoAuto}",
-                    true, 1, auto ? "✓ Auto" : "🔄 Auto", auto ? "#3FC46E" : "#2C2C35", EconomyClient.PermitidoNaAutoCompra(m.Nome));
+                    true, 1, auto ? "✓ Auto" : "🔄 Auto", auto ? "#3FC46E" : "#5C3948", EconomyClient.PermitidoNaAutoCompra(m.Nome));
             })
             .ToList();
 
@@ -309,7 +309,7 @@ public partial class EconomyGameView : UserControl
                 var auto = eco?.EstaEmAutoCompraItem(m.Id) == true;
                 var infoAuto = auto && acc is not null ? $" · 🔄 repõe < {acc.AutoBuyItemsMin:N0} (compra 9.999)" : "";
                 return new MarketLinha(m.Id, m.Nome, $"{m.Descricao} · 🪙 {m.Preco.ToString("N0", Pt)} ouro · na bolsa: {g.Items(m.Id).ToString("N0", Pt)}{infoAuto}",
-                    true, 1, auto ? "✓ Auto" : "🔄 Auto", auto ? "#3FC46E" : "#2C2C35", EconomyClient.PermitidoNaAutoCompra(m.Nome));
+                    true, 1, auto ? "✓ Auto" : "🔄 Auto", auto ? "#3FC46E" : "#5C3948", EconomyClient.PermitidoNaAutoCompra(m.Nome));
             })
             .ToList();
 

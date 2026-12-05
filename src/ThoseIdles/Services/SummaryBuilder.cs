@@ -33,7 +33,7 @@ public sealed record OutlandLinha(string Conta, string Cor, string Hunt, bool Ag
 public sealed record HojeResumo(string Data, string Ouro, string Xp, string Abates, string Capturas, string Shiny, string SeteDias);
 
 /// <summary>Uma linha do cartão de uma conta (“Pokébolas” → “Ultra Ball 1.240 · ~6h20”).</summary>
-public sealed record CartaoLinha(string Rotulo, string Valor, string Cor = "#E6E6EA");
+public sealed record CartaoLinha(string Rotulo, string Valor, string Cor = "#FFF6EF");
 
 /// <summary>O cartão de UMA conta: nível do treinador (com a barra até o próximo) e o que importa para ela seguir farmando.</summary>
 public sealed record ContaCartao(int Slot, string Conta, string Cor, string Status, string StatusCor,
@@ -90,7 +90,7 @@ public static class SummaryBuilder
         return $"{Math.Max(1, (int)Math.Ceiling(t.TotalMinutes))} min";
     }
 
-    private const string Verde = "#3FC46E", Ambar = "#F0B429", Vermelho = "#E5484D", Cinza = "#9A9AA6", Texto = "#E6E6EA";
+    private const string Verde = "#3FC46E", Ambar = "#F0B429", Vermelho = "#E5484D", Cinza = "#E3BCAA", Texto = "#FFF6EF";
 
     /// <summary>Um bônus de XP com menos que isto para acabar entra nos avisos.</summary>
     private static readonly TimeSpan BonusAcabando = TimeSpan.FromMinutes(15);
@@ -333,7 +333,7 @@ public static class SummaryBuilder
             var area = !ativa || huntInfo is null ? "—"
                 : emOutland ? "🌌 Outland"
                 : huntInfo.Regiao is { Length: > 0 } reg ? char.ToUpper(reg[0], Pt) + reg[1..] : "—";
-            var areaCor = emOutland ? "#B58CFF" : "#9A9AA6";
+            var areaCor = emOutland ? "#B58CFF" : "#E3BCAA";
             var tempo = ativa && st.HuntSlug is not null ? now - st.HuntDesde : TimeSpan.Zero;
             var recentes = st.Recentes;
             var ultima = recentes.Count > 0 ? $"{recentes[0].Nome}{(recentes[0].Shiny ? " ✨" : "")} · {recentes[0].Em:HH:mm}" : "—";
@@ -385,7 +385,7 @@ public static class SummaryBuilder
     /// <summary>"Caçando · Charizard Nv337", "Na cidade", "⚠ Parada há 12 min", "Desconectada"… e a cor (verde farmando, âmbar atenção, vermelho parou).</summary>
     private static (string Texto, string Cor, bool Ativa) Status(BrowserSession s, EconomySessionStats st, AccountGameState game, DateTime now)
     {
-        const string verde = "#3FC46E", ambar = "#F0B429", vermelho = "#E5484D", cinza = "#9A9AA6";
+        const string verde = "#3FC46E", ambar = "#F0B429", vermelho = "#E5484D", cinza = "#E3BCAA";
         if (!s.IsRunning) return ("Desligada", cinza, false);
         switch (s.Status)
         {

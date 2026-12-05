@@ -183,6 +183,8 @@ public partial class App : Application
         _memory = new MemoryMonitor(_manager, settings.MemoryPollSeconds);
         _vm = new MainViewModel(_settingsService, _manager, _memory, _benchmark, hunt, rotom);
 
+        // Tema claro/escuro antes da janela carregar (os pincéis do tema são lidos ao montar a tela).
+        ThoseIdles.Views.Tema.Aplicar(settings.ModoEscuro);
         var window = new MainWindow(_vm, settings, ShutdownServicesAsync);
         if (isSelfTest)
         {

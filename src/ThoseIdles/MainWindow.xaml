@@ -9,18 +9,21 @@
         Title="ThoseIdles" Icon="pack://application:,,,/Assets/pokeball.ico" Width="1400" Height="900" MinWidth="800" MinHeight="500"
         Background="{StaticResource WindowBg}" Foreground="{StaticResource Text}"
         FontFamily="{StaticResource PixelFont}" UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="NearestNeighbor">
+        TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="NearestNeighbor" FontWeight="Bold">
     <DockPanel>
-        <!-- Barra superior: estado à esquerda, ações à direita -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="12,0">
-            <DockPanel Height="46">
+        <!-- Cabeçalho em duas faixas (v1.3):
+             1) madeira: quem é o app e como as contas estão (estado, RAM) · Ajuda e Configurações;
+             2) vão: o que dá para FAZER, em grupos nomeados — CONTAS (quantas, abrir, fechar), VER (como as contas aparecem)
+                e RESUMO (os números das contas). A faixa de grupos quebra linha em janela estreita: nada some da tela. -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,2" Padding="12,0">
+            <DockPanel Height="44">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Source="pack://application:,,,/Assets/pokeball.ico" Width="20" Height="20" Margin="0,0,8,0"
+                    <Image Source="pack://application:,,,/Assets/pokeball.ico" Width="22" Height="22" Margin="0,0,8,0"
                            RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="ThoseIdles" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <Border Style="{StaticResource Pill}">
+                    <TextBlock Text="ThoseIdles" FontFamily="{StaticResource TituloFont}" FontWeight="Bold" FontSize="17" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Border Style="{StaticResource Pill}" ToolTip="Como as contas estão agora">
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="8" Height="8" Fill="{StaticResource Good}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Ellipse Width="9" Height="9" Fill="{StaticResource Good}" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <TextBlock Text="{Binding SummaryText}" FontSize="12" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
@@ -32,11 +35,68 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Quantas contas usar -->
-                    <TextBlock Text="Quantas contas?" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <Border Background="#24242C" CornerRadius="3" Padding="2" Margin="0,0,12,0"
+                    <Button Style="{StaticResource BarButton}" Command="{Binding ToggleTemaCommand}" Content="{Binding TemaBotaoTexto}"
+                            ToolTip="Alterna entre o tema do PokeIdle (xadrez azul) e o modo escuro" />
+                    <Button Style="{StaticResource BarButton}" Command="{Binding ShowWelcomeCommand}" ToolTip="Mostra de novo o passo a passo">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE897;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="Ajuda" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource BarButton}" Command="{Binding ToggleSettingsCommand}" ToolTip="Configurações e diagnóstico">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="Configurações" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Grid />
+            </DockPanel>
+        </Border>
+
+        <!-- Barra lateral (v1.3): as ações em grupos nomeados, empilhados, com botões largos. -->
+        <Border DockPanel.Dock="Left" Background="#33202B" BorderBrush="{StaticResource Border}" BorderThickness="0,0,2,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Width" Value="206" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SidebarCompacta}" Value="True"><Setter Property="Width" Value="60" /></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="10,12,10,10">
+                <StackPanel.Resources>
+                    <!-- Some quando a barra está recolhida (rótulos, seletores largos); os ícones ficam. -->
+                    <Style x:Key="SoNaLarga" TargetType="FrameworkElement">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SidebarCompacta}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
+                        <Setter Property="Margin" Value="0,0,0,8" />
+                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                        <Setter Property="MinHeight" Value="32" />
+                    </Style>
+                </StackPanel.Resources>
+                <Button Command="{Binding ToggleSidebarCommand}" HorizontalAlignment="Right" MinHeight="26" Padding="7,2" Margin="0,0,0,10"
+                        ToolTip="Recolher / abrir a barra lateral (recolhida, só os ícones; passe o mouse para ver o nome)">
+                    <TextBlock FontFamily="{StaticResource Icons}" FontSize="11">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#xE76B;" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SidebarCompacta}" Value="True"><Setter Property="Text" Value="&#xE76C;" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Button>
+                <!-- CONTAS -->
+                <StackPanel Margin="0,0,0,10">
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="CONTAS" FontSize="11" Foreground="{StaticResource Accent}" Margin="2,0,0,6" />
+                    <Border Style="{StaticResource SoNaLarga}" Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" Padding="2" Margin="0,0,0,8" HorizontalAlignment="Left"
                             ToolTip="Quantas contas usar. As que saem são fechadas, mas o login fica salvo: ao voltar, a conta abre logada.">
                         <ItemsControl ItemsSource="{Binding AccountCountChoices}">
                             <ItemsControl.ItemsPanel>
@@ -50,74 +110,74 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </Border>
+                    <Button Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" HorizontalAlignment="Stretch" MinHeight="32" Command="{Binding StartAllCommand}" ToolTip="Abre todas as contas que estão fechadas">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Abrir todas" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding CloseAllCommand}" ToolTip="Fecha todas as contas (o login fica salvo)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Fechar todas" />
+                        </StackPanel>
+                    </Button>
+                    <Border Height="2" Background="{StaticResource BorderSoft}" Margin="0,2,0,0" />
+                </StackPanel>
 
-                    <Button Style="{StaticResource BarButton}" Command="{Binding ToggleLayoutCommand}" IsEnabled="{Binding CanToggleLayout}"
+                <!-- VER: como as contas aparecem na janela -->
+                <StackPanel Margin="0,0,0,10">
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="VER" FontSize="11" Foreground="{StaticResource Accent}" Margin="2,0,0,6" />
+                    <Button Command="{Binding ToggleLayoutCommand}" IsEnabled="{Binding CanToggleLayout}"
                             ToolTip="Alterna entre a grade e uma conta em destaque. As outras continuam rodando como miniaturas.">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE80A;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding LayoutButtonText}" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding LayoutButtonText}" />
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource BarButton}" Command="{Binding ToggleSoloCommand}" IsEnabled="{Binding CanToggleLayout}"
+                    <Button Command="{Binding ToggleSoloCommand}" IsEnabled="{Binding CanToggleLayout}"
                             ToolTip="Mostra só UMA conta, na janela inteira. As outras ficam ocultas e continuam conectadas e caçando; sem desenhar as páginas delas, o PC fica bem mais leve.">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding SoloButtonText}" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding SoloButtonText}" />
                         </StackPanel>
                     </Button>
                     <!-- No "Uma só": qual conta aparece (as outras seguem conectadas) -->
-                    <Border Background="#24242C" CornerRadius="3" Padding="2" Margin="0,0,6,0" VerticalAlignment="Center"
-                            Visibility="{Binding IsSoloMode, Converter={StaticResource BoolToVis}}">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Style="{StaticResource BarButton}" Margin="1,0" Padding="7,2" Content="{Binding Account1.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="1" ToolTip="Mostrar esta conta" />
-                            <Button Style="{StaticResource BarButton}" Margin="1,0" Padding="7,2" Content="{Binding Account2.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="2" ToolTip="Mostrar esta conta" />
-                            <Button Style="{StaticResource BarButton}" Margin="1,0" Padding="7,2" Content="{Binding Account3.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="3" ToolTip="Mostrar esta conta" />
-                            <Button Style="{StaticResource BarButton}" Margin="1,0" Padding="7,2" Content="{Binding Account4.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="4" ToolTip="Mostrar esta conta" />
+                    <Border Style="{StaticResource SoNaLarga}">
+<Border Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" Padding="6,4,6,0" Margin="0,0,0,8"
+                            Visibility="{Binding IsSoloMode, Converter={StaticResource BoolToVis}}" Tag="solo">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Mostrar a conta:" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
+                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account1.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="1" ToolTip="Mostrar esta conta" />
+                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account2.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="2" ToolTip="Mostrar esta conta" />
+                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account3.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="3" ToolTip="Mostrar esta conta" />
+                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account4.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="4" ToolTip="Mostrar esta conta" />
                         </StackPanel>
                     </Border>
-                    <Button Style="{StaticResource BarButton}" Command="{Binding ToggleSummaryCommand}"
+                    </Border>
+                    <Border Height="2" Background="{StaticResource BorderSoft}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <!-- RESUMO: os números das contas -->
+                <StackPanel Margin="0,0,0,10">
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="RESUMO" FontSize="11" Foreground="{StaticResource Accent}" Margin="2,0,0,6" />
+                    <Button Command="{Binding ToggleSummaryCommand}"
                             ToolTip="Troca a grade de jogos pelo RESUMO: os números das quatro contas de uma vez (ouro/h, XP/h, abates, capturas, shinies, Outland e drops). As contas seguem rodando; funciona com o jogo aberto ou no modo econômico.">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE9D2;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding SummaryButtonText}" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding SummaryButtonText}" />
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource BarButton}" Command="{Binding EconomySummaryCommand}"
+                    <Button Command="{Binding EconomySummaryCommand}"
                             ToolTip="O jeito mais leve de deixar as quatro contas farmando: liga o modo econômico em todas as contas abertas (sem a página do jogo, poucos MB de RAM cada) e mostra o Resumo. Clicar de novo reabre os jogos.">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding EconomySummaryText}" />
-                        </StackPanel>
-                    </Button>
-                    <Border Width="1" Height="20" Background="{StaticResource Border}" Margin="8,0" />
-                    <Button Style="{StaticResource BarButton}" Command="{Binding ShowWelcomeCommand}" ToolTip="Mostra de novo o passo a passo">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE897;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="Ajuda" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding StartAllCommand}" ToolTip="Abre todas as contas que estão fechadas">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="Abrir todas" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource BarButton}" Command="{Binding CloseAllCommand}" ToolTip="Fecha todas as contas (o login fica salvo)">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="Fechar todas" />
-                        </StackPanel>
-                    </Button>
-                    <Border Width="1" Height="20" Background="{StaticResource Border}" Margin="8,0" />
-                    <Button Style="{StaticResource BarButton}" Command="{Binding ToggleSettingsCommand}" ToolTip="Configurações e diagnóstico">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="Configurações" />
+                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding EconomySummaryText}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <Grid />
-            </DockPanel>
+            </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- Configurações em cartões (ocupa espaço de layout; nunca é sobreposta aos jogos) -->
@@ -268,7 +328,7 @@
         </Border>
 
         <!-- Como usar (primeira vez; volta pelo botão "Ajuda") -->
-        <Border DockPanel.Dock="Top" Background="#221D38" BorderBrush="#3F3570" BorderThickness="0,0,0,1" Padding="16,12"
+        <Border DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="#480E1E" BorderThickness="0,0,0,2" Padding="16,12"
                 Visibility="{Binding ShowWelcome, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Entendi" Command="{Binding DismissWelcomeCommand}"
@@ -276,18 +336,18 @@
                 <StackPanel>
                     <TextBlock Text="Como usar — é só 3 passos" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <WrapPanel>
-                        <Border Background="#2C2547" CornerRadius="3" Padding="10,6" Margin="0,0,8,4">
-                            <TextBlock FontSize="12.5"><Run Text="1." FontWeight="Bold" /> Lá em cima, em <Run Text="Quantas contas?" FontWeight="Normal" />, clique no número.</TextBlock>
+                        <Border Background="#5C3948" CornerRadius="0" Padding="10,6" Margin="0,0,8,4">
+                            <TextBlock FontSize="12.5"><Run Text="1." FontWeight="Bold" /> Na barra à esquerda, em <Run Text="CONTAS" FontWeight="Normal" />, clique no número de contas.</TextBlock>
                         </Border>
-                        <Border Background="#2C2547" CornerRadius="3" Padding="10,6" Margin="0,0,8,4">
-                            <TextBlock FontSize="12.5"><Run Text="2." FontWeight="Bold" /> Clique no botão roxo <Run Text="Abrir todas" FontWeight="Normal" />.</TextBlock>
+                        <Border Background="#5C3948" CornerRadius="0" Padding="10,6" Margin="0,0,8,4">
+                            <TextBlock FontSize="12.5"><Run Text="2." FontWeight="Bold" /> Clique no botão dourado <Run Text="Abrir todas" FontWeight="Normal" />.</TextBlock>
                         </Border>
-                        <Border Background="#2C2547" CornerRadius="3" Padding="10,6" Margin="0,0,8,4">
+                        <Border Background="#5C3948" CornerRadius="0" Padding="10,6" Margin="0,0,8,4">
                             <TextBlock FontSize="12.5"><Run Text="3." FontWeight="Bold" /> Entre no jogo em cada quadro. O login fica salvo: da próxima vez já abre logado.</TextBlock>
                         </Border>
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
-                               Text="Algo travou? Clique em &quot;Recarregar&quot; no topo da conta. As outras opções (reiniciar, modo econômico, zoom…) estão na faixa logo abaixo." />
+                    <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Text}" Margin="0,2,0,0"
+                               Text="Algo travou? Clique em &quot;Recarregar&quot; no topo da conta. As outras opções (reiniciar, modo econômico, zoom…) estão na faixa de ações no topo de cada conta." />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -314,7 +374,7 @@
         </Border>
 
         <!-- O PokeIdle (o jogo) atualizou: changelog e o que pode ter afetado o app -->
-        <Border DockPanel.Dock="Top" Background="#2A2140" BorderBrush="#5B4B8A" BorderThickness="0,0,0,2" Padding="14,6"
+        <Border DockPanel.Dock="Top" Background="#2A2140" BorderBrush="#BA5AD1" BorderThickness="0,0,0,2" Padding="14,6"
                 Visibility="{Binding GameNewsText, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissGameNewsCommand}"
@@ -329,7 +389,7 @@
         </Border>
 
         <!-- Avisos curtos -->
-        <Border DockPanel.Dock="Top" Background="#1E2433" BorderBrush="#2F3A55" BorderThickness="0,0,0,1" Padding="14,6"
+        <Border DockPanel.Dock="Top" Background="#33202B" BorderBrush="#5C3948" BorderThickness="0,0,0,1" Padding="14,6"
                 Visibility="{Binding Notice, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="OnDismissNotice" ToolTip="Fechar aviso" />

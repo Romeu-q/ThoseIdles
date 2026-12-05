@@ -214,6 +214,10 @@ public sealed class AppSettings
     public bool FocusMode { get; set; }
     /// <summary>"Uma só": só a conta em foco aparece; as outras ficam ocultas e conectadas.</summary>
     public bool SoloMode { get; set; }
+    /// <summary>A barra lateral recolhida (só os ícones).</summary>
+    public bool SidebarCompacta { get; set; }
+    /// <summary>Modo escuro do tema do PokeIdle (fundo escuro no lugar do xadrez azul).</summary>
+    public bool ModoEscuro { get; set; }
     /// <summary>O nível que o usuário quer alcançar com o Pokémon em campo (Resumo: "em quantos dias chego"); 0 = nenhum.</summary>
     public long NivelAlvoPokemon { get; set; }
 

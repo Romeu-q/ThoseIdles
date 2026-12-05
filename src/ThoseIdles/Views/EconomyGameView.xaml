@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:ThoseIdles.Views"
-             Foreground="{StaticResource Text}" FontFamily="{StaticResource PixelFont}">
+             Foreground="{StaticResource Text}" FontFamily="{StaticResource PixelFont}" FontWeight="Bold">
     <UserControl.Resources>
         <!-- Abas (uma só marcada por vez: os RadioButtons dividem o mesmo painel pai) -->
         <Style x:Key="AbaBt" TargetType="RadioButton">
@@ -14,7 +14,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" Background="Transparent" CornerRadius="3" Padding="12,4" Margin="0,0,4,0">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="0" Padding="12,4" Margin="0,0,4,0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -39,9 +39,9 @@
         </Style>
         <Style x:Key="Linha" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource CardBg}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Border}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="BorderBrush" Value="{StaticResource Madeira}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Padding" Value="10,6" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
@@ -69,7 +69,7 @@
             <TextBlock x:Name="Nivel" Text="" FontSize="13" Foreground="{StaticResource Muted}" Margin="8,0,0,0" VerticalAlignment="Center" />
         </DockPanel>
         <Grid Grid.Row="1" Margin="0,5,0,0" Height="14">
-            <ProgressBar x:Name="BarraXp" Minimum="0" Maximum="1" Value="0" Foreground="#4C8DFF" Background="{StaticResource CardBg}" BorderThickness="0" />
+            <ProgressBar x:Name="BarraXp" Minimum="0" Maximum="1" Value="0" Foreground="{StaticResource XpBar}" Background="#1E1219" BorderThickness="0" />
             <TextBlock x:Name="TextoXp" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
         </Grid>
 
@@ -180,7 +180,7 @@
                                             <TextBlock Text="{Binding Titulo}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Mudo}" />
                                             <ProgressBar Minimum="0" Maximum="1" Value="{Binding HpFrac, Mode=OneWay}" Height="4" Margin="0,4,0,0"
-                                                         Foreground="{Binding HpCor}" Background="#2A2A33" BorderThickness="0" Visibility="{Binding HpVisivel}" />
+                                                         Foreground="{Binding HpCor}" Background="#462B39" BorderThickness="0" Visibility="{Binding HpVisivel}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>

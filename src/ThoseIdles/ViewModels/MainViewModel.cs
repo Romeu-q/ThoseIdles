@@ -283,6 +283,35 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>A barra lateral recolhida: só os ícones (os nomes ficam nos tooltips). Guardado nas configurações.</summary>
+    public bool SidebarCompacta
+    {
+        get => _settings.SidebarCompacta;
+        set { if (_settings.SidebarCompacta == value) return; _settings.SidebarCompacta = value; OnPropertyChanged(); SaveSettings(); }
+    }
+
+    /// <summary>Modo escuro (o tema do PokeIdle com fundo escuro). Troca na hora; guardado nas configurações.</summary>
+    public bool ModoEscuro
+    {
+        get => _settings.ModoEscuro;
+        set
+        {
+            if (_settings.ModoEscuro == value) return;
+            _settings.ModoEscuro = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(TemaBotaoTexto));
+            SaveSettings();
+            if (!ThoseIdles.Views.Tema.Aplicar(value)) Notice = "O tema muda por completo quando você reabrir o app.";
+        }
+    }
+
+    public string TemaBotaoTexto => _settings.ModoEscuro ? "☀ Claro" : "🌙 Escuro";
+    public ICommand ToggleTemaCommand => _toggleTema ??= new RelayCommand(() => ModoEscuro = !ModoEscuro);
+    private ICommand? _toggleTema;
+
+    public ICommand ToggleSidebarCommand => _toggleSidebar ??= new RelayCommand(() => SidebarCompacta = !SidebarCompacta);
+    private ICommand? _toggleSidebar;
+
     public string SoloButtonText => _isSoloMode ? "✓ Uma só" : "Uma só";
 
     public ICommand ToggleSoloCommand => _toggleSolo ??= new RelayCommand(() => IsSoloMode = !IsSoloMode);

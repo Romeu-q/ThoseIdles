@@ -6,8 +6,8 @@
              xmlns:vm="clr-namespace:ThoseIdles.ViewModels"
              xmlns:local="clr-namespace:ThoseIdles.Views"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:AccountViewModel}"
-             SizeChanged="OnSizeChanged">
-    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="3" ClipToBounds="True">
+             SizeChanged="OnSizeChanged" FontWeight="Bold">
+    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="0" ClipToBounds="True">
         <DockPanel>
             <!-- Cabeçalho -->
             <Grid DockPanel.Dock="Top" Height="32" Background="{StaticResource HeaderBg}">
@@ -48,7 +48,7 @@
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,4,0"
                             Visibility="{Binding IsConfirmingClear, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                     <!-- Selo do modo econômico (só aparece quando ligado) -->
-                    <Border Background="#1F3A2A" CornerRadius="3" Padding="8,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                    <Border Background="#1F3A2A" CornerRadius="0" Padding="8,1" Margin="0,0,6,0" VerticalAlignment="Center"
                             Visibility="{Binding IsEconomy, Converter={StaticResource BoolToVis}}" ToolTip="{Binding EconomyTooltip}">
                         <TextBlock Text="Modo econômico" Foreground="{StaticResource Good}" FontSize="11" FontWeight="SemiBold" />
                     </Border>
@@ -135,7 +135,7 @@
             </Grid>
 
             <!-- TODAS as ações da conta à mostra (antes ficavam escondidas no menu "Mais"); quebram de linha se o painel é estreito -->
-            <Border DockPanel.Dock="Top" Background="#1A1A20" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="6,3,6,3"
+            <Border DockPanel.Dock="Top" Background="#33202B" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="6,3,6,3"
                     Visibility="{Binding IsCompact, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                 <WrapPanel>
                     <WrapPanel.Resources>
@@ -180,7 +180,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding HuntEnabled}" Value="True">
                                         <Setter Property="Content" Value="✓ Extensão /hunt (ligada)" />
-                                        <Setter Property="Background" Value="#2C2547" />
+                                        <Setter Property="Background" Value="#5C3948" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -248,11 +248,11 @@
                 </Grid>
 
                 <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                              Background="#2C2C35" Cursor="SizeNS" ToolTip="Arraste para dividir o espaço entre o jogo e a live"
+                              Background="#5C3948" Cursor="SizeNS" ToolTip="Arraste para dividir o espaço entre o jogo e a live"
                               Visibility="{Binding ShowLiveSplitter, Converter={StaticResource BoolToVis}}" />
 
                 <DockPanel Grid.Row="2" Visibility="{Binding ShowLive, Converter={StaticResource BoolToVis}}">
-                    <Grid DockPanel.Dock="Top" Height="24" Background="#1A1524">
+                    <Grid DockPanel.Dock="Top" Height="24" Background="#33202B">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -268,7 +268,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="tab" CornerRadius="3" Margin="0,0,3,0" Padding="6,0,2,0" Background="#24202E">
+                                        <Border x:Name="tab" CornerRadius="0" Margin="0,0,3,0" Padding="6,0,2,0" Background="#462B39">
                                             <StackPanel Orientation="Horizontal">
                                                 <!-- Conferência da live (Twitch): verde = logada e com chat; vermelha = o bônus não está contando -->
                                                 <Ellipse x:Name="saude" Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center" Fill="Transparent"
@@ -285,7 +285,7 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                <Setter TargetName="tab" Property="Background" Value="#4A3570" />
+                                                <Setter TargetName="tab" Property="Background" Value="#462B39" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Healthy}" Value="True">
                                                 <Setter TargetName="saude" Property="Fill" Value="#3FC46E" />

@@ -1320,6 +1320,18 @@ public sealed class SelfTestRunner
             await Task.Delay(400);
             await _window.Dispatcher.InvokeAsync(() => FotoDe(vista, "foto-resumo.png"));
             await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.Content, "foto-janela.png"));
+            {
+                var vmFoto = (ThoseIdles.ViewModels.MainViewModel)_window.DataContext;
+                await _window.Dispatcher.InvokeAsync(() => vmFoto.SidebarCompacta = true);
+                await Task.Delay(300);
+                await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.Content, "foto-janela-compacta.png"));
+                await _window.Dispatcher.InvokeAsync(() => vmFoto.SidebarCompacta = false);
+                var aoVivo = await _window.Dispatcher.InvokeAsync(() => ThoseIdles.Views.Tema.Aplicar(true));
+                await Task.Delay(300);
+                await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.Content, "foto-janela-escura.png"));
+                await _window.Dispatcher.InvokeAsync(() => ThoseIdles.Views.Tema.Aplicar(false));
+                LoggingService.Log.Info($"[autoteste] modo escuro trocou na hora: {aoVivo}");
+            }
             var linha = snap.Linhas.FirstOrDefault(l => l.Slot == 1);
             var hoje = DailyTotals.Instance.Da(1);
             // Depois a conta vai caçar na OUTLAND: o resumo mostra a área e conta a conta no cartão.
