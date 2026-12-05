@@ -61,7 +61,15 @@
                 <Style TargetType="Border">
                     <Setter Property="Width" Value="206" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding SidebarCompacta}" Value="True"><Setter Property="Width" Value="60" /></DataTrigger>
+                        <!-- recolhe e abre deslizando -->
+                        <DataTrigger Binding="{Binding SidebarCompacta}" Value="True">
+                            <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Width" To="60" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
+                            </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Width" To="206" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
+                            </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                        </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
@@ -144,7 +152,7 @@
                     </Button>
                     <!-- No "Uma só": qual conta aparece (as outras seguem conectadas) -->
                     <Border Style="{StaticResource SoNaLarga}">
-<Border Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" Padding="6,4,6,0" Margin="0,0,0,8"
+<Border v:Transicoes.Aparecer="True" Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" Padding="6,4,6,0" Margin="0,0,0,8"
                             Visibility="{Binding IsSoloMode, Converter={StaticResource BoolToVis}}" Tag="solo">
                         <StackPanel>
                             <TextBlock Style="{StaticResource SoNaLarga}" Text="Mostrar a conta:" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
@@ -181,7 +189,7 @@
         </Border>
 
         <!-- Configurações em cartões (ocupa espaço de layout; nunca é sobreposta aos jogos) -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
                 Visibility="{Binding ShowSettings, Converter={StaticResource BoolToVis}}">
             <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" Padding="14,12,4,2">
                 <StackPanel>
@@ -328,7 +336,7 @@
         </Border>
 
         <!-- Como usar (primeira vez; volta pelo botão "Ajuda") -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="#480E1E" BorderThickness="0,0,0,2" Padding="16,12"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="#480E1E" BorderThickness="0,0,0,2" Padding="16,12"
                 Visibility="{Binding ShowWelcome, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Entendi" Command="{Binding DismissWelcomeCommand}"
@@ -336,13 +344,13 @@
                 <StackPanel>
                     <TextBlock Text="Como usar — é só 3 passos" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <WrapPanel>
-                        <Border Background="#5C3948" CornerRadius="0" Padding="10,6" Margin="0,0,8,4">
+                        <Border Background="#5C3948" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
                             <TextBlock FontSize="12.5"><Run Text="1." FontWeight="Bold" /> Na barra à esquerda, em <Run Text="CONTAS" FontWeight="Normal" />, clique no número de contas.</TextBlock>
                         </Border>
-                        <Border Background="#5C3948" CornerRadius="0" Padding="10,6" Margin="0,0,8,4">
+                        <Border Background="#5C3948" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
                             <TextBlock FontSize="12.5"><Run Text="2." FontWeight="Bold" /> Clique no botão dourado <Run Text="Abrir todas" FontWeight="Normal" />.</TextBlock>
                         </Border>
-                        <Border Background="#5C3948" CornerRadius="0" Padding="10,6" Margin="0,0,8,4">
+                        <Border Background="#5C3948" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
                             <TextBlock FontSize="12.5"><Run Text="3." FontWeight="Bold" /> Entre no jogo em cada quadro. O login fica salvo: da próxima vez já abre logado.</TextBlock>
                         </Border>
                     </WrapPanel>
@@ -353,7 +361,7 @@
         </Border>
 
         <!-- Versão nova no GitHub -->
-        <Border DockPanel.Dock="Top" Background="#1F3A2A" BorderBrush="#2F6B45" BorderThickness="0,0,0,1" Padding="14,6"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#1F3A2A" BorderBrush="#2F6B45" BorderThickness="0,0,0,1" Padding="14,6"
                 Visibility="{Binding AppUpdateText, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissAppUpdateCommand}"
@@ -374,7 +382,7 @@
         </Border>
 
         <!-- O PokeIdle (o jogo) atualizou: changelog e o que pode ter afetado o app -->
-        <Border DockPanel.Dock="Top" Background="#2A2140" BorderBrush="#BA5AD1" BorderThickness="0,0,0,2" Padding="14,6"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#2A2140" BorderBrush="#BA5AD1" BorderThickness="0,0,0,2" Padding="14,6"
                 Visibility="{Binding GameNewsText, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissGameNewsCommand}"
@@ -389,7 +397,7 @@
         </Border>
 
         <!-- Avisos curtos -->
-        <Border DockPanel.Dock="Top" Background="#33202B" BorderBrush="#5C3948" BorderThickness="0,0,0,1" Padding="14,6"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#33202B" BorderBrush="#5C3948" BorderThickness="0,0,0,1" Padding="14,6"
                 Visibility="{Binding Notice, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="OnDismissNotice" ToolTip="Fechar aviso" />

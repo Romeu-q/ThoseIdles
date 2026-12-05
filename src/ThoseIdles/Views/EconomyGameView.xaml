@@ -14,7 +14,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" Background="Transparent" CornerRadius="0" Padding="12,4" Margin="0,0,4,0">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="12,4" Margin="0,0,4,0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -41,7 +41,7 @@
             <Setter Property="Background" Value="{StaticResource CardBg}" />
             <Setter Property="BorderBrush" Value="{StaticResource Madeira}" />
             <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="10,6" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>

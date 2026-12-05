@@ -8,7 +8,7 @@
             <Setter Property="Background" Value="{StaticResource CardBg}" />
             <Setter Property="BorderBrush" Value="{StaticResource Madeira}" />
             <Setter Property="BorderThickness" Value="3" />
-            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="16,12" />
             <Setter Property="Margin" Value="0,0,10,0" />
         </Style>
@@ -90,7 +90,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{StaticResource Madeira}" BorderThickness="3"
-                                CornerRadius="0" Padding="16,12">
+                                CornerRadius="10" Padding="16,12">
                             <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Top" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -112,7 +112,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="0" Padding="6,4">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="6,4">
                             <ContentPresenter HorizontalAlignment="Stretch" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -133,8 +133,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid>
-                            <Border x:Name="PART_Track" Background="#5C3948" CornerRadius="0" />
-                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="0" HorizontalAlignment="Left" />
+                            <Border x:Name="PART_Track" Background="#5C3948" CornerRadius="10" />
+                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="10" HorizontalAlignment="Left" />
                         </Grid>
                     </ControlTemplate>
                 </Setter.Value>
@@ -142,7 +142,7 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="18,14,18,18">
             <DockPanel Margin="0,0,0,12">
                 <TextBlock DockPanel.Dock="Right" x:Name="Atualizado" Foreground="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" />
@@ -156,7 +156,7 @@
             </DockPanel>
 
             <!-- O que precisa de atenção agora (ou "tudo certo") -->
-            <Border x:Name="CartaoAvisos" Background="#241E14" BorderBrush="#6B5320" BorderThickness="1" CornerRadius="0" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <Border x:Name="CartaoAvisos" Background="#241E14" BorderBrush="#6B5320" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Secao}" Foreground="#F0B429" Text="⚠ PRECISA DE ATENÇÃO · CLIQUE PARA ABRIR A CONTA" Margin="6,0,0,4" />
                     <ItemsControl x:Name="Avisos">
@@ -174,12 +174,12 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
-            <Border x:Name="CartaoTudoCerto" Background="#14231A" BorderBrush="#24583A" BorderThickness="1" CornerRadius="0" Padding="16,10" Margin="0,0,0,14">
+            <Border x:Name="CartaoTudoCerto" Background="#14231A" BorderBrush="#24583A" BorderThickness="1" CornerRadius="10" Padding="16,10" Margin="0,0,0,14">
                 <TextBlock x:Name="TudoCerto" Foreground="{StaticResource Good}" FontSize="13.5" FontWeight="SemiBold" />
             </Border>
 
             <!-- Por conta -->
-            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="0" Padding="16,12,16,6" Margin="0,0,0,14">
+            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12,16,6" Margin="0,0,0,14">
                 <StackPanel Grid.IsSharedSizeScope="True">
                     <TextBlock Style="{StaticResource Secao}" Text="POR CONTA · CLIQUE NO CABEÇALHO PARA ORDENAR, NA LINHA PARA ABRIR A CONTA" />
                     <Grid x:Name="Cabecalhos">
@@ -278,7 +278,7 @@
             </ItemsControl>
 
             <!-- Quem está na Outland mostra os drops -->
-            <Border x:Name="CartaoOutland" Background="{StaticResource CardBg}" BorderBrush="#BA5AD1" BorderThickness="1" CornerRadius="0" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
+            <Border x:Name="CartaoOutland" Background="{StaticResource CardBg}" BorderBrush="#BA5AD1" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Secao}" Foreground="#B58CFF" Text="🌌 DROPS DA OUTLAND · CONTAS QUE FARMAM (OU FARMARAM) LÁ NESTA SESSÃO" />
                     <ItemsControl x:Name="ListaOutland">
@@ -304,7 +304,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="3*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="2*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="0" Padding="16,12" MinHeight="150">
+                <Border Grid.Column="0" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12" MinHeight="150">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Secao}" Text="ÚLTIMAS CAPTURAS · TODAS AS CONTAS" />
                         <TextBlock x:Name="SemCapturas" Text="Nenhuma captura nesta sessão ainda." Foreground="{StaticResource Muted}" FontSize="13" />
@@ -322,7 +322,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="0" Padding="16,12" MinHeight="150">
+                <Border Grid.Column="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12" MinHeight="150">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Secao}" Text="✨ APARIÇÕES DE SHINY" />
                         <TextBlock x:Name="SemShinies" Text="Nenhum shiny apareceu nesta sessão." Foreground="{StaticResource Muted}" FontSize="13" />
