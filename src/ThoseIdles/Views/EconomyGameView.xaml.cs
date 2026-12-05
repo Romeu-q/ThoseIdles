@@ -101,6 +101,8 @@ public partial class EconomyGameView : UserControl
         {
             var (o, x, a) = st.PorHoraNaHunt();
             partes.Add($"{Curto(o)} ouro/h · {Curto(x)} XP/h · {Curto(a)} abates/h");
+            if (g.Ativo is { } atp && ProjecaoNivel.Calcular(atp, st.XpPokemonPorHora(), g.BonusAtivos()) is { ProximoEm: { } prox })
+                partes.Add($"{atp.Nome} Nv {atp.Level + 1:N0} em ~{SummaryBuilder.Prazo(prox)}");
         }
         partes.Add($"{st.Capturas} capturas · ✨ {st.ShiniesVistos}/{st.ShiniesCapturados}");
         Detalhe.Text = string.Join("  ·  ", partes);

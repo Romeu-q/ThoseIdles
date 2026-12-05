@@ -12,7 +12,8 @@ public sealed record HuntInfo(string Slug, string Nome, int Nivel, string? Regia
 /// <summary>Um Pokémon da conta (só o que as telas do app precisam).</summary>
 /// <param name="Nome">O apelido, se tiver; senão a espécie.</param>
 /// <param name="Especie">A espécie (o campo "nome" do jogo), que o PokéIdle Hub reconhece.</param>
-public sealed record PokemonInfo(long Id, string Nome, long Level, int? Slot, long? Hp, long? MaxHp, bool Shiny, int Potencia, int SpeciesId, bool Starter = false, string? Especie = null, double? Qualidade = null);
+public sealed record PokemonInfo(long Id, string Nome, long Level, int? Slot, long? Hp, long? MaxHp, bool Shiny, int Potencia, int SpeciesId, bool Starter = false, string? Especie = null, double? Qualidade = null,
+    long? Xp = null, long? XpNivel = null, long? XpProximo = null);
 
 /// <summary>Uma pokébola do catálogo do jogo.</summary>
 public sealed record BallInfo(int Id, string Nome, long? Preco, bool Compravel = true, double? CatchRate = null);
@@ -620,7 +621,8 @@ public sealed class AccountGameState
         _pokemons[id] = new PokemonInfo(id, nome, Num(p, "level") ?? 0, slot, Num(p, "hp"), Num(p, "maxHp"),
             p.TryGetProperty("shiny", out var sh) && sh.ValueKind == JsonValueKind.True,
             (int)(Num(p, "potencia") ?? 1), (int)(Num(p, "speciesId") ?? 0),
-            p.TryGetProperty("starter", out var st) && st.ValueKind == JsonValueKind.True, especie, qual);
+            p.TryGetProperty("starter", out var st) && st.ValueKind == JsonValueKind.True, especie, qual,
+            Num(p, "xp"), Num(p, "xpNivel"), Num(p, "xpProximo"));
     }
 
     private static string? Str(JsonElement e, string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

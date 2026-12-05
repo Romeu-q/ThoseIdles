@@ -74,6 +74,14 @@ public static class SummaryBuilder
         t.TotalHours >= 1 ? $"{(int)t.TotalHours}h{t.Minutes:00}" : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes}m {t.Seconds:00}s" : $"{(int)t.TotalSeconds}s";
 
     /// <summary>Um prazo curto: “3d 4h”, “2h10”, “7 min”.</summary>
+    /// <summary>O nível que o usuário quer alcançar (a caixa "🎯 Nível desejado" do Resumo); 0 = nenhum.</summary>
+    public static long NivelAlvo { get; set; }
+
+    /// <summary>"6,9 dias", "1 dia e 3 h", "5 h 20 min" — o prazo de uma meta longa.</summary>
+    public static string Dias(TimeSpan t) => t.TotalDays >= 2 ? $"{t.TotalDays.ToString("0.#", Pt)} dias"
+        : t.TotalDays >= 1 ? $"1 dia e {t.Hours} h"
+        : Prazo(t);
+
     public static string Prazo(TimeSpan t)
     {
         if (t <= TimeSpan.Zero) return "0 min";
@@ -135,7 +143,44 @@ public static class SummaryBuilder
                 hpTxt = $" · HP {(hpPct * 100).ToString("0", Pt)}%";
                 if (hpPct < 0.3) corPk = Ambar;
             }
-            linhas.Add(new CartaoLinha("Pokémon", $"{p.Nome}{(p.Shiny ? " ✨" : "")} Nv {p.Level.ToString("N0", Pt)} · P{p.Potencia}{hpTxt}", corPk));
+            var proj = ProjecaoNivel.Calcular(p, ativa ? st.XpPokemonPorHora() : null, game.BonusAtivos());
+            var pctTxt = proj is { } pj ? $" · {(pj.Pct * 100).ToString("0", Pt)}%" : "";
+            linhas.Add(new CartaoLinha("Pokémon", $"{p.Nome}{(p.Shiny ? " ✨" : "")} Nv {p.Level.ToString("N0", Pt)}{pctTxt} · P{p.Potencia}{hpTxt}", corPk));
+            if (proj is { } pr)
+            {
+                // O próximo nível do Pokémon com o ritmo REAL (o XP dos abates já vem com todos os bônus do servidor).
+                string txt;
+                if (pr.XpPorHora is not { } xph)
+                    txt = $"faltam {Curto(pr.Falta)} XP · {(ativa ? "medindo o ritmo (3 min / 10 abates)…" : "parado")}";
+                else
+                {
+                    var partes = new List<string> { $"Nv {(p.Level + 1).ToString("N0", Pt)} em ~{Prazo(pr.ProximoEm!.Value)} (faltam {Curto(pr.Falta)} XP)" };
+                    partes.AddRange(pr.Marcos.Select(m => $"Nv {m.Nivel.ToString("N0", Pt)} em ~{Prazo(m.Em)}"));
+                    txt = string.Join(" · ", partes);
+                    var ritmo = $"ritmo {Curto(xph)} XP/h";
+                    if (pr.NiveisPorHora is { } nh) ritmo += nh >= 1 ? $" (~{nh.ToString("0.#", Pt)} níveis/h)" : $" (1 nível a cada ~{Prazo(TimeSpan.FromHours(1 / nh))})";
+                    if (pr.NivelEm24h is { } n24) ritmo += $" · em 24 h: Nv {n24.ToString("N0", Pt)}";
+                    txt += " · " + ritmo;
+                    if (pr.AvisoBonus is { } av) txt += $" · ⚠ {av}";
+                }
+                linhas.Add(new CartaoLinha("Próx. nível", txt, pr.AvisoBonus is null ? Texto : Ambar));
+
+                // 🎯 O nível que o usuário digitou no Resumo: em quantos dias o Pokémon em campo chega lá, no ritmo de agora.
+                if (NivelAlvo > 0)
+                {
+                    string alvoTxt;
+                    var corMeta = Texto;
+                    if (NivelAlvo <= p.Level) { alvoTxt = $"Nv {NivelAlvo.ToString("N0", Pt)}: já passou ✓"; corMeta = Verde; }
+                    else if (ProjecaoNivel.AteNivel(p, pr.XpPorHora, NivelAlvo) is { } ate)
+                    {
+                        var quando = DateTime.Now + ate;
+                        alvoTxt = $"Nv {NivelAlvo.ToString("N0", Pt)} em ~{Dias(ate)} ({quando.ToString("dd/MM 'às' HH:mm", Pt)}) · faltam {Curto(ProjecaoNivel.XpTotal(NivelAlvo) - (p.Xp ?? 0))} XP";
+                        if (pr.AvisoBonus is not null) alvoTxt += " · se os bônus de agora continuarem";
+                    }
+                    else alvoTxt = pr.XpPorHora is null ? $"Nv {NivelAlvo.ToString("N0", Pt)}: medindo o ritmo…" : $"Nv {NivelAlvo.ToString("N0", Pt)}: não dá para projetar (a curva de XP deste Pokémon é diferente)";
+                    linhas.Add(new CartaoLinha("🎯 Meta", alvoTxt, corMeta));
+                }
+            }
         }
         else if (st.AtivoNome is { } an)
             linhas.Add(new CartaoLinha("Pokémon", $"{an}{(st.AtivoNivel is { } al ? $" Nv {al.ToString("N0", Pt)}" : "")}"));

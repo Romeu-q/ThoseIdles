@@ -211,6 +211,8 @@ public sealed class AppSettings
     public bool FocusMode { get; set; }
     /// <summary>"Uma só": só a conta em foco aparece; as outras ficam ocultas e conectadas.</summary>
     public bool SoloMode { get; set; }
+    /// <summary>O nível que o usuário quer alcançar com o Pokémon em campo (Resumo: "em quantos dias chego"); 0 = nenhum.</summary>
+    public long NivelAlvoPokemon { get; set; }
 
     /// <summary>A janela principal mostra o RESUMO das contas (os números das quatro de uma vez) no lugar da grade de jogos.</summary>
     public bool SummaryMode { get; set; }

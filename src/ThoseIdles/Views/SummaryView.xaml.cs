@@ -33,8 +33,26 @@ public partial class SummaryView : UserControl
     private MainViewModel? Vm => DataContext as MainViewModel;
 
     /// <summary>Recalcula tudo (público: o autoteste chama).</summary>
+    private bool _carregandoAlvo;
+
+    /// <summary>A caixa "🎯 Nível desejado": só dígitos; vale para todas as contas e fica salva.</summary>
+    private void OnNivelAlvo(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (_carregandoAlvo || Vm is not { } vm) return;
+        var digitos = new string(NivelAlvo.Text.Where(char.IsDigit).ToArray());
+        if (digitos != NivelAlvo.Text) { NivelAlvo.Text = digitos; NivelAlvo.CaretIndex = digitos.Length; return; }
+        vm.NivelAlvoPokemon = long.TryParse(digitos, out var n) ? Math.Min(n, 10_000_000) : 0;
+        Atualizar();
+    }
+
     public SummarySnapshot? Atualizar()
     {
+        if (Vm is { } vmAlvo && NivelAlvo.Text.Length == 0 && vmAlvo.NivelAlvoPokemon > 0 && !NivelAlvo.IsKeyboardFocused)
+        {
+            _carregandoAlvo = true;
+            NivelAlvo.Text = vmAlvo.NivelAlvoPokemon.ToString();
+            _carregandoAlvo = false;
+        }
         if (Vm is not { } vm) return null;
         var snap = SummaryBuilder.Build(vm.Accounts.Select(a => a.Session), DailyTotals.Instance, vm.VisibleAccounts);
         Mostrar(snap);

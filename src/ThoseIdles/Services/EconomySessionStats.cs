@@ -50,6 +50,28 @@ public sealed class EconomySessionStats
     public long? AtivoNivel { get; private set; }
     private long? _ativoId;
 
+    // ---- o XP do Pokémon em campo (o "xpPokemon" de cada abate, já com todos os bônus que o servidor aplicou) ----
+    public long XpPokemon { get; private set; }
+    /// <summary>XP do Pokémon desde que ESTE Pokémon entrou em campo nesta hunt (a taxa recomeça se trocar um ou outro).</summary>
+    public long XpPokemonRitmo { get; private set; }
+    public int AbatesRitmo { get; private set; }
+    public DateTime RitmoDesde { get; private set; } = DateTime.UtcNow;
+
+    private void ZerarRitmo() { XpPokemonRitmo = 0; AbatesRitmo = 0; RitmoDesde = DateTime.UtcNow; }
+
+    /// <summary>
+    /// XP/h que o Pokémon em campo está ganhando de verdade (null enquanto não há medida: menos de 3 min ou de 10 abates).
+    /// É o número real do servidor, então já conta VIP, boosts, evento, guild, Kick, Atrasados e o resto.
+    /// </summary>
+    public double? XpPokemonPorHora()
+    {
+        lock (_lock)
+        {
+            var h = (DateTime.UtcNow - RitmoDesde).TotalHours;
+            return h >= 3 / 60d && AbatesRitmo >= 10 && XpPokemonRitmo > 0 ? XpPokemonRitmo / h : null;
+        }
+    }
+
     // ---- a hunt de agora (as taxas por hora são desde que a conta entrou nela) ----
     public string? HuntSlug { get; private set; }
     public DateTime HuntDesde { get; private set; } = DateTime.UtcNow;
@@ -136,7 +158,7 @@ public sealed class EconomySessionStats
         lock (_lock)
         {
             if (Num(est, "level") is { } lv) { NivelTreinador = lv; mudou = true; }
-            if (Num(est, "activeId") is { } aid) { _ativoId = aid; mudou = true; }
+            if (Num(est, "activeId") is { } aid) { if (aid != _ativoId) ZerarRitmo(); _ativoId = aid; mudou = true; }
             if (est.TryGetProperty("huntSlug", out var hs))
             {
                 var slug = hs.ValueKind == JsonValueKind.String ? hs.GetString() : null;
@@ -146,6 +168,7 @@ public sealed class EconomySessionStats
                     HuntSlug = slug;
                     HuntDesde = DateTime.UtcNow;
                     AbatesHunt = 0; XpHunt = 0; OuroHunt = 0;
+                    ZerarRitmo();
                     mudou = true;
                 }
             }
@@ -200,6 +223,8 @@ public sealed class EconomySessionStats
                         _shinyAberto = null;
                         var xp = Num(e, "xpTreinador") ?? Num(e, "xp") ?? 0;
                         var ouro = Num(e, "ouro") ?? 0;
+                        var xpPk = Num(e, "xpPokemon") ?? xp;
+                        XpPokemon += xpPk; XpPokemonRitmo += xpPk; AbatesRitmo++;
                         Abates++; AbatesHunt++;
                         XpTreinador += xp; XpHunt += xp;
                         Ouro += ouro; OuroHunt += ouro;
@@ -213,6 +238,8 @@ public sealed class EconomySessionStats
                     {
                         var xp = Num(e, "xpTreinador") ?? Num(e, "xp") ?? 0;
                         var ouro = Num(e, "valor") ?? 0;
+                        var xpPkBoss = Num(e, "xpPokemon") ?? xp;
+                        XpPokemon += xpPkBoss; XpPokemonRitmo += xpPkBoss;
                         XpTreinador += xp; XpHunt += xp;
                         Ouro += ouro; OuroHunt += ouro;
                         SomarDrops(e);

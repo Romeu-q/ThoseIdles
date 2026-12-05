@@ -333,6 +333,7 @@ public sealed class SelfTestRunner
             await RunValorVendaTestAsync();
             await RunNovidadesJogoTestAsync();
             await RunUmaSoTestAsync();
+            await RunProximoNivelTestAsync();
             await RunRankingTestAsync();
             await RunRankingMotorHuntTestAsync();
             await RunEscudoNovatoTestAsync();
@@ -1584,6 +1585,43 @@ public sealed class SelfTestRunner
             return ok
                 ? Pass($"jogo na v{ultima.Versao} (aviso {ultima.Aviso}, {ultima.Data}); 1ª checagem só guardou; com o app um aviso atrás: {itens.Count} itens do changelog (1º: “{(itens.Count > 0 ? itens[0][..Math.Min(90, itens[0].Length)] : "")}…”), pode afetar: [{string.Join("; ", rel!.PodeAfetar)}], e a regra de venda mudada foi apontada; não repete; faixa “{faixa}”; dispensar esconde")
                 : Fail($"primeira={primeira is null} guardou={guardou} nova={novaOk} regra={regraOk} semRepetir={semRepetir} arquivo={arquivo} faixa=[{faixa}] dispensou={dispensou} itens={itens.Count} conf=[{string.Join(" | ", rel?.Conferencias ?? Array.Empty<string>())}]");
+        });
+    }
+
+    private async Task RunProximoNivelTestAsync()
+    {
+        await Test("próximo nível do Pokémon: curva do jogo, ritmo real (XP dos abates com os bônus), marcos, 24 h e aviso de bônus acabando", () =>
+        {
+            // Curva do jogo: XP total(L) = 50/3 × (L³ − 6L² + 17L − 12).
+            var curvaOk = ProjecaoNivel.XpTotal(1) == 0 && ProjecaoNivel.XpTotal(2) == 100 && ProjecaoNivel.NivelDoXp(ProjecaoNivel.XpTotal(734) + 5) == 734;
+            var piso = (long)ProjecaoNivel.XpTotal(734); var teto = (long)ProjecaoNivel.XpTotal(735);
+            var xp = piso + (teto - piso) * 3 / 4; // 75% do nível
+            var pk = new PokemonInfo(1, "Blastoise", 734, 0, 100, 100, false, 4, 9, Xp: xp, XpNivel: piso, XpProximo: teto);
+            var ritmo = 60_000_000d; // 60 mi XP/h
+            var bonus = new List<AccountGameState.BonusAtivo> { new("XP Boost", TimeSpan.FromMinutes(5)), new("VIP", null) };
+            var r = ProjecaoNivel.Calcular(pk, ritmo, bonus)!;
+            var faltaOk = r.Falta == teto - xp && Math.Abs(r.Pct - 0.75) < 0.001;
+            var proxOk = r.ProximoEm is { } pe && Math.Abs(pe.TotalHours - (teto - xp) / ritmo) < 1e-6;
+            var marcos = r.Marcos.Select(m => m.Nivel).ToList();
+            var marcosOk = marcos.SequenceEqual(new long[] { 744, 800, 1000 }) && r.Marcos[0].Em < r.Marcos[1].Em;
+            var n24 = ProjecaoNivel.NivelDoXp(xp + ritmo * 24);
+            var ok24 = r.NivelEm24h == n24 && n24 > 734 && r.NiveisPorHora > 0;
+            var avisoOk = r.AvisoBonus?.Contains("XP Boost") == true;
+            // Sem ritmo medido: só o quanto falta. Curva que não bate com o servidor: sem marcos.
+            var semRitmo = ProjecaoNivel.Calcular(pk, null) is { XpPorHora: null, ProximoEm: null } sr && sr.Falta == r.Falta;
+            var outraCurva = ProjecaoNivel.Calcular(pk with { XpNivel = 100, XpProximo = 200, Xp = 150 }, ritmo) is { Marcos.Count: 0, ProximoEm: not null };
+            // O XP do Pokémon vem do "xpPokemon" dos abates (não do XP do treinador).
+            var st = new EconomySessionStats();
+            using (var d = JsonDocument.Parse("""{"t":"batalha","ev":[{"k":"morte","quem":"selvagem","xpTreinador":10,"xpPokemon":250,"ouro":1},{"k":"morte","quem":"selvagem","xp":7}]}""")) st.Somar(d.RootElement);
+            var xpPkOk = st.XpPokemon == 257 && st.XpTreinador == 17 && st.XpPokemonPorHora() is null; // ainda medindo
+            // 🎯 Meta digitada no Resumo: Nv 1000 sai igual ao marco do milhar; nível já passado ou sem ritmo não projeta.
+            var meta = ProjecaoNivel.AteNivel(pk, ritmo, 1000);
+            var metaOk = meta is { } mt && Math.Abs((mt - r.Marcos[2].Em).TotalSeconds) < 1 && ProjecaoNivel.AteNivel(pk, ritmo, 700) is null && ProjecaoNivel.AteNivel(pk, null, 1000) is null
+                         && SummaryBuilder.Dias(TimeSpan.FromDays(6.94)).Contains("6,9 dias");
+            var ok = metaOk && curvaOk && faltaOk && proxOk && marcosOk && ok24 && avisoOk && semRitmo && outraCurva && xpPkOk;
+            return Task.FromResult(ok
+                ? Pass($"Blastoise Nv 734 a 75% com 60 mi XP/h: Nv 735 em {SummaryBuilder.Prazo(r.ProximoEm!.Value)}, " + string.Join(", ", r.Marcos.Select(m => $"Nv {m.Nivel} em {SummaryBuilder.Prazo(m.Em)}")) + $", em 24 h Nv {r.NivelEm24h:N0} (~{r.NiveisPorHora:0.#} níveis/h); aviso “{r.AvisoBonus}”; XP do Pokémon somado do xpPokemon dos abates (257); meta Nv 1.000 em {SummaryBuilder.Dias(meta!.Value)}")
+                : Fail($"meta={metaOk}({meta}) curva={curvaOk} falta={faltaOk} prox={proxOk} marcos={marcosOk}([{string.Join(",", marcos)}]) 24h={ok24}({r.NivelEm24h}/{n24}) aviso={avisoOk}({r.AvisoBonus}) semRitmo={semRitmo} outraCurva={outraCurva} xpPk={xpPkOk}({st.XpPokemon}/{st.XpTreinador})"));
         });
     }
 

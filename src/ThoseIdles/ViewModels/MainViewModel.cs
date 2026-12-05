@@ -65,6 +65,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Accounts = manager.Sessions.Select(s => new AccountViewModel(s, this, _settings)).ToList();
         _isFocusMode = _settings.FocusMode;
         _isSoloMode = _settings.SoloMode;
+        SummaryBuilder.NivelAlvo = _settings.NivelAlvoPokemon;
         _isSummaryMode = _settings.SummaryMode;
         _focusedSlot = _settings.FocusedSlot;
         ApplyRoles();
@@ -262,6 +263,20 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _settings.SoloMode = value;
             OnPropertyChanged(nameof(SoloButtonText));
             ApplyRoles();
+            SaveSettings();
+        }
+    }
+
+    /// <summary>O nível desejado do Pokémon (caixa "🎯" do Resumo); guardado nas configurações.</summary>
+    public long NivelAlvoPokemon
+    {
+        get => _settings.NivelAlvoPokemon;
+        set
+        {
+            if (_settings.NivelAlvoPokemon == value) return;
+            _settings.NivelAlvoPokemon = value;
+            SummaryBuilder.NivelAlvo = value;
+            OnPropertyChanged();
             SaveSettings();
         }
     }
