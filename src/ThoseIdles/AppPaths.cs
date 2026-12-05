@@ -42,4 +42,5 @@ public static class AppPaths
 
     /// <summary>Extensão /hunt baixada da loja, uma subpasta por versão.</summary>
     public static string HuntExtensionFolder => Path.Combine(Root, "extensions", "hunt");
+    public static string RotomExtensionFolder => Path.Combine(Root, "extensions", "rotom");
 }

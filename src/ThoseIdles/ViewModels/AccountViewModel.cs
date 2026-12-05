@@ -197,6 +197,11 @@ public sealed class AccountViewModel : ObservableObject
     }
 
     public ICommand FocusCommand { get; }
+
+    /// <summary>A Rotom Sniper está carregada nesta conta (mostra o botão do painel dela).</summary>
+    public bool RotomAtiva => Session.RotomAtiva;
+    public ICommand RotomCommand => _rotomCmd ??= new RelayCommand(() => _ = Session.AbrirCockpitRotomAsync());
+    private ICommand? _rotomCmd;
     public ICommand ReloadCommand { get; }
     public ICommand RestartCommand { get; }
     public ICommand ToggleOpenCommand { get; }
@@ -411,6 +416,9 @@ public sealed class AccountViewModel : ObservableObject
                 OnPropertyChanged(nameof(HuntEnabled));
                 OnPropertyChanged(nameof(HuntTooltip));
                 _main.OnHuntChanged();
+                break;
+            case nameof(BrowserSession.RotomAtiva):
+                OnPropertyChanged(nameof(RotomAtiva));
                 break;
             case nameof(BrowserSession.WebView):
                 // Novo controle (reinício): reaplica zoom/meta de memória.

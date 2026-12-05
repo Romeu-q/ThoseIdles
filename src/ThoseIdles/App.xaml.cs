@@ -161,7 +161,7 @@ public partial class App : Application
             AppUpdateService.LatestReleaseApi = _testServer.Url + "releases/latest";
             AppUpdateService.AllowedAssetPrefix = _testServer.Url + "asset/";
             settings.StartAllOnLaunch = false;
-            settings.EnableSniper = true; // o autoteste confere o sniper contra o mercado falso
+            settings.EnableSniper = false; // o autoteste liga a Rotom Sniper no próprio teste
             settings.MonitorGameConnection = true;
             settings.FocusMode = false;
         }
@@ -174,12 +174,14 @@ public partial class App : Application
         var huntMatches = isSelfTest && !huntOnline ? new[] { "https://pokeidle.io/*", "http://localhost/*" } : new[] { "https://pokeidle.io/*" };
         var hunt = new HuntExtensionService(AppPaths.HuntExtensionFolder, huntMatches);
         if (isSelfTest && !verifyPhase && !huntOnline) SelfTestRunner.PrepareTestExtension(hunt, settings);
-        var profiles = new ProfileManager(AppPaths.UserDataFolder, () => settings.EnableHuntExtension);
+        // Rotom Sniper (a extensão oficial do sniper do Mercado): mesma origem (a loja do Google) e só no jogo.
+        var rotom = new HuntExtensionService(AppPaths.RotomExtensionFolder, huntMatches, HuntExtensionService.RotomStoreId, HuntExtensionService.RotomName, ampla: true);
+        var profiles = new ProfileManager(AppPaths.UserDataFolder, () => settings.EnableHuntExtension || settings.EnableSniper);
         var policy = new NavigationPolicy(() => settings.AllowedHosts) { AllowLocalhostHttp = isSelfTest && !huntOnline };
-        _manager = new BrowserSessionManager(settings, profiles, policy, hunt);
+        _manager = new BrowserSessionManager(settings, profiles, policy, hunt, rotom);
         _benchmark.Attach(_manager);
         _memory = new MemoryMonitor(_manager, settings.MemoryPollSeconds);
-        _vm = new MainViewModel(_settingsService, _manager, _memory, _benchmark, hunt);
+        _vm = new MainViewModel(_settingsService, _manager, _memory, _benchmark, hunt, rotom);
 
         var window = new MainWindow(_vm, settings, ShutdownServicesAsync);
         if (isSelfTest)
@@ -207,6 +209,8 @@ public partial class App : Application
                 // Antes de abrir as contas (no máx. 8 s), para elas já carregarem a versão nova da /hunt.
                 await _vm.CheckHuntUpdateAsync(TimeSpan.FromSeconds(8));
                 _vm.StartHuntUpdateTimer();
+                // Sniper ligado e a Rotom ainda não baixada (ex.: vinda do sniper antigo): baixa antes de abrir as contas.
+                if (settings.EnableSniper && rotom.InstalledFolder is null) await _vm.AplicarRotomAsync(baixar: true);
                 _vm.StartAppUpdateChecks();
                 _vm.StartGameUpdateChecks();
                 if (settings.StartAllOnLaunch) await _manager.StartAllAsync();

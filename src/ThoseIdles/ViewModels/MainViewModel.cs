@@ -49,10 +49,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _notice = "";
 
     private readonly HuntExtensionService? _hunt;
+    private readonly HuntExtensionService? _rotom;
     private bool _huntBusy;
 
     public MainViewModel(SettingsService settingsService, BrowserSessionManager manager, MemoryMonitor memory, BenchmarkService benchmark,
-        HuntExtensionService? hunt = null)
+        HuntExtensionService? hunt = null, HuntExtensionService? rotom = null)
     {
         _settingsService = settingsService;
         _settings = settingsService.Current;
@@ -60,6 +61,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _memory = memory;
         _benchmark = benchmark;
         _hunt = hunt;
+        _rotom = rotom;
         DownloadHuntCommand = new AsyncCommand(DownloadHuntAsync, () => _hunt is not null && !_huntBusy);
 
         Accounts = manager.Sessions.Select(s => new AccountViewModel(s, this, _settings)).ToList();
@@ -591,13 +593,59 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _settings.EnableSniper;
         set
         {
+            if (_settings.EnableSniper == value) return;
             _settings.EnableSniper = value;
             OnPropertyChanged();
             SaveSettings();
-            Notice = value
-                ? "Sniper disponível a partir da próxima abertura/reinício de cada conta (↻). Ele aparece DESLIGADO no jogo: crie as regras e ligue no botão \"🎯 Sniper\". Use por sua conta e risco."
-                : "Sniper desativado nas contas abertas/reiniciadas a partir de agora (↻ para aplicar já).";
+            _ = AplicarRotomAsync(baixar: value);
         }
+    }
+
+    /// <summary>
+    /// Rotom Sniper (a extensão oficial do sniper do Mercado): ao ligar, baixa a versão mais nova da loja do Google
+    /// (validada: só o jogo, só "storage"/"tabs") e aplica às contas; ao desligar, tira dos perfis.
+    /// </summary>
+    public async Task AplicarRotomAsync(bool baixar)
+    {
+        if (_rotom is null) return;
+        try
+        {
+            if (baixar)
+            {
+                Notice = "Baixando a Rotom Sniper da loja do Google…";
+                var (ok, msg) = await _rotom.DownloadLatestAsync(RuntimeVersion);
+                if (!ok && _rotom.InstalledFolder is null) { Notice = $"Rotom Sniper: {msg}"; return; }
+                _rotom.CleanupOldVersions();
+            }
+            await _manager.ApplyHuntExtensionAsync();
+            Notice = _settings.EnableSniper
+                ? $"Rotom Sniper v{_rotom.InstalledVersion} nas contas abertas. Abra o painel dela no botão \"🎯 Rotom\" da conta. Use por sua conta e risco: ela compra sozinha no Mercado."
+                : "Rotom Sniper desligada: saiu das contas abertas.";
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log.Error("Falha ao aplicar a Rotom Sniper", ex);
+            Notice = $"Falha ao aplicar a Rotom Sniper: {ex.Message}";
+        }
+    }
+
+    /// <summary>Atualização automática da Rotom: ao abrir o app e a cada 12 h (junto com a /hunt). Versão nova é baixada, validada e aplicada sozinha nas contas abertas.</summary>
+    private async Task CheckRotomUpdateAsync(TimeSpan timeout)
+    {
+        if (_rotom is null || !_settings.EnableSniper || _rotom.InstalledVersion is null) return;
+        using var cts = new CancellationTokenSource(timeout);
+        try
+        {
+            if (await _rotom.CheckForUpdateAsync(RuntimeVersion, cts.Token) is not { } info) return;
+            var (ok, message) = await _rotom.InstallUpdateAsync(info, cts.Token);
+            if (!ok) { Notice = $"Atualização da Rotom Sniper falhou: {message}"; return; }
+            // Atualiza sozinha: aplica a versão nova em todas as contas abertas (cada uma recarrega a página do jogo uma vez).
+            await _manager.ApplyHuntExtensionAsync();
+            _rotom.CleanupOldVersions();
+            Notice = $"Rotom Sniper atualizada sozinha para a v{info.Version} nas contas abertas.";
+            LoggingService.Log.Info($"Rotom Sniper atualizada automaticamente para v{info.Version}.");
+        }
+        catch (Exception ex) { LoggingService.Log.Warn($"Verificação da Rotom Sniper falhou: {ex.Message}"); }
     }
 
     // ------------------------------------------------------------------ atualização do app
@@ -929,6 +977,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task CheckHuntUpdateAsync(TimeSpan timeout)
     {
+        await CheckRotomUpdateAsync(timeout);
         if (_hunt is null || _huntBusy || !_settings.EnableHuntExtension || !_settings.AutoUpdateHuntExtension || _hunt.InstalledVersion is null)
             return;
         using var cts = new CancellationTokenSource(timeout);

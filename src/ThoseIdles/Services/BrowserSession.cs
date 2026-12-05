@@ -77,11 +77,13 @@ public sealed partial class BrowserSession : ObservableObject
     private readonly HashSet<string> _openSockets = new();
 
     private readonly HuntExtensionService? _hunt;
+    private readonly HuntExtensionService? _rotom;
     private bool _huntActive;
 
     public BrowserSession(AccountSettings account, ProfileManager profiles, AppSettings settings, NavigationPolicy policy,
-        HuntExtensionService? hunt = null)
+        HuntExtensionService? hunt = null, HuntExtensionService? rotom = null)
     {
+        _rotom = rotom;
         Account = account;
         _profiles = profiles;
         _settings = settings;
@@ -177,7 +179,7 @@ public sealed partial class BrowserSession : ObservableObject
             if (gen != _generation) return;
 
             // Antes da navegação: os scripts da extensão rodam em document_start.
-            await SyncHuntExtensionAsync(_core);
+            { await SyncHuntExtensionAsync(_core); await SyncRotomAsync(_core); }
             if (gen != _generation) return;
 
             // Voltando do modo econômico: a página recebe o token renovado antes de carregar.
@@ -243,7 +245,7 @@ public sealed partial class BrowserSession : ObservableObject
         }
         CancelTimers();
         // Se uma versão nova da extensão foi baixada, ela entra nesta recarga.
-        await SyncHuntExtensionAsync(_core);
+        { await SyncHuntExtensionAsync(_core); await SyncRotomAsync(_core); }
         _core?.Reload();
     }
 
@@ -302,6 +304,7 @@ public sealed partial class BrowserSession : ObservableObject
     {
         if (_core is not { } core) return;
         await SyncHuntExtensionAsync(core);
+        await SyncRotomAsync(core);
         if (_core is not null && _pageLoaded) _core.Reload();
     }
 
@@ -355,6 +358,92 @@ public sealed partial class BrowserSession : ObservableObject
         {
             HuntActive = false;
             LoggingService.Log.Error($"[conta{Slot}] Não foi possível aplicar a extensão", ex);
+        }
+    }
+
+    /// <summary>A Rotom Sniper está carregada neste perfil (o botão do Cockpit aparece).</summary>
+    public bool RotomAtiva { get; private set; }
+
+    /// <summary>
+    /// Deixa o perfil desta conta com a versão atual da Rotom Sniper (a extensão oficial do sniper do Mercado) quando o
+    /// sniper está ligado nas configurações; desligado, ela sai do perfil. Falhas não impedem a conta de abrir.
+    /// </summary>
+    private async Task SyncRotomAsync(CoreWebView2 core)
+    {
+        RotomAtiva = false;
+        if (_rotom is null || !_profiles.ExtensionsEnabled) return;
+        try
+        {
+            var folder = _settings.EnableSniper ? _rotom.InstalledFolder : null;
+            var profile = core.Profile;
+            CoreWebView2BrowserExtension? current = null;
+            foreach (var ext in await profile.GetBrowserExtensionsAsync())
+            {
+                var nossa = ext.Id == Account.RotomExtensionId || ext.Name.StartsWith(HuntExtensionService.RotomName, StringComparison.OrdinalIgnoreCase);
+                if (!nossa) continue;
+                var emDia = folder is not null && ext.Id == Account.RotomExtensionId &&
+                            string.Equals(Account.RotomExtensionFolder, folder, StringComparison.OrdinalIgnoreCase);
+                if (current is null && emDia) current = ext;
+                else { await ext.RemoveAsync(); LoggingService.Log.Info($"[conta{Slot}] Rotom Sniper antiga removida do perfil."); }
+            }
+            if (current is null && folder is not null)
+            {
+                current = await profile.AddBrowserExtensionAsync(folder);
+                Account.RotomExtensionId = current.Id;
+                Account.RotomExtensionFolder = folder;
+                SettingsChanged?.Invoke(this, EventArgs.Empty);
+                LoggingService.Log.Info($"[conta{Slot}] Rotom Sniper instalada no perfil {ProfileName} ({Path.GetFileName(folder)}).");
+            }
+            if (current is not null && !current.IsEnabled) await current.EnableAsync(true);
+            RotomAtiva = current is not null;
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log.Error($"[conta{Slot}] Não foi possível aplicar a Rotom Sniper", ex);
+        }
+        finally { OnPropertyChanged(nameof(RotomAtiva)); }
+    }
+
+    /// <summary>
+    /// Abre o "Cockpit" da Rotom Sniper (a janela dela) numa janela do app, no MESMO perfil desta conta: assim ele
+    /// conversa com a aba do jogo desta conta, como no Chrome. (O WebView2 não tem a barra de ícones de extensões.)
+    /// </summary>
+    public async Task AbrirCockpitRotomAsync()
+    {
+        if (!RotomAtiva || Account.RotomExtensionId is not { Length: > 0 } id) return;
+        var wv = new Microsoft.Web.WebView2.Wpf.WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(18, 18, 22) };
+        var win = new System.Windows.Window
+        {
+            Title = $"{Account.DisplayName} — Rotom Sniper (Cockpit)",
+            Width = 1160, Height = 760, Content = wv, ShowInTaskbar = true,
+            WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner, Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        win.Closed += (_, _) => { try { wv.Dispose(); } catch { } };
+        win.Show();
+        try
+        {
+            var env = await _profiles.GetEnvironmentAsync();
+            await wv.EnsureCoreWebView2Async(env, _profiles.CreateControllerOptions(env, Slot));
+            var c = wv.CoreWebView2;
+            c.Settings.AreDevToolsEnabled = _settings.DeveloperMode;
+            c.Settings.AreHostObjectsAllowed = false;
+            var cockpit = $"chrome-extension://{id}/cockpit.html";
+            // Só as páginas da própria extensão; links externos vão para o navegador padrão.
+            c.NavigationStarting += (_, ev) =>
+            {
+                if (ev.Uri.StartsWith($"chrome-extension://{id}/", StringComparison.OrdinalIgnoreCase)) return;
+                ev.Cancel = true;
+                if (NavigationPolicy.IsSafeExternalUrl(ev.Uri)) OpenExternal(ev.Uri);
+            };
+            c.NewWindowRequested += (_, ev) => { ev.Handled = true; if (NavigationPolicy.IsSafeExternalUrl(ev.Uri)) OpenExternal(ev.Uri); };
+            c.DocumentTitleChanged += (_, _) => { try { win.Title = $"{Account.DisplayName} — {c.DocumentTitle}"; } catch { } };
+            c.Navigate(cockpit);
+            LoggingService.Log.Info($"[conta{Slot}] Cockpit da Rotom Sniper aberto.");
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log.Warn($"[conta{Slot}] Cockpit da Rotom Sniper falhou: {ex.Message}");
+            win.Close();
         }
     }
 
@@ -465,8 +554,8 @@ public sealed partial class BrowserSession : ObservableObject
         if (_settings.EnableShinyExport && ShinyExportScript.Value is { Length: > 0 } script)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
 
-        // Peças de interface das ferramentas (Hub, Sniper): os botões entram no perfil do treinador.
-        if ((_settings.EnableSniper || _settings.EnablePokeIdleHub) && TiUiScript.Value is { Length: > 0 } ui)
+        // Peças de interface das ferramentas (Hub): os botões entram no perfil do treinador.
+        if (_settings.EnablePokeIdleHub && TiUiScript.Value is { Length: > 0 } ui)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(ui);
 
         // Canal página do jogo → app (Hub e Resumo das contas).
@@ -478,14 +567,10 @@ public sealed partial class BrowserSession : ObservableObject
         // Resumo das contas: a página repassa o que o servidor já manda (só leitura).
         if (_settings.EnableResumo) await EnableResumoRelayAsync(core);
 
-        // Sniper do mercado (compra automática). Desligado por padrão nas configurações, e mesmo
-        // carregado só age com o interruptor do painel ligado (que volta desligado a cada recarga).
-        if (_settings.EnableSniper && SniperScript.Value is { Length: > 0 } sniper)
-            await core.AddScriptToExecuteOnDocumentCreatedAsync(sniper);
+        // O sniper do mercado agora é a Rotom Sniper (a extensão oficial), carregada no perfil por SyncRotomAsync.
     }
 
     private static readonly Lazy<string> ShinyExportScript = new(() => ReadResource("ShinyExport.js"));
-    private static readonly Lazy<string> SniperScript = new(() => ReadResource("Sniper.js"));
     private static readonly Lazy<string> TiUiScript = new(() => ReadResource("TiUi.js"));
 
     private static string ReadResource(string name)

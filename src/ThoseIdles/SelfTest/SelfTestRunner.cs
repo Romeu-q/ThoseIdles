@@ -334,6 +334,7 @@ public sealed class SelfTestRunner
             await RunNovidadesJogoTestAsync();
             await RunUmaSoTestAsync();
             await RunProximoNivelTestAsync();
+            await RunSniperTestsAsync();
             await RunRankingTestAsync();
             await RunRankingMotorHuntTestAsync();
             await RunEscudoNovatoTestAsync();
@@ -1029,36 +1030,39 @@ public sealed class SelfTestRunner
 
     private async Task RunSniperTestsAsync()
     {
-        var server = SelfTestServer.Current!;
-        await Test("sniper: desligado não consulta nem compra; ligado compra só o que bate, espera a carência e respeita o limite", async () =>
+        await Test("Rotom Sniper (extensão oficial): baixada da loja, validada (só o jogo), carregada no perfil da conta e Cockpit aberto", async () =>
         {
-            var core = _manager[1].Core!;
-            // Regra: Pokémon shiny com "char", P3+, até 2000 de ouro, no máximo 2 compras.
-            await core.ExecuteScriptAsync("""localStorage.setItem('ti-sniper', JSON.stringify({ intervalo: 3, regras: [{ ativa: true, tipo: 'pokemon', texto: 'char', soShiny: true, potMin: 3, precoMax: 2000, moeda: 'gold', maxCompras: 2, compradas: 0 }] }))""");
-            await core.ExecuteScriptAsync("location.reload()");
-            for (var i = 0; i < 60 && await core.ExecuteScriptAsync("window.wsOpen === true && !!window.__tiSniper?.estado") != "true"; i++)
-                await Task.Delay(250);
-            var hasButton = await core.ExecuteScriptAsync("!!document.getElementById('ti-snp-btn')") == "true";
+            var vm = (ThoseIdles.ViewModels.MainViewModel)_window.DataContext;
+            // Política: a versão real da loja passa; pedir mais do que storage/tabs no jogo é recusado.
+            var jogo = new[] { "https://pokeidle.io/*" };
+            string Validar(string json) { using var d = JsonDocument.Parse(json); return HuntExtensionService.ValidateManifestAmplo(d.RootElement, jogo) ?? "ok"; }
+            const string baseM = "\"manifest_version\":3,\"name\":\"Rotom\",\"version\":\"1.0\",\"content_scripts\":[{\"matches\":[\"https://pokeidle.io/*\"],\"js\":[\"a.js\"]}],\"background\":{\"service_worker\":\"b.js\"},\"permissions\":[\"storage\",\"tabs\"],\"host_permissions\":[\"https://pokeidle.io/*\"]";
+            var aceita = Validar("{" + baseM + "}") == "ok";
+            var todosSites = Validar("{" + baseM.Replace("\"host_permissions\":[\"https://pokeidle.io/*\"]", "\"host_permissions\":[\"<all_urls>\"]") + "}");
+            var cookies = Validar("{" + baseM.Replace("[\"storage\",\"tabs\"]", "[\"storage\",\"cookies\"]") + "}");
+            var outroSite = Validar("{" + baseM.Replace("\"matches\":[\"https://pokeidle.io/*\"]", "\"matches\":[\"https://evil.example/*\"]") + "}");
+            var recusas = todosSites != "ok" && cookies.Contains("cookies") && outroSite != "ok";
 
-            // Desligado (como sempre abre): nenhuma consulta nem compra, mesmo recebendo anúncios.
-            var scans0 = server.MarketScans; var buys0 = server.BuyRequests.Count;
-            await core.ExecuteScriptAsync("window.__ws.send(JSON.stringify({ t: 'teste.eco', msg: { t: 'market', aba: 'pokemon', linhas: [{ id: 99, pokemonNome: 'Charizard', shiny: true, potencia: 5, preco: 1, moeda: 'gold' }] } }))");
-            await Task.Delay(4000);
-            var offQuiet = server.MarketScans == scans0 && server.BuyRequests.Count == buys0;
+            // Ligar: baixa a versão real da loja e aplica às contas abertas.
+            await _window.Dispatcher.InvokeAsync(() => vm.EnableSniper = true);
+            var ativa = await WaitUntil(() => _manager[1].RotomAtiva, TimeSpan.FromSeconds(90));
+            var versao = Directory.Exists(AppPaths.RotomExtensionFolder) ? File.ReadAllText(Path.Combine(AppPaths.RotomExtensionFolder, "current.txt")).Trim() : "?";
+            var naConta = _manager[1].Account.RotomExtensionId is { Length: > 0 };
+            // O Cockpit abre numa janela do app, no perfil da conta.
+            await await _window.Dispatcher.InvokeAsync(() => _manager[1].AbrirCockpitRotomAsync());
+            Window? cockpit = null;
+            var abriu = await WaitUntil(() => _window.Dispatcher.Invoke(() => (cockpit = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.Title.Contains("Rotom") || w.Title.Contains("Cockpit") || w.Title.Contains("Sniper"))) is not null), TimeSpan.FromSeconds(20));
+            await Task.Delay(2500);
+            var titulo = await _window.Dispatcher.InvokeAsync(() => cockpit?.Title ?? "");
+            await _window.Dispatcher.InvokeAsync(() => cockpit?.Close());
+            // Desligar tira dos perfis.
+            await _window.Dispatcher.InvokeAsync(() => vm.EnableSniper = false);
+            var saiu = await WaitUntil(() => !_manager[1].RotomAtiva, TimeSpan.FromSeconds(60));
 
-            await core.ExecuteScriptAsync("window.__tiSniper.ligar(true)");
-            await Task.Delay(9000); // ~3 varreduras e a liberação do anúncio 6
-            await core.ExecuteScriptAsync("window.__tiSniper.ligar(false)");
-            var buys = server.BuyRequests.Skip(buys0).Select(b => JsonDocument.Parse(b).RootElement).ToList();
-            var ids = buys.Select(b => b.GetProperty("id").GetInt32()).ToList();
-            var est = JsonDocument.Parse(JsonDocument.Parse(await core.ExecuteScriptAsync("JSON.stringify(window.__tiSniper.estado())")).RootElement.GetString()!).RootElement;
-            var compradas = est.GetProperty("regras")[0].GetProperty("compradas").GetInt32();
-            var scans = server.MarketScans - scans0;
-            var ok = hasButton && offQuiet && ids.Count(i => i == 1) == 1 && ids.Count(i => i == 6) >= 1 && ids.All(i => i is 1 or 6)
-                     && compradas == 2 && scans is >= 2 and <= 5 && buys.All(b => b.GetProperty("moeda").GetString() == "gold");
+            var ok = aceita && recusas && ativa && naConta && abriu && saiu;
             return ok
-                ? Pass($"desligado: 0 consultas; ligado: {scans} consultas em 9 s, comprou o anúncio 1 na hora e o 6 depois da carência ({ids.Count(i => i == 6)} disparo(s)); ignorou o caro, o em Gemas e o sem shiny; parou em 2/2 compras")
-                : Fail($"botão={hasButton} desligadoQuieto={offQuiet} consultas={scans} compras=[{string.Join(",", ids)}] compradas={compradas}");
+                ? Pass($"Rotom Sniper v{versao} da loja: aceita; recusaria <all_urls> ({todosSites}), cookies ({cookies}) e outro site ({outroSite}); carregada no perfil da conta 1; Cockpit abriu (“{titulo}”); desligar tirou dos perfis")
+                : Fail($"aceita={aceita} recusas={recusas}([{todosSites}] [{cookies}] [{outroSite}]) ativa={ativa} naConta={naConta} abriu={abriu}({titulo}) saiu={saiu} versao={versao}");
         });
     }
 

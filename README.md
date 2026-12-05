@@ -561,27 +561,13 @@ abre numa janela do app, no perfil da conta (o login do Discord dos Guias fica n
 do Hub vão para o navegador padrão. A página do jogo só consegue pedir uma das páginas conhecidas do
 Hub, com o texto da ficha; o app confere a origem da mensagem.
 
-### Sniper do mercado (compra automática)
+### Rotom Sniper (sniper do Mercado)
 
-Réplica própria, escrita do zero, do "Rotom Sniper" divulgado no Discord do jogo. Vem **desativado**:
-ative em Configurações → Ferramentas no jogo e reinicie a conta (↻). Aparece então o botão
-**🎯 Sniper** no seu perfil, com:
+O sniper próprio do ThoseIdles foi removido. No lugar, o app carrega a extensão oficial **"Rotom Sniper - Assistente PokéIdle"** (Chrome Web Store, id `olccbpdjdkbfgondiiaicmlifhbcggmk`): ligue "Rotom Sniper" nas configurações e o app baixa a extensão do servidor do Google (o mesmo que o Chrome usa), confere o arquivo (SHA-256) e o manifesto, e carrega em cada conta. O painel dela ("Cockpit") abre no botão **🎯 Rotom** no topo da conta, numa janela do app no perfil daquela conta. Ela se atualiza sozinha: ao abrir o app e a cada 12 h o ThoseIdles procura versão nova na loja e, havendo, baixa, valida e aplica em todas as contas abertas (cada conta recarrega a página do jogo uma vez).
 
-- **Regras:** Pokémon ou item, nome contém, só shiny, potência mínima, **preço máximo** (obrigatório),
-  moeda (ouro ou Gemas) e **limite de compras** por regra.
-- **Interruptor "Sniper ligado":** só com ele ligado o sniper consulta o mercado (a cada 5 s por
-  padrão, mínimo 3 s) e compra. Ele **volta desligado** sempre que a página recarrega. Ligado, o
-  botão do perfil fica com borda vermelha e "ON".
-- **Carência:** anúncio que ainda não pode ser comprado é agendado para logo depois de liberar.
-- **Registro:** o que foi enviado, comprado, recusado ou ignorado por falta de saldo.
+A validação aceita só o que a extensão usa hoje: scripts e recursos **só no pokeidle.io**, as permissões `storage` e `tabs`, um service worker e o painel. Uma versão futura que peça outro site, acesso a todos os sites ou outra permissão (cookies, por exemplo) é recusada e o motivo aparece na tela. A extensão não manda dados para fora: fala só com o pokeidle.io e baixa sprites do GitHub (PokeAPI).
 
-Use por sua conta e risco: compra automática gasta seu ouro e suas Gemas sem perguntar. Confira as
-regras antes de ligar.
-
-**Sem o app (Chrome/Edge):** extensão em `extensions/sniper`, carregada como a de shinies.
-
-O Sniper e o Hub usam as mesmas peças de interface, de `extensions/shared/ti-ui.js`. A extensão do
-Chrome leva uma cópia: depois de mexer nesse arquivo, rode `tools\sync-extensions.ps1`.
+Use por sua conta e risco: ela compra sozinha no Mercado pelas regras que você configurar.
 
 ### Atualização pelo próprio app
 

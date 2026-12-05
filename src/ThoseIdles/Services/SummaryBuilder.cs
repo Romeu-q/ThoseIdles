@@ -178,12 +178,25 @@ public static class SummaryBuilder
                         if (pr.AvisoBonus is not null) alvoTxt += " · se os bônus de agora continuarem";
                     }
                     else alvoTxt = pr.XpPorHora is null ? $"Nv {NivelAlvo.ToString("N0", Pt)}: medindo o ritmo…" : $"Nv {NivelAlvo.ToString("N0", Pt)}: não dá para projetar (a curva de XP deste Pokémon é diferente)";
-                    linhas.Add(new CartaoLinha("🎯 Meta", alvoTxt, corMeta));
+                    linhas.Add(new CartaoLinha("🎯 Meta Pokémon", alvoTxt, corMeta));
                 }
             }
         }
         else if (st.AtivoNome is { } an)
             linhas.Add(new CartaoLinha("Pokémon", $"{an}{(st.AtivoNivel is { } al ? $" Nv {al.ToString("N0", Pt)}" : "")}"));
+
+        // 🎯 A mesma meta para o TREINADOR: em quantos dias ele chega ao nível digitado, no XP/h real dele (com os bônus).
+        if (NivelAlvo > 0 && lv > 0 && game.XpProximo > game.XpNivel)
+        {
+            var tr = new PokemonInfo(0, "Treinador", lv, null, null, null, false, 1, 0, Xp: game.Xp, XpNivel: game.XpNivel, XpProximo: game.XpProximo);
+            string metaTr;
+            var corTr = Texto;
+            if (NivelAlvo <= lv) { metaTr = $"Nv {NivelAlvo.ToString("N0", Pt)}: já passou ✓"; corTr = Verde; }
+            else if (ProjecaoNivel.AteNivel(tr, ativa && xpH > 0 ? xpH : null, NivelAlvo) is { } ateTr)
+                metaTr = $"Nv {NivelAlvo.ToString("N0", Pt)} em ~{Dias(ateTr)} ({(DateTime.Now + ateTr).ToString("dd/MM 'às' HH:mm", Pt)}) · faltam {Curto(ProjecaoNivel.XpTotal(NivelAlvo) - game.Xp)} XP · ritmo {Curto(xpH)} XP/h";
+            else metaTr = !(ativa && xpH > 0) ? $"Nv {NivelAlvo.ToString("N0", Pt)}: medindo o ritmo…" : $"Nv {NivelAlvo.ToString("N0", Pt)}: não dá para projetar (a curva de XP do treinador é diferente)";
+            linhas.Add(new CartaoLinha("🎯 Meta treinador", metaTr, corTr));
+        }
 
         // ---- saldo ----
         if (game.Recebeu)

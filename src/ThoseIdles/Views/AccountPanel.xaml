@@ -94,6 +94,20 @@
                             </Style>
                         </Button.Style>
                     </Button>
+                    <!-- Rotom Sniper: abre o painel dela (Cockpit) no perfil desta conta -->
+                    <Button Command="{Binding RotomCommand}" ToolTip="Abre o painel da Rotom Sniper (sniper do Mercado) desta conta"
+                            Visibility="{Binding RotomAtiva, Converter={StaticResource BoolToVis}}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                <Setter Property="Width" Value="Auto" />
+                                <Setter Property="Content">
+                                    <Setter.Value>
+                                        <TextBlock Text="🎯 Rotom" FontFamily="{StaticResource PixelFont}" FontSize="11.5" Margin="6,0" VerticalAlignment="Center" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                     <Button Command="{Binding FocusCommand}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource IconButton}">

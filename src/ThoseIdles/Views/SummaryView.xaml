@@ -148,8 +148,8 @@
                 <TextBlock DockPanel.Dock="Right" x:Name="Atualizado" Foreground="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" />
                 <!-- 🎯 Meta: o nível que quer alcançar com o Pokémon em campo; cada conta mostra em quantos dias chega -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,18,0" VerticalAlignment="Center"
-                            ToolTip="Digite o nível que quer alcançar com o Pokémon em campo. Cada conta mostra em quantos dias chega lá, no ritmo real de agora (com os bônus que estão valendo). Vazio = sem meta.">
-                    <TextBlock Text="🎯 Nível desejado do Pokémon:" FontSize="12.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            ToolTip="Digite o nível que quer alcançar. Cada conta mostra em quantos dias o Pokémon em campo e o treinador chegam lá, no ritmo real de agora (com os bônus que estão valendo). Vazio = sem meta.">
+                    <TextBlock Text="🎯 Nível desejado (Pokémon e treinador):" FontSize="12.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox x:Name="NivelAlvo" Width="80" FontSize="13" Padding="6,3" VerticalContentAlignment="Center" TextChanged="OnNivelAlvo" />
                 </StackPanel>
                 <TextBlock Text="RESUMO DAS CONTAS" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />

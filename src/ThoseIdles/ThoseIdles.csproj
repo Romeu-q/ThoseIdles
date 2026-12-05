@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ThoseIdles</AssemblyName>
     <RootNamespace>ThoseIdles</RootNamespace>
-    <Version>1.2.13</Version>
+    <Version>1.2.14</Version>
     <Product>ThoseIdles</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Ícone do .exe (Explorer, atalhos, barra de tarefas). Gerado por tools/make-icon.ps1. -->
@@ -44,7 +44,6 @@
     <!-- Exportar shinies: o MESMO script da extensão do Chrome (extensions/shiny-export). -->
     <EmbeddedResource Include="..\..\extensions\shiny-export\shiny-export.js" LogicalName="ShinyExport.js" />
     <EmbeddedResource Include="..\..\extensions\shared\ti-ui.js" LogicalName="TiUi.js" />
-    <EmbeddedResource Include="..\..\extensions\sniper\sniper.js" LogicalName="Sniper.js" />
     <!-- PokéIdle Hub: botões na ficha que abrem pokeidleguide.io numa janela do app (só do app). -->
     <EmbeddedResource Include="..\..\extensions\pokeidle-hub\pokeidle-hub.js" LogicalName="PokeIdleHub.js" />
     <!-- Resumo das contas: repasse (só leitura) das mensagens do servidor para o app. -->

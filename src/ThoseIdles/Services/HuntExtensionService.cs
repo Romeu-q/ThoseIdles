@@ -30,12 +30,30 @@ public sealed class HuntExtensionService
 
     private readonly string _root;
     private readonly IReadOnlyCollection<string> _allowedMatches;
+    private readonly string _storeId;
+    private readonly bool _ampla;
 
-    public HuntExtensionService(string root, IReadOnlyCollection<string> allowedMatches)
+    /// <summary>O nome que aparece nas mensagens ("/hunt for PokeIdle", "Rotom Sniper").</summary>
+    public string Nome { get; }
+
+    /// <param name="storeId">Id na Chrome Web Store (padrão: a /hunt).</param>
+    /// <param name="ampla">
+    /// Política "ampla" (a Rotom Sniper): além de content scripts, aceita service worker em segundo plano, a janela própria
+    /// (action), recursos acessíveis pela página e as permissões "storage"/"tabs" — mas tudo só no jogo. Uma versão que pedir
+    /// outra permissão, outro site ou acesso a todos os sites é recusada.
+    /// </param>
+    public HuntExtensionService(string root, IReadOnlyCollection<string> allowedMatches, string? storeId = null, string? nome = null, bool ampla = false)
     {
         _root = root;
         _allowedMatches = allowedMatches;
+        _storeId = storeId ?? StoreId;
+        Nome = nome ?? ExtensionName;
+        _ampla = ampla;
     }
+
+    /// <summary>A extensão oficial "Rotom Sniper - Assistente PokéIdle" (sniper do Mercado da Comunidade).</summary>
+    public const string RotomStoreId = "olccbpdjdkbfgondiiaicmlifhbcggmk";
+    public const string RotomName = "Rotom Sniper";
 
     private string CurrentPointer => Path.Combine(_root, "current.txt");
 
@@ -73,7 +91,7 @@ public sealed class HuntExtensionService
     {
         var current = InstalledVersion ?? "0.0.0";
         var url = $"https://clients2.google.com/service/update2/crx?response=updatecheck&acceptformat=crx3" +
-                  $"&prodversion={ProdVersion(browserVersion)}&x=id%3D{StoreId}%26v%3D{current}%26uc";
+                  $"&prodversion={ProdVersion(browserVersion)}&x=id%3D{_storeId}%26v%3D{current}%26uc";
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         var xml = await http.GetStringAsync(url, ct);
         var doc = System.Xml.Linq.XDocument.Parse(xml);
@@ -125,7 +143,7 @@ public sealed class HuntExtensionService
         {
             var info = await CheckForUpdateAsync(browserVersion, ct);
             if (info is null)
-                return InstalledVersion is { } v ? (true, $"{ExtensionName} v{v} já é a versão mais recente.") : (false, "A loja não ofereceu nenhuma versão.");
+                return InstalledVersion is { } v ? (true, $"{Nome} v{v} já é a versão mais recente.") : (false, "A loja não ofereceu nenhuma versão.");
             return await InstallUpdateAsync(info, ct);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or System.Xml.XmlException)
@@ -196,7 +214,7 @@ public sealed class HuntExtensionService
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(manifestPath), new JsonDocumentOptions { AllowTrailingCommas = true });
-            var problem = ValidateManifest(doc.RootElement, _allowedMatches);
+            var problem = _ampla ? ValidateManifestAmplo(doc.RootElement, _allowedMatches) : ValidateManifest(doc.RootElement, _allowedMatches);
             if (problem is not null)
             {
                 LoggingService.Log.Warn($"Extensão recusada: {problem}");
@@ -271,6 +289,51 @@ public sealed class HuntExtensionService
             }
         }
         return null;
+    }
+
+    private static readonly HashSet<string> ChavesAmplas = new(StringComparer.Ordinal)
+    {
+        "permissions", "host_permissions", "background", "action", "web_accessible_resources",
+    };
+    private static readonly HashSet<string> PermissoesAmplas = new(StringComparer.Ordinal) { "storage", "tabs" };
+
+    /// <summary>
+    /// Validação "ampla" (Rotom Sniper): as chaves de content script e mais service worker, action e recursos acessíveis;
+    /// permissões só "storage" e "tabs"; sites (host_permissions, content scripts e recursos) só os do jogo.
+    /// </summary>
+    public static string? ValidateManifestAmplo(JsonElement m, IReadOnlyCollection<string> allowedMatches)
+    {
+        if (m.ValueKind != JsonValueKind.Object) return "manifest não é um objeto";
+        var extra = m.EnumerateObject().Select(p => p.Name).Where(k => !AllowedManifestKeys.Contains(k) && !ChavesAmplas.Contains(k)).ToList();
+        if (extra.Count > 0) return "pede recursos além do permitido: " + string.Join(", ", extra);
+        if (m.TryGetProperty("permissions", out var perms))
+            foreach (var p in perms.EnumerateArray())
+                if (!PermissoesAmplas.Contains(p.GetString() ?? "")) return $"pede a permissão '{p.GetString()}'";
+        bool SoJogo(JsonElement arr, string onde, out string? erro)
+        {
+            erro = null;
+            foreach (var p in arr.EnumerateArray())
+            {
+                var pattern = p.GetString() ?? "";
+                if (!allowedMatches.Contains(pattern, StringComparer.OrdinalIgnoreCase)) { erro = $"{onde} em endereço não permitido: {pattern}"; return false; }
+            }
+            return true;
+        }
+        if (m.TryGetProperty("host_permissions", out var hosts) && !SoJogo(hosts, "acesso", out var e1)) return e1;
+        if (m.TryGetProperty("web_accessible_resources", out var war))
+            foreach (var w in war.EnumerateArray())
+                if (w.TryGetProperty("matches", out var wm) && !SoJogo(wm, "recurso", out var e2)) return e2;
+        if (m.TryGetProperty("background", out var bg))
+        {
+            if (bg.EnumerateObject().Any(p => p.Name != "service_worker" && p.Name != "type")) return "background diferente de um service worker";
+            var sw = bg.TryGetProperty("service_worker", out var s) ? s.GetString() ?? "" : "";
+            if (sw.Length == 0 || sw.Contains("..") || Path.IsPathRooted(sw) || sw.Contains(':')) return $"service worker inválido: {sw}";
+        }
+        // O resto (manifest_version 3, nome, versão, content scripts só no jogo) é a mesma regra da /hunt.
+        using var copia = JsonDocument.Parse(new System.Text.Json.Nodes.JsonObject(
+            m.EnumerateObject().Where(p => !ChavesAmplas.Contains(p.Name))
+             .Select(p => KeyValuePair.Create(p.Name, System.Text.Json.Nodes.JsonNode.Parse(p.Value.GetRawText())))).ToJsonString());
+        return ValidateManifest(copia.RootElement, allowedMatches);
     }
 
     private static void CopyDirectory(string source, string target)

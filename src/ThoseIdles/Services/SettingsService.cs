@@ -45,6 +45,9 @@ public sealed class AccountSettings
     /// <summary>Id e pasta da extensão instalada neste perfil (o id de uma extensão desempacotada depende da pasta).</summary>
     public string? HuntExtensionId { get; set; }
     public string? HuntExtensionFolder { get; set; }
+    /// <summary>A Rotom Sniper instalada no perfil desta conta (id e pasta da versão).</summary>
+    public string? RotomExtensionId { get; set; }
+    public string? RotomExtensionFolder { get; set; }
 
     /// <summary>Compra automaticamente no Market NPC (em ouro) pokébolas, poções e revives quando o estoque estiver acabando.</summary>
     public bool AutoBuyBalls { get; set; } = true;
