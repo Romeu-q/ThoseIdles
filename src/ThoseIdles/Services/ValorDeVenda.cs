@@ -23,6 +23,28 @@ public static class ValorDeVenda
     private static Dictionary<int, Especie> _especies = new();
     private static Dictionary<int, int> _menorHunt = new();
     private static Dictionary<int, long>? _base; // espécie → valor-base de venda (recalculado quando algo muda)
+    private static Dictionary<int, long> _hoenn = new(); // shared/economia-hoenn.mjs: valor fixo das espécies de Hoenn
+
+    /// <summary>
+    /// O valor fixo das espécies de Hoenn (jogo 1.44x: shared/economia-hoenn.mjs, `[id, [valor, chancePedra]]`):
+    /// vale por cima das outras regras e fica fora da elevação pela hunt e da cadeia de evolução.
+    /// </summary>
+    public static void RegistrarHoenn(IReadOnlyDictionary<int, long> valores)
+    {
+        lock (_lock) { _hoenn = new Dictionary<int, long>(valores); _base = null; }
+    }
+
+    /// <summary>Lê a tabela do módulo do jogo (o texto do economia-hoenn.mjs).</summary>
+    public static Dictionary<int, long> LerTabelaHoenn(string mjs)
+    {
+        var d = new Dictionary<int, long>();
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(mjs, @"\[\s*(\d+)\s*,\s*\[\s*(\d+)"))
+            d[int.Parse(m.Groups[1].Value)] = long.Parse(m.Groups[2].Value);
+        return d;
+    }
+
+    /// <summary>Os números antigos de Hoenn (13000–13999) valem como o número atual (shared/hoenn-numero-antigo.mjs).</summary>
+    public static int PokeIdAtual(int id) => id is >= 13000 and < 14000 ? id - 13000 : id;
 
     public static long OuroDoNivel(double n) => (long)Math.Round(OuroAncora * Math.Pow(n / NivelAncora, 0.6));
 
@@ -62,7 +84,8 @@ public static class ValorDeVenda
         lock (_lock)
         {
             _base ??= CalcularBases();
-            var id = especieOrigem is { } o && _base.ContainsKey(o) ? o : speciesId;
+            var origem = especieOrigem is { } o ? PokeIdAtual(o) : (int?)null;
+            var id = origem is { } oa && _base.ContainsKey(oa) ? oa : PokeIdAtual(speciesId);
             if (!_base.TryGetValue(id, out var b)) return null;
             var nivel = Math.Min(Math.Max(1, level), NivelTetoVendaPokemon);
             var q = quality > 0 ? quality : 1;
@@ -87,6 +110,7 @@ public static class ValorDeVenda
 
     private static long Economico(Especie e, Valor v)
     {
+        if (_hoenn.TryGetValue(e.Id, out var hoenn)) return hoenn;
         var hl = Math.Max(1, e.HuntLevel);
         if (v.Sell > 0 && v.Sell <= TetoPriceNpcVenda) return v.Sell;
         if (v.Sell > TetoPriceNpcVenda) return OuroDoNivel(hl);
@@ -105,12 +129,14 @@ public static class ValorDeVenda
             var b = Economico(e, v);
             v.Sell = b;
             if (v.Npc > TetoPriceNpcVenda) v.Npc = b;
+            if (_hoenn.ContainsKey(e.Id)) v.Npc = b;
             valores[e.Id] = v;
         }
 
         // elevarAoNivelDaHunt: espécie de Nv ≤ 150 que aparece numa hunt de nível maior vale o ouro daquele nível.
         foreach (var e in _especies.Values)
         {
+            if (_hoenn.ContainsKey(e.Id)) continue; // valor preso
             if (e.HuntLevel > NivelAncora || !_menorHunt.TryGetValue(e.Id, out var nivel) || nivel <= NivelAncora) continue;
             var valor = OuroDoNivel(nivel);
             var v = valores[e.Id];
@@ -129,12 +155,9 @@ public static class ValorDeVenda
             while (evolve.TryGetValue(atual, out var prox) && !cadeia.Contains(prox) && cadeia.Count < 6) { cadeia.Add(prox); atual = prox; }
             for (var i = 0; i < cadeia.Count; i++) estagios.TryAdd(cadeia[i], (i, cadeia.Count));
         }
-        var porNome = new Dictionary<string, (int Estagio, int Elos)>();
-        foreach (var e in _especies.Values)
-            if (estagios.TryGetValue(e.Id, out var info) && (!porNome.TryGetValue(e.Nome, out var a) || info.Elos > a.Elos)) porNome[e.Nome] = info;
         var pre = _especies.Values
-            .Where(e => evolve.ContainsKey(e.Id) && porNome.ContainsKey(e.Nome))
-            .Select(e => (e, info: porNome[e.Nome], alvo: _especies[evolve[e.Id]]))
+            .Where(e => !_hoenn.ContainsKey(e.Id) && evolve.ContainsKey(e.Id) && estagios.ContainsKey(e.Id))
+            .Select(e => (e, info: estagios[e.Id], alvo: _especies[evolve[e.Id]]))
             .OrderByDescending(x => x.info.Estagio)
             .ToList();
         foreach (var (e, info, alvo) in pre)
@@ -150,6 +173,7 @@ public static class ValorDeVenda
         foreach (var e in _especies.Values)
         {
             if (PrecoNpcFixo.TryGetValue(e.Id, out var fixo)) { bases[e.Id] = Math.Min(fixo, TetoSellPokemon); continue; }
+            if (_hoenn.TryGetValue(e.Id, out var hoennBase)) { bases[e.Id] = Math.Min(hoennBase, TetoSellPokemon); continue; }
             var valor = Economico(e, valores[e.Id]);
             var b = e.HuntLevel > NivelAncora ? Math.Min(OuroDoNivel(e.HuntLevel), valor) : valor;
             bases[e.Id] = Math.Min(b, TetoSellPokemon);

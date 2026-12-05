@@ -190,7 +190,9 @@ public static class GameUpdateWatcher
     public static string TextoParaClaude(Relatorio r)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"O PokeIdle atualizou ({string.Join(", ", r.Novidades.Select(n => $"v{n.Versao} de {n.Data}"))}). Adapte o ThoseIdles (v{AppUpdateService.CurrentVersion}) se precisar.");
+        sb.AppendLine(r.Novidades.Count > 0
+            ? $"O PokeIdle atualizou ({string.Join(", ", r.Novidades.Select(n => $"v{n.Versao} de {n.Data}"))}). Adapte o ThoseIdles (v{AppUpdateService.CurrentVersion}) se precisar."
+            : $"O PokeIdle mudou regras que o ThoseIdles copia (sem aviso de novidade no jogo). Adapte o ThoseIdles (v{AppUpdateService.CurrentVersion}) se precisar.");
         foreach (var n in r.Novidades)
         {
             sb.AppendLine().AppendLine($"## Novidades v{n.Versao} ({n.Data}, aviso {n.Aviso})");

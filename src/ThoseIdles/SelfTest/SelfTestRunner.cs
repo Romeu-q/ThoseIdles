@@ -1606,16 +1606,25 @@ public sealed class SelfTestRunner
             var regiaoAlta = ValorDeVenda.Preco(500, null, 1, 1, false);     // ouro do nível 1000: round(12000 × (1000/150)^0,6)
             var esperadoAlta = (long)Math.Floor(Math.Round(12000 * Math.Pow(1000 / 150.0, 0.6)) * 1.02);
             var semEspecie = ValorDeVenda.Preco(99999, null, 10, 1, false);
+            // Hoenn (jogo 1.44x): valor fixo da tabela economia-hoenn.mjs, por cima das outras regras e fora da cadeia;
+            // o número antigo (13000 + id) vale como o atual.
+            ValorDeVenda.Registrar(new[] { new ValorDeVenda.Especie(252, "Treecko", 20, 50000, 50000, 253, false), new ValorDeVenda.Especie(253, "Grovyle", 40, 1000, 1000, 0, false) });
+            ValorDeVenda.RegistrarHoenn(new Dictionary<int, long> { [252] = 3696 });
+            var hoenn = ValorDeVenda.Preco(252, null, 10, 1, false);          // 3.696 × 1,2 = 4.435 (sem cortar pela cadeia, mesmo valendo mais que o Grovyle)
+            var hoennAntigo = ValorDeVenda.Preco(13252, null, 10, 1, false);
+            var tabela = ValorDeVenda.LerTabelaHoenn("export const ECONOMIA_HOENN = new Map([ [252, [3696, 200]], [253, [7992, 200]], ]);");
+            ValorDeVenda.RegistrarHoenn(new Dictionary<int, long>());
+            var hoennOk = hoenn == 4435 && hoennAntigo == 4435 && tabela.Count == 2 && tabela[253] == 7992;
 
             var st = new EconomySessionStats();
             var antes = st.Ouro;
             using (var docCap = System.Text.Json.JsonDocument.Parse("""{"t":"batalha","ev":[{"k":"capturado","pokemon":{"nome":"Bulbasaur","level":10,"speciesId":1,"quality":1}}]}""")) st.Somar(docCap.RootElement);
             var somou = st.Ouro - antes == 3600 && st.OuroCapturas == 3600;
 
-            var ok = bulba == 3600 && shiny == 36000 && teto == 13500 && cadeia == 527 && regiaoAlta == esperadoAlta && semEspecie is null && somou;
+            var ok = hoennOk && bulba == 3600 && shiny == 36000 && teto == 13500 && cadeia == 527 && regiaoAlta == esperadoAlta && semEspecie is null && somou;
             return Task.FromResult(ok
-                ? Pass($"Bulbasaur Nv 10: {bulba:N0}; shiny: {shiny:N0}; Nv 500 q1,5: {teto:N0} (nível até 100); pré-evolução que valia mais: {cadeia:N0}; região alta: {regiaoAlta:N0}; captura somou {st.OuroCapturas:N0} ao ouro da sessão")
-                : Fail($"bulba={bulba} shiny={shiny} teto={teto} cadeia={cadeia} alta={regiaoAlta}/{esperadoAlta} sem={semEspecie} somou={somou} (ouro {st.Ouro}, capt {st.OuroCapturas})"));
+                ? Pass($"Bulbasaur Nv 10: {bulba:N0}; shiny: {shiny:N0}; Nv 500 q1,5: {teto:N0} (nível até 100); pré-evolução que valia mais: {cadeia:N0}; região alta: {regiaoAlta:N0}; captura somou {st.OuroCapturas:N0} ao ouro da sessão; Hoenn (valor fixo do jogo): Treecko Nv 10 = {hoenn:N0}, também pelo número antigo 13252")
+                : Fail($"hoenn={hoenn}/{hoennAntigo} tabela={tabela.Count} bulba={bulba} shiny={shiny} teto={teto} cadeia={cadeia} alta={regiaoAlta}/{esperadoAlta} sem={semEspecie} somou={somou} (ouro {st.Ouro}, capt {st.OuroCapturas})"));
         });
     }
 

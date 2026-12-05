@@ -143,17 +143,18 @@ public static class SpeciesCatalog
     /// <summary>O jogo atualizou: apaga a cópia guardada e baixa o catálogo de novo (valores de venda, espécies novas).</summary>
     public static void Renovar()
     {
-        try { File.Delete(Path.Combine(AppPaths.Root, "catalogo-especies-v3.json")); } catch { }
+        try { File.Delete(Path.Combine(AppPaths.Root, "catalogo-especies-v4.json")); } catch { }
         _carregando = null;
         _ = EnsureLoadedAsync();
     }
 
     private static async Task CarregarAsync()
     {
-        var cache = Path.Combine(AppPaths.Root, "catalogo-especies-v3.json");
+        var cache = Path.Combine(AppPaths.Root, "catalogo-especies-v4.json");
         var mapa = new Dictionary<int, PokemonNota.Bases>();
         var anterior = new Dictionary<int, int>();
         var econ = new List<ValorDeVenda.Especie>();
+        Dictionary<int, long>? hoenn = null;
         try
         {
             if (!File.Exists(cache) || DateTime.UtcNow - File.GetLastWriteTimeUtc(cache) > TimeSpan.FromDays(1))
@@ -169,10 +170,13 @@ public static class SpeciesCatalog
                     }
                     catch (Exception ex) { LoggingService.Log.Info($"Catálogo de espécies: {a} não baixou ({ex.Message})."); }
                 }
+                // O valor fixo das espécies de Hoenn (regra do jogo desde a 1.44x).
+                try { hoenn = ValorDeVenda.LerTabelaHoenn(await http.GetStringAsync(BaseUrl.Replace("/assets/", "/shared/") + "economia-hoenn.mjs")); }
+                catch (Exception ex) { LoggingService.Log.Info($"Catálogo de espécies: economia-hoenn.mjs não baixou ({ex.Message})."); }
                 if (mapa.Count > 0)
                     await File.WriteAllTextAsync(cache, JsonSerializer.Serialize(new Guardado(
                         mapa.ToDictionary(k => k.Key.ToString(), k => k.Value),
-                        anterior.ToDictionary(k => k.Key.ToString(), k => k.Value), econ)));
+                        anterior.ToDictionary(k => k.Key.ToString(), k => k.Value), econ, hoenn?.ToDictionary(k => k.Key.ToString(), k => k.Value))));
             }
             if (mapa.Count == 0 && File.Exists(cache))
             {
@@ -180,10 +184,12 @@ public static class SpeciesCatalog
                 foreach (var (k, v) in g?.Bases ?? new()) if (int.TryParse(k, out var id)) mapa[id] = v;
                 foreach (var (k, v) in g?.Anterior ?? new()) if (int.TryParse(k, out var id)) anterior[id] = v;
                 econ.AddRange(g?.Econ ?? new());
+                if (g?.Hoenn is { } gh) hoenn = gh.Where(k => int.TryParse(k.Key, out _)).ToDictionary(k => int.Parse(k.Key), k => k.Value);
             }
             _anterior = anterior;
             _porId = mapa;
             ValorDeVenda.Registrar(econ);
+            if (hoenn is { Count: > 0 }) ValorDeVenda.RegistrarHoenn(hoenn);
             LoggingService.Log.Info($"Catálogo de espécies: {mapa.Count} espécies.");
         }
         catch (Exception ex)
@@ -193,7 +199,7 @@ public static class SpeciesCatalog
         }
     }
 
-    private sealed record Guardado(Dictionary<string, PokemonNota.Bases> Bases, Dictionary<string, int> Anterior, List<ValorDeVenda.Especie>? Econ = null);
+    private sealed record Guardado(Dictionary<string, PokemonNota.Bases> Bases, Dictionary<string, int> Anterior, List<ValorDeVenda.Especie>? Econ = null, Dictionary<string, long>? Hoenn = null);
 
     private static void Ler(JsonElement root, Dictionary<int, PokemonNota.Bases> mapa, Dictionary<int, int> anterior, List<ValorDeVenda.Especie>? econ = null, bool outland = false)
     {
