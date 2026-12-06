@@ -34,7 +34,7 @@ public sealed class ProfileManager
         "--disable-backgrounding-occluded-windows " +
         "--disable-renderer-backgrounding " +
         "--disable-background-media-suspend " +
-        "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling";
+        "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling,BackgroundVideoPauseOptimization,BackgroundVideoTrackOptimization";
 
     private readonly string _userDataFolder;
     private readonly Func<bool> _wantExtensions;

@@ -301,8 +301,8 @@ public sealed class AccountViewModel : ObservableObject
             var com = Session.Lives.Where(l => l.Pontos is not null).ToList();
             if (com.Count == 0) return "";
             var pt = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-            var prontas = com.Count(l => l.PodeResgatar);
-            return $"{com.Sum(l => l.Pontos!.Value).ToString("N0", pt)} pts{(prontas > 0 ? $" · {prontas} ✓" : "")}";
+            // Cada live com o saldo dela: "rodil 160 · kennzy 588 ✓ · yoda 340 ✓" (✓ = já dá para resgatar 1 h de XP).
+            return string.Join(" · ", com.Select(l => $"{(l.IsKick ? l.Channel[BrowserSession.KickPrefix.Length..] : l.Channel)} {l.Pontos!.Value.ToString("N0", pt)}{(l.PodeResgatar ? " ✓" : "")}"));
         }
     }
 

@@ -667,11 +667,17 @@ public sealed partial class BrowserSession
             document.addEventListener('visibilitychange', bloquear, true);
             window.addEventListener('visibilitychange', bloquear, true);
             window.addEventListener('blur', bloquear, true);
-            setInterval(() => {
+            // Pausou (anúncio, "ainda está assistindo?", troca de aba): volta a tocar em até 3 s.
+            const retomar = () => {
               for (const v of document.querySelectorAll('video')) {
-                if (v.paused && !v.ended) v.play().catch(() => {});
+                if (v.paused && !v.ended && v.readyState >= 1) v.play().catch(() => {});
               }
-            }, 15000);
+              // Botões que a Twitch põe por cima do player para continuar assistindo.
+              for (const b of document.querySelectorAll('[data-a-target="player-overlay-mature-accept"], [data-a-target="content-classification-gate-overlay-start-watching-button"], [data-a-target="player-play-pause-button"][data-a-player-state="paused"]'))
+                b.click();
+            };
+            document.addEventListener('pause', e => { if (e.target instanceof HTMLVideoElement) setTimeout(retomar, 500); }, true);
+            setInterval(retomar, 3000);
           } catch {}
         })();
         """;
