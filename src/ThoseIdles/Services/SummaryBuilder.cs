@@ -264,7 +264,18 @@ public static class SummaryBuilder
                     acabando.Count > 0 ? Ambar : Verde));
                 foreach (var b in acabando) Avisar($"{b.Nome} acaba em {Prazo(b.Resta!.Value)}", Ambar);
             }
+            // Capture e Shiny Boost resgatados nas lives (Twitch/Kick).
+            var outros = game.BonusDasLives();
+            if (outros.Count > 0)
+                linhas.Add(new CartaoLinha("Bônus lives", string.Join(" · ", outros.Select(b => $"{b.Nome} {Prazo(b.Resta!.Value)}")),
+                    outros.Any(b => b.Resta < BonusAcabando) ? Ambar : Verde));
         }
+
+        // ---- pontos do canal nas lives abertas (é com eles que se resgatam as horas de bônus) ----
+        var comPontos = s.Lives.Where(l => l.Pontos is not null).ToList();
+        if (comPontos.Count > 0)
+            linhas.Add(new CartaoLinha("Pontos lives", string.Join(" · ", comPontos.Select(l => $"{l.DisplayName} {l.Pontos!.Value.ToString("N0", Pt)}{(l.PodeResgatar ? " ✓" : "")}")),
+                comPontos.Any(l => l.PodeResgatar) ? Ambar : Texto));
 
         // ---- melhor hunt de XP (o mesmo ranking do /hunt; só aparece se já foi calculado) ----
         var ranking = s.MelhoresHunts;

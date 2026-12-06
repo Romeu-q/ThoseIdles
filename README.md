@@ -439,12 +439,25 @@ números vêm do cliente leve; com a página do jogo aberta, um script repassa a
 página (estado e eventos da caça — só leitura, nada é enviado ao servidor; opção "Resumo de todas as contas" em
 Ferramentas no jogo).
 
-### 8.2 Live da Twitch (bônus de XP do jogo)
+### 8.2 Lives da Twitch e da Kick (pontos do canal → bônus do jogo)
 
-O PokeIdle dá **+15% de XP** a quem assiste a uma live oficial **logado numa conta da Twitch
-vinculada**, e +2,5% por live oficial a mais. O servidor do jogo confere uma vez por minuto se o seu
-login da Twitch está **no chat** da live. Basta a aba da live estar aberta e logada; ela não precisa
-estar na tela.
+Desde a versão 1.4xx do jogo, a Twitch e a Kick funcionam igual: você junta os **pontos do canal**
+assistindo às lives oficiais **logado na conta vinculada** e troca por **horas de +15%** (XP, Capture
+Boost, Shiny Boost). Cada resgate vale 1 hora e as horas **se somam**, mesmo em canais diferentes. Na
+Twitch, 1 hora de XP custa 300 pontos; na Kick, 200. Os pontos só caem com o **vídeo rodando na página
+do canal**, por isso cada live do app é a página real, em segundo plano, muda e em 160p. **Cada live a
+mais junta pontos em mais um canal ao mesmo tempo.**
+
+O app (v1.3.3+):
+- mostra o **saldo de pontos** na aba de cada live e no Resumo ("Pontos lives"); a aba ganha borda
+  dourada quando já dá para resgatar 1 hora de XP;
+- pega sozinho o **baú de bônus** da Twitch (+50 pontos, o mesmo clique que você faria);
+- mostra no Resumo as horas de **Capture e Shiny Boost** resgatadas ("Bônus lives"), além das de XP.
+
+O **resgate** fica com você (abra a live pelo 📺 e resgate nas recompensas do canal), porque gasta os
+seus pontos. Medido num PC: 3 lives da Twitch + 2 da Kick numa conta custaram ~540 MB a mais em uso e
+~2,5 GB reservados, com CPU de 1–5%. O antigo "modo leve" (player incorporado) foi retirado: ele não
+ganha pontos.
 
 **Como usar:**
 

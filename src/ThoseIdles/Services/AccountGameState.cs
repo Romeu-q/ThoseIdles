@@ -249,6 +249,40 @@ public sealed class AccountGameState
     // ---- o que dá bônus de XP agora (a Calculadora de XP do Hub precisa disto) ----
     private long _vipAte, _boostXp, _boostPokexp, _guildBoostAte, _twitchXp, _kickXp, _atrasadosAlvo, _eventoTermina, _guildRank;
     private double _guildPct, _eventoPct;
+    private Dictionary<string, long> _twitchBonus = new(), _kickBonus = new();
+
+    private static Dictionary<string, long> PrazosDoBonus(JsonElement plataforma)
+    {
+        var d = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        if (plataforma.ValueKind != JsonValueKind.Object || !plataforma.TryGetProperty("bonus", out var b) || b.ValueKind != JsonValueKind.Object) return d;
+        foreach (var p in b.EnumerateObject())
+            if (p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt64(out var t)) d[p.Name] = t;
+        return d;
+    }
+
+    /// <summary>
+    /// Os bônus das lives que NÃO são de XP (Capture Boost, Shiny Boost…), com o tempo que falta. Os de XP já estão em
+    /// <see cref="BonusAtivos"/>.
+    /// </summary>
+    public IReadOnlyList<BonusAtivo> BonusDasLives()
+    {
+        lock (_lock)
+        {
+            var agora = AgoraServidorMs;
+            var lista = new List<BonusAtivo>();
+            static string Nome(string k) => k.ToLowerInvariant() switch
+            {
+                "captura" or "capture" or "capturaboost" or "captureboost" => "Captura",
+                "shiny" or "shinyboost" => "Shiny",
+                var x => x,
+            };
+            foreach (var (plat, d) in new[] { ("Twitch", _twitchBonus), ("Kick", _kickBonus) })
+                foreach (var (k, t) in d)
+                    if (!k.Equals("xp", StringComparison.OrdinalIgnoreCase) && t > agora)
+                        lista.Add(new BonusAtivo($"{Nome(k)} ({plat})", TimeSpan.FromMilliseconds(t - agora)));
+            return lista;
+        }
+    }
 
     /// <summary>
     /// Os bônus de XP ligados AGORA, no formato das "escolhas" da Calculadora de XP do Hub (VIP, XP Boost, ranking e Boost da
@@ -548,8 +582,9 @@ public sealed class AccountGameState
         if (est.TryGetProperty("guildBonusPct", out var gp)) _guildPct = gp.ValueKind == JsonValueKind.Number ? gp.GetDouble() : 0;
         if (Num(est, "guildBonusRank") is { } gr) _guildRank = gr;
         if (est.TryGetProperty("guild", out var gd)) _guildBoostAte = gd.ValueKind == JsonValueKind.Object ? Num(gd, "boostAte") ?? 0 : 0;
-        if (est.TryGetProperty("twitch", out var tw)) _twitchXp = tw.ValueKind == JsonValueKind.Object && tw.TryGetProperty("bonus", out var tb) && tb.ValueKind == JsonValueKind.Object ? Num(tb, "xp") ?? 0 : 0;
-        if (est.TryGetProperty("kick", out var kk)) _kickXp = kk.ValueKind == JsonValueKind.Object && kk.TryGetProperty("bonus", out var kb) && kb.ValueKind == JsonValueKind.Object ? Num(kb, "xp") ?? 0 : 0;
+        // Bônus das lives (resgates com os pontos do canal): "bonus" traz o prazo de cada um (xp, captura, shiny…).
+        if (est.TryGetProperty("twitch", out var tw)) { _twitchBonus = PrazosDoBonus(tw); _twitchXp = _twitchBonus.GetValueOrDefault("xp"); }
+        if (est.TryGetProperty("kick", out var kk)) { _kickBonus = PrazosDoBonus(kk); _kickXp = _kickBonus.GetValueOrDefault("xp"); }
         if (est.TryGetProperty("evento", out var ev))
         {
             var ok = ev.ValueKind == JsonValueKind.Object;

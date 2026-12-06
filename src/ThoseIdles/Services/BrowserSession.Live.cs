@@ -23,6 +23,26 @@ public sealed class LiveTab : ObservableObject
     /// <summary>Nome para a tela: "canal" ou "canal (Kick)".</summary>
     public string DisplayName => IsKick ? $"{Channel[BrowserSession.KickPrefix.Length..]} (Kick)" : Channel;
 
+    private long? _pontos;
+    /// <summary>Saldo de pontos do canal (lido da página da live; null = ainda não deu para ler).</summary>
+    public long? Pontos
+    {
+        get => _pontos;
+        internal set { if (Set(ref _pontos, value)) { OnPropertyChanged(nameof(Rotulo)); OnPropertyChanged(nameof(PodeResgatar)); } }
+    }
+
+    /// <summary>Preço de 1 hora de +15% XP no canal: Twitch 300 pontos, Kick 200 (aviso 45 do jogo).</summary>
+    public int CustoXp => IsKick ? 200 : 300;
+
+    /// <summary>Já dá para resgatar pelo menos 1 hora de +15% XP.</summary>
+    public bool PodeResgatar => _pontos >= CustoXp;
+
+    /// <summary>Nome da aba com o saldo: "canal · 1.234".</summary>
+    public string Rotulo => _pontos is { } p ? $"{DisplayName} · {p.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}" : DisplayName;
+
+    /// <summary>Baús de bônus da Twitch pegos nesta aba desde que abriu.</summary>
+    public int Baus { get; internal set; }
+
     public WebView2? View
     {
         get => _view;
@@ -89,14 +109,12 @@ public sealed class LiveTab : ObservableObject
 /// Lives da Twitch desta conta. Cada live é um WebView2 no MESMO perfil da conta: o login da Twitch
 /// é o da conta (o mesmo do "Vincular Twitch" do jogo), e outra conta nunca vê.
 ///
-/// O bônus do jogo é acumulativo (+15% de XP, +2,5% por live oficial a mais aberta ao mesmo tempo) e
-/// exige a ABA da live aberta e logada: o servidor procura o login no chat de cada live. Por isso cada
-/// live é a página real do canal, aberta em segundo plano (escondida, como aba do Chrome), muda e com
-/// padrão de 160p. Abrir só o chat, sem a live, enganaria a regra — o app não faz isso.
-///
-/// A KICK entra do mesmo jeito: o jogo dá bônus (XP, captura, shiny) por resgates com os pontos do
-/// canal, e os pontos só vêm assistindo a live logado. Cada live da Kick é a página real do canal,
-/// no perfil da conta, muda e em 160p — o "kick:canal" na lista de lives.
+/// Desde o aviso 40 do jogo, Twitch e Kick dão bônus do mesmo jeito: o jogador junta os PONTOS DO CANAL
+/// assistindo à live e troca por horas de +15% (XP, Capture Boost, Shiny Boost), que se somam mesmo em
+/// canais diferentes. Os pontos só caem com o vídeo rodando na página real do canal, logado — por isso cada
+/// live é essa página, aberta em segundo plano (escondida, como aba do Chrome), muda e em 160p, e cada live a
+/// mais junta pontos em mais um canal ao mesmo tempo. O app lê o saldo de cada uma e pega o baú de bônus da
+/// Twitch (o mesmo clique do jogador); o RESGATE fica com o jogador, porque gasta os pontos dele.
 /// </summary>
 public sealed partial class BrowserSession
 {
@@ -144,9 +162,16 @@ public sealed partial class BrowserSession
         </body></html>
         """;
 
-    private string LiveAddress(string channel) => _settings.LiveLightMode && LiveUrlForChannel(channel).StartsWith("https://www.twitch.tv/", StringComparison.Ordinal)
+    /// <summary>
+    /// Sempre a página real do canal: o player incorporado do modo leve não ganha pontos do canal (regra da Twitch desde
+    /// o aviso 40 do jogo), então ele ficou só para o autoteste ligar à mão.
+    /// </summary>
+    private string LiveAddress(string channel) => _settings.LiveLightMode && LightModeAllowed && LiveUrlForChannel(channel).StartsWith("https://www.twitch.tv/", StringComparison.Ordinal)
         ? $"https://{LightHost}/live.html?c={Uri.EscapeDataString(channel)}&m={(_settings.LiveMutedByDefault ? 1 : 0)}"
         : LiveUrlForChannel(channel);
+
+    /// <summary>O modo leve só roda quando o autoteste pede (não rende pontos do canal).</summary>
+    public static bool LightModeAllowed { get; set; }
 
     private static string EnsureLightPageFolder()
     {
@@ -569,10 +594,9 @@ public sealed partial class BrowserSession
             catch { continue; }
 
             var (ok, status) = login is null || entrar
-                ? (false, "⚠ NÃO está logada na Twitch nesta conta — o bônus não conta. Mostre a live (📺) e clique em Entrar.")
-                : offline ? (true, $"logada como {login} · canal offline agora (o bônus só vale com a live no ar)")
-                : !chat ? (false, $"logada como {login}, mas o chat não carregou — o bônus não conta. Recarregue a live.")
-                : (true, $"logada como {login} · chat conectado");
+                ? (false, "⚠ NÃO está logada na Twitch nesta conta — não ganha pontos do canal. Mostre a live (📺) e clique em Entrar.")
+                : offline ? (true, $"logada como {login} · canal offline agora (só ganha pontos com a live no ar)")
+                : (true, $"logada como {login} · juntando pontos do canal");
             if (tab.LastHealthLogged != status)
             {
                 // Estava logada e perdeu o login: anota o que aconteceu logo antes (para achar a causa).
@@ -583,6 +607,64 @@ public sealed partial class BrowserSession
             tab.LastHealthLogged = status;
             tab.Status = status;
             tab.Healthy = ok;
+        }
+        await LerPontosAsync();
+    }
+
+    // ------------------------------------------------------------------ pontos do canal
+
+    /// <summary>
+    /// Lê o saldo de pontos do canal na página e, na Twitch, clica no baú de bônus quando ele aparece (o mesmo clique do
+    /// jogador: +50 pontos a cada ~15 min). Kick: o saldo aparece no botão de pontos ao lado do chat.
+    /// </summary>
+    internal const string PontosScript = """
+        (() => {
+          try {
+            const num = t => { const m = String(t || '').replace(/\s/g, '').match(/^(\d[\d.,]*)(k|mil|mi|m)?$/i); if (!m) return null;
+              let n = parseFloat(m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')); const suf = (m[2] || '').toLowerCase(); if (suf === 'k' || suf === 'mil') n *= 1e3; if (suf === 'm' || suf === 'mi') n *= 1e6; return Math.round(n); };
+            const h = location.hostname;
+            if (h === 'twitch.tv' || h.endsWith('.twitch.tv')) {
+              let bau = false;
+              const icone = document.querySelector('.claimable-bonus__icon');
+              const botao = icone && icone.closest('button');
+              if (botao) { botao.click(); bau = true; }
+              const el = document.querySelector('[data-test-selector="copo-balance-string"]');
+              return JSON.stringify({ pts: el ? num(el.innerText) : null, bau });
+            }
+            if (h === 'kick.com' || h.endsWith('.kick.com')) {
+              const cands = [...document.querySelectorAll('[data-testid*="point" i], [class*="channel-point" i], [class*="points" i], button[aria-label*="point" i], button[aria-label*="ponto" i]')];
+              for (const c of cands) { const n = num((c.innerText || '').trim()); if (n !== null) return JSON.stringify({ pts: n, bau: false }); }
+              return JSON.stringify({ pts: null, bau: false });
+            }
+            return JSON.stringify({ pts: null, bau: false });
+          } catch (e) { return JSON.stringify({ erro: String(e) }); }
+        })()
+        """;
+
+    private async Task LerPontosAsync()
+    {
+        foreach (var tab in Lives.ToList())
+        {
+            if (tab.Core is not { } core) continue;
+            string? json;
+            try { json = System.Text.Json.JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync(PontosScript)); }
+            catch { continue; }
+            if (json is null) continue;
+            try
+            {
+                using var d = System.Text.Json.JsonDocument.Parse(json);
+                var r = d.RootElement;
+                var antes = tab.PodeResgatar;
+                if (r.TryGetProperty("pts", out var p) && p.ValueKind == System.Text.Json.JsonValueKind.Number) tab.Pontos = p.GetInt64();
+                if (r.TryGetProperty("bau", out var b) && b.ValueKind == System.Text.Json.JsonValueKind.True)
+                {
+                    tab.Baus++;
+                    LoggingService.Log.Info($"[conta{Slot}] Live {tab.Channel}: baú de bônus pego ({tab.Baus} desde que abriu).");
+                }
+                if (!antes && tab.PodeResgatar)
+                    LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos — já dá para resgatar +15% XP ({tab.CustoXp} por hora).");
+            }
+            catch { }
         }
     }
 

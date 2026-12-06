@@ -300,8 +300,6 @@
                             <TextBlock Style="{StaticResource Hint}" Text="O chat acumula memória; recarregar libera. 0 = nunca." Margin="0,2,0,6" />
                             <Button Style="{StaticResource BarButton}" Content="Recarregar lives agora" Command="{Binding ReloadLivesNowCommand}"
                                     HorizontalAlignment="Left" Margin="0,0,0,4" />
-                            <CheckBox Content="Modo leve (experimental)" IsChecked="{Binding LiveLightMode}"
-                                      Tag="Só o player e o chat, sem o resto do site. Confira se o chat mostra você logado." />
                         </StackPanel>
                     </Border>
 

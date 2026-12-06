@@ -136,6 +136,7 @@ public partial class App : Application
             settings.StartUrl = "https://example.com/";
             if (!settings.AllowedHosts.Contains("example.com")) settings.AllowedHosts.Add("example.com");
             settings.LiveLightMode = args.ContainsKey("live-light");
+            BrowserSession.LightModeAllowed = settings.LiveLightMode;
             settings.StartAllOnLaunch = false;
             settings.EnableHuntExtension = false;
             settings.FocusMode = false;
