@@ -33,6 +33,7 @@ public sealed class ProfileManager
         "--disable-background-timer-throttling " +
         "--disable-backgrounding-occluded-windows " +
         "--disable-renderer-backgrounding " +
+        "--disable-background-media-suspend " +
         "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling";
 
     private readonly string _userDataFolder;

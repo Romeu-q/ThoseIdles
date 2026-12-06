@@ -455,7 +455,7 @@ O app (v1.3.3+):
 - mostra no Resumo as horas de **Capture e Shiny Boost** resgatadas ("Bônus lives"), além das de XP.
 
 O **resgate** fica com você (abra a live pelo 📺 e resgate nas recompensas do canal), porque gasta os
-seus pontos. Medido num PC: 3 lives da Twitch + 2 da Kick numa conta custaram ~540 MB a mais em uso e
+seus pontos. Cada live aparece numa faixa mínima do painel até o vídeo começar a tocar (o navegador não carrega vídeo numa página que nunca apareceu) e só então vai para o segundo plano, onde continua tocando. Medido num PC: 3 lives da Twitch + 2 da Kick numa conta custaram ~540 MB a mais em uso e
 ~2,5 GB reservados, com CPU de 1–5%. O antigo "modo leve" (player incorporado) foi retirado: ele não
 ganha pontos.
 

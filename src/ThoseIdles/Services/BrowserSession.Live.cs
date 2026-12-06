@@ -376,8 +376,7 @@ public sealed partial class BrowserSession
             // Mesmo perfil da conta: mesmos cookies da Twitch.
             await wv.EnsureCoreWebView2Async(env, _profiles.CreateControllerOptions(env, Slot));
             if (gen != tab.Generation) return;
-            tab.IsBooting = false;
-            OnPropertyChanged(nameof(IsLiveBooting));
+            // Continua visível (na faixa mínima) até o vídeo começar: ver AquecerAsync.
 
             var core = wv.CoreWebView2;
             tab.Core = core;
@@ -392,6 +391,9 @@ public sealed partial class BrowserSession
             tab.Muted = core.IsMuted;
             if (_settings.LiveLowestQuality)
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(LowestQualityScript());
+            // A live escondida precisa TOCAR: a Twitch e a Kick só dão pontos com o vídeo rodando, e o player não começa
+            // numa página "hidden". A página passa a se ver como visível e o vídeo (mudo) é retomado se parar.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(SempreVisivelScript);
             if (_settings.LiveLightMode)
                 core.SetVirtualHostNameToFolderMapping(LightHost, EnsureLightPageFolder(), CoreWebView2HostResourceAccessKind.DenyCors);
 
@@ -416,6 +418,7 @@ public sealed partial class BrowserSession
             ApplyLiveMemoryTargets();
             LoggingService.Log.Info($"[conta{Slot}] Live aberta: {channel} ({Lives.Count} na conta; mudo={core.IsMuted}, {(Account.LiveVisible ? "painel visível" : "em segundo plano")}).");
             core.Navigate(LiveAddress(channel));
+            _ = AquecerAsync(tab, gen);
             EnsureLiveHealthTimer();
             _ = CheckLivesSoonAsync();
         }
@@ -493,7 +496,10 @@ public sealed partial class BrowserSession
             if (tab.Core is not { } core || !Lives.Contains(tab)) continue;
             try
             {
+                tab.IsBooting = true;
+                OnPropertyChanged(nameof(IsLiveBooting));
                 core.Reload();
+                _ = AquecerAsync(tab, tab.Generation);
                 tab.LastReloadUtc = DateTime.UtcNow;
                 count++;
                 LoggingService.Log.Info($"[conta{Slot}] Live {tab.Channel} recarregada para liberar memória.");
@@ -619,6 +625,51 @@ public sealed partial class BrowserSession
     /// Lê o saldo de pontos do canal na página e, na Twitch, clica no baú de bônus quando ele aparece (o mesmo clique do
     /// jogador: +50 pontos a cada ~15 min). Kick: o saldo aparece no botão de pontos ao lado do chat.
     /// </summary>
+    /// <summary>
+    /// O navegador não carrega vídeo numa página que nunca apareceu na tela, e sem vídeo a Twitch não dá pontos. Por isso a
+    /// live fica visível (na faixa mínima do painel) até o vídeo tocar alguns segundos, e só então vai para o segundo plano,
+    /// onde continua tocando. Desiste em 90 s (canal offline, por exemplo) e esconde do mesmo jeito.
+    /// </summary>
+    private async Task AquecerAsync(LiveTab tab, int gen)
+    {
+        // Só a Twitch e a Kick têm o vídeo que rende pontos; outras páginas (o autoteste) vão direto para o segundo plano.
+        var aquecer = Uri.TryCreate(LiveUrlForChannel(tab.Channel), UriKind.Absolute, out var u) &&
+                      (u.Host.EndsWith("twitch.tv", StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith("kick.com", StringComparison.OrdinalIgnoreCase));
+        const string tocando = "[...document.querySelectorAll('video')].some(v => !v.paused && v.currentTime > 3 && v.readyState >= 2)";
+        var ok = false;
+        for (var i = 0; aquecer && i < 30 && gen == tab.Generation; i++)
+        {
+            await Task.Delay(3000);
+            if (tab.Core is not { } core) return;
+            try { if (await core.ExecuteScriptAsync(tocando) == "true") { ok = true; break; } } catch { }
+        }
+        if (gen != tab.Generation) return;
+        tab.IsBooting = false;
+        OnPropertyChanged(nameof(IsLiveBooting));
+        if (aquecer) LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {(ok ? "vídeo tocando; indo para o segundo plano" : "o vídeo não começou em 90 s (canal offline?); escondida mesmo assim")}.");
+    }
+
+    internal const string SempreVisivelScript = """
+        (() => {
+          try {
+            const h = location.hostname;
+            if (!(h === 'twitch.tv' || h.endsWith('.twitch.tv') || h === 'kick.com' || h.endsWith('.kick.com'))) return;
+            Object.defineProperty(Document.prototype, 'visibilityState', { get: () => 'visible', configurable: true });
+            Object.defineProperty(Document.prototype, 'hidden', { get: () => false, configurable: true });
+            Document.prototype.hasFocus = () => true;
+            const bloquear = e => { e.stopImmediatePropagation(); };
+            document.addEventListener('visibilitychange', bloquear, true);
+            window.addEventListener('visibilitychange', bloquear, true);
+            window.addEventListener('blur', bloquear, true);
+            setInterval(() => {
+              for (const v of document.querySelectorAll('video')) {
+                if (v.paused && !v.ended) v.play().catch(() => {});
+              }
+            }, 15000);
+          } catch {}
+        })();
+        """;
+
     internal const string PontosScript = """
         (() => {
           try {
