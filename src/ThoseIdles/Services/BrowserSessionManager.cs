@@ -45,7 +45,7 @@ public sealed class BrowserSessionManager : IDisposable
         var minutes = _settings.LiveReloadMinutes;
         if (minutes <= 0 || _reloadingLives || _shuttingDown) return;
         if (DateTime.UtcNow - _lastLiveReloadUtc < TimeSpan.FromMinutes(minutes)) return;
-        await ReloadAllLivesAsync(TimeSpan.FromSeconds(20));
+        await ReloadAllLivesAsync(TimeSpan.FromSeconds(10));
     }
 
     /// <summary>Recarrega todas as lives de todas as contas, uma por vez.</summary>

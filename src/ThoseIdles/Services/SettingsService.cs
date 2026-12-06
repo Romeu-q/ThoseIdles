@@ -184,11 +184,13 @@ public sealed class AppSettings
     public bool LiveHiddenLowMemory { get; set; } = true;
 
     /// <summary>
-    /// Recarrega cada live a cada N minutos (0 = nunca). O chat de uma live aberta acumula memória
-    /// (~6 MB/min medido num canal grande); recarregar volta ao tamanho inicial. O chat fica fora só
-    /// alguns segundos, e o jogo confere uma vez por minuto.
+    /// Recarrega cada live a cada N minutos (0 = nunca). A página da live acumula memória e às vezes trava o
+    /// player; recarregar a cada 5 min volta ao tamanho inicial e garante o vídeo rodando (e os pontos caindo).
     /// </summary>
-    public int LiveReloadMinutes { get; set; } = 60;
+    public int LiveReloadMinutes { get; set; } = 5;
+
+    /// <summary>Já passou para o padrão de 5 min (quem tinha o antigo, 60, passa uma vez).</summary>
+    public bool LiveReload5 { get; set; }
 
     /// <summary>Botão "Exportar TXT" na página Shinies do jogo (espécie, potência, qualidade, IVs, valor no RMT).</summary>
     public bool EnableShinyExport { get; set; } = true;
@@ -260,7 +262,8 @@ public sealed class AppSettings
         if (!Uri.TryCreate(StartUrl, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps)
             StartUrl = "https://pokeidle.io/app";
         MemoryPollSeconds = Math.Clamp(MemoryPollSeconds, 2, 60);
-        LiveReloadMinutes = LiveReloadMinutes <= 0 ? 0 : Math.Clamp(LiveReloadMinutes, 10, 24 * 60);
+        if (!LiveReload5) { if (LiveReloadMinutes == 60) LiveReloadMinutes = 5; LiveReload5 = true; }
+        LiveReloadMinutes = LiveReloadMinutes <= 0 ? 0 : Math.Clamp(LiveReloadMinutes, 5, 24 * 60);
         GridZoom = Math.Clamp(GridZoom, 0.25, 2.0);
         VisibleAccounts = Math.Clamp(VisibleAccounts, 1, AccountCount);
         FocusedSlot = Math.Clamp(FocusedSlot, 1, VisibleAccounts);

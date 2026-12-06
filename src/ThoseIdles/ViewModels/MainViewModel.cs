@@ -566,7 +566,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { _settings.LiveHiddenLowMemory = value; OnPropertyChanged(); SaveSettings(); }
     }
 
-    public int[] LiveReloadOptions { get; } = { 0, 30, 60, 120, 240 };
+    public int[] LiveReloadOptions { get; } = { 0, 5, 10, 30, 60 };
 
     /// <summary>Recarregar as lives a cada N minutos (0 = nunca).</summary>
     public int LiveReloadMinutes

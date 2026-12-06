@@ -45,6 +45,10 @@ public sealed class LiveTab : ObservableObject
 
     internal bool DiagnosticoPontos;
 
+    // Baú pego: a página escondida da Twitch demora a mostrar os +50; o app soma na hora até a página alcançar.
+    internal long? BauBase;
+    internal DateTime BauEm;
+
     public WebView2? View
     {
         get => _view;
@@ -553,8 +557,10 @@ public sealed partial class BrowserSession
     private void EnsureLiveHealthTimer()
     {
         if (_liveHealthTimer is not null) return;
-        _liveHealthTimer = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMinutes(2),
-            System.Windows.Threading.DispatcherPriority.Background, async (_, _) => await CheckLivesAsync(),
+        // Login a cada 2 min; pontos e baú a cada 30 s (o saldo aparece no app quase em tempo real).
+        var tick = 0;
+        _liveHealthTimer = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromSeconds(30),
+            System.Windows.Threading.DispatcherPriority.Background, async (_, _) => { if (++tick % 4 == 0) await CheckLivesAsync(); else await LerPontosAsync(); },
             System.Windows.Threading.Dispatcher.CurrentDispatcher);
         _liveHealthTimer.Start();
     }
@@ -724,6 +730,12 @@ public sealed partial class BrowserSession
                 var r = d.RootElement;
                 var antes = tab.PodeResgatar;
                 var lido = r.TryGetProperty("pts", out var p) && p.ValueKind == System.Text.Json.JsonValueKind.Number ? p.GetInt64() : (long?)null;
+                if (lido is { } v0 && tab.BauBase is { } baseBau)
+                {
+                    // A página ainda não mostra os +50 do baú: soma até ela alcançar (ou até 6 min, quando já recarregou).
+                    if (v0 >= baseBau + 50 || DateTime.UtcNow - tab.BauEm > TimeSpan.FromMinutes(6)) tab.BauBase = null;
+                    else lido = v0 + 50;
+                }
                 if (lido is { } v)
                 {
                     if (tab.Pontos != v) LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {v:N0} pontos do canal.");
@@ -744,6 +756,10 @@ public sealed partial class BrowserSession
                 if (r.TryGetProperty("bau", out var b) && b.ValueKind == System.Text.Json.JsonValueKind.True)
                 {
                     tab.Baus++;
+                    // Saldo de antes do clique (o lido agora já pode estar com o +50 somado de um baú anterior).
+                    tab.BauBase = r.TryGetProperty("pts", out var p0) && p0.ValueKind == System.Text.Json.JsonValueKind.Number ? p0.GetInt64() : tab.Pontos;
+                    tab.BauEm = DateTime.UtcNow;
+                    if (tab.BauBase is { } b0) { tab.Pontos = b0 + 50; LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos do canal (com o baú)."); }
                     LoggingService.Log.Info($"[conta{Slot}] Live {tab.Channel}: baú de bônus pego ({tab.Baus} desde que abriu).");
                 }
                 if (!antes && tab.PodeResgatar)

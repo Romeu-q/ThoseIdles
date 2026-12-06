@@ -297,7 +297,7 @@
                                 <TextBlock DockPanel.Dock="Right" Text="min" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
                                 <ComboBox ItemsSource="{Binding LiveReloadOptions}" SelectedItem="{Binding LiveReloadMinutes}" Width="64" HorizontalAlignment="Right" />
                             </DockPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="O chat acumula memória; recarregar libera. 0 = nunca." Margin="0,2,0,6" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Recarregar evita travar o vídeo e libera memória (padrão 5 min). 0 = nunca." Margin="0,2,0,6" />
                             <Button Style="{StaticResource BarButton}" Content="Recarregar lives agora" Command="{Binding ReloadLivesNowCommand}"
                                     HorizontalAlignment="Left" Margin="0,0,0,4" />
                         </StackPanel>
