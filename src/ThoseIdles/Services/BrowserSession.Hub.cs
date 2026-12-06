@@ -431,7 +431,17 @@ public sealed partial class BrowserSession
                 if (IsTrackerUrl(ev.Uri)) core.Navigate(ev.Uri);
                 else if (NavigationPolicy.IsSafeExternalUrl(ev.Uri)) OpenExternal(ev.Uri);
             };
-            core.PermissionRequested += OnPermissionRequested;
+            // "Copiar pro ChatGPT" do Precificador precisa da área de transferência; só no Tools.
+            core.PermissionRequested += (s2, ev) =>
+            {
+                if (ev.PermissionKind == CoreWebView2PermissionKind.ClipboardRead && IsToolsUrl(ev.Uri))
+                {
+                    ev.State = CoreWebView2PermissionState.Allow;
+                    ev.SavesInProfile = false;
+                    return;
+                }
+                OnPermissionRequested(s2, ev);
+            };
             core.DownloadStarting += OnDownloadStarting;
             core.LaunchingExternalUriScheme += OnLaunchingExternalUriScheme;
             core.Navigate(targetUrl);
