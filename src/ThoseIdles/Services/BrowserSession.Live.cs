@@ -43,6 +43,8 @@ public sealed class LiveTab : ObservableObject
     /// <summary>Baús de bônus da Twitch pegos nesta aba desde que abriu.</summary>
     public int Baus { get; internal set; }
 
+    internal bool DiagnosticoPontos;
+
     public WebView2? View
     {
         get => _view;
@@ -628,6 +630,8 @@ public sealed partial class BrowserSession
               const icone = document.querySelector('.claimable-bonus__icon');
               const botao = icone && icone.closest('button');
               if (botao) { botao.click(); bau = true; }
+              // Deslogado a Twitch não dá pontos (e o que aparecer ali não é saldo seu).
+              if (document.querySelector('[data-a-target="login-button"]')) return JSON.stringify({ pts: null, bau: false, deslogado: true });
               const el = document.querySelector('[data-test-selector="copo-balance-string"]');
               return JSON.stringify({ pts: el ? num(el.innerText) : null, bau });
             }
@@ -638,6 +642,19 @@ public sealed partial class BrowserSession
             }
             return JSON.stringify({ pts: null, bau: false });
           } catch (e) { return JSON.stringify({ erro: String(e) }); }
+        })()
+        """;
+
+    private const string DiagnosticoPontosScript = """
+        (() => {
+          const out = [];
+          for (const el of document.querySelectorAll('button, [aria-label], [data-testid], [class]')) {
+            const t = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('data-testid') || '') + ' ' + (typeof el.className === 'string' ? el.className : '')).toLowerCase();
+            if (!/point|ponto|copo|bonus/.test(t)) continue;
+            out.push((el.tagName + '|' + t.slice(0, 90) + '|' + (el.innerText || '').trim().slice(0, 30)).replace(/\s+/g, ' '));
+            if (out.length >= 15) break;
+          }
+          return JSON.stringify({ url: location.href, logado: !document.querySelector('[data-a-target="login-button"]'), itens: out });
         })()
         """;
 
@@ -655,7 +672,24 @@ public sealed partial class BrowserSession
                 using var d = System.Text.Json.JsonDocument.Parse(json);
                 var r = d.RootElement;
                 var antes = tab.PodeResgatar;
-                if (r.TryGetProperty("pts", out var p) && p.ValueKind == System.Text.Json.JsonValueKind.Number) tab.Pontos = p.GetInt64();
+                var lido = r.TryGetProperty("pts", out var p) && p.ValueKind == System.Text.Json.JsonValueKind.Number ? p.GetInt64() : (long?)null;
+                if (lido is { } v)
+                {
+                    if (tab.Pontos != v) LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {v:N0} pontos do canal.");
+                    tab.Pontos = v;
+                }
+                else if (r.TryGetProperty("deslogado", out var dz) && dz.ValueKind == System.Text.Json.JsonValueKind.True) tab.Pontos = null;
+                else if (!tab.DiagnosticoPontos)
+                {
+                    // Não achou o saldo: anota uma vez o que a página tem com "point"/"ponto" (para ajustar o seletor).
+                    tab.DiagnosticoPontos = true;
+                    try
+                    {
+                        var diag = System.Text.Json.JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync(DiagnosticoPontosScript));
+                        LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: saldo de pontos não encontrado. Página: {diag}");
+                    }
+                    catch { }
+                }
                 if (r.TryGetProperty("bau", out var b) && b.ValueKind == System.Text.Json.JsonValueKind.True)
                 {
                     tab.Baus++;

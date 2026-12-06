@@ -250,6 +250,31 @@ public sealed class AccountGameState
     private long _vipAte, _boostXp, _boostPokexp, _guildBoostAte, _twitchXp, _kickXp, _atrasadosAlvo, _eventoTermina, _guildRank;
     private double _guildPct, _eventoPct;
     private Dictionary<string, long> _twitchBonus = new(), _kickBonus = new();
+    private readonly Dictionary<string, string> _oficiaisLog = new();
+
+    /// <summary>Canais oficiais AO VIVO agora, por plataforma ("twitch"/"kick"), como o jogo manda em "oficiais".</summary>
+    public Dictionary<string, IReadOnlyList<string>> CanaisOficiaisAoVivo { get; } = new();
+
+    private void OficiaisAoVivo(string plat, JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("oficiais", out var of) || of.ValueKind != JsonValueKind.Array) return;
+        var vivos = new List<string>();
+        string? exemplo = null;
+        foreach (var o in of.EnumerateArray())
+        {
+            if (o.ValueKind != JsonValueKind.Object) continue;
+            exemplo ??= o.GetRawText();
+            bool Sim(string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.True;
+            if (!Sim("aoVivo") || (o.TryGetProperty("ativo", out var at) && at.ValueKind == JsonValueKind.False)) continue;
+            foreach (var k in new[] { "login", "canal", "slug", "nome", "channel" })
+                if (o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString())) { vivos.Add(v.GetString()!.ToLowerInvariant()); break; }
+        }
+        CanaisOficiaisAoVivo[plat] = vivos;
+        var resumo = string.Join(", ", vivos);
+        if (_oficiaisLog.GetValueOrDefault(plat) == resumo) return;
+        _oficiaisLog[plat] = resumo;
+        LoggingService.Log.Info($"[jogo] Oficiais {plat} ao vivo: {(vivos.Count == 0 ? "nenhum" : resumo)} ({of.GetArrayLength()} na lista; exemplo: {exemplo?[..Math.Min(exemplo.Length, 200)]})");
+    }
 
     private static Dictionary<string, long> PrazosDoBonus(JsonElement plataforma)
     {
@@ -583,8 +608,8 @@ public sealed class AccountGameState
         if (Num(est, "guildBonusRank") is { } gr) _guildRank = gr;
         if (est.TryGetProperty("guild", out var gd)) _guildBoostAte = gd.ValueKind == JsonValueKind.Object ? Num(gd, "boostAte") ?? 0 : 0;
         // Bônus das lives (resgates com os pontos do canal): "bonus" traz o prazo de cada um (xp, captura, shiny…).
-        if (est.TryGetProperty("twitch", out var tw)) { _twitchBonus = PrazosDoBonus(tw); _twitchXp = _twitchBonus.GetValueOrDefault("xp"); }
-        if (est.TryGetProperty("kick", out var kk)) { _kickBonus = PrazosDoBonus(kk); _kickXp = _kickBonus.GetValueOrDefault("xp"); }
+        if (est.TryGetProperty("twitch", out var tw)) { _twitchBonus = PrazosDoBonus(tw); _twitchXp = _twitchBonus.GetValueOrDefault("xp"); OficiaisAoVivo("twitch", tw); }
+        if (est.TryGetProperty("kick", out var kk)) { _kickBonus = PrazosDoBonus(kk); _kickXp = _kickBonus.GetValueOrDefault("xp"); OficiaisAoVivo("kick", kk); }
         if (est.TryGetProperty("evento", out var ev))
         {
             var ok = ev.ValueKind == JsonValueKind.Object;
