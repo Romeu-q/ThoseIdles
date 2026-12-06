@@ -30,6 +30,14 @@ public sealed class AccountViewModel : ObservableObject
         _main = main;
         _settings = settings;
         session.PropertyChanged += OnSessionChanged;
+        // Pontos das lives no cabeçalho: acompanha cada aba (entra/sai e saldo novo).
+        session.Lives.CollectionChanged += (_, e) =>
+        {
+            foreach (var t in e.NewItems?.OfType<LiveTab>() ?? Enumerable.Empty<LiveTab>()) t.PropertyChanged += OnLiveTabChanged;
+            foreach (var t in e.OldItems?.OfType<LiveTab>() ?? Enumerable.Empty<LiveTab>()) t.PropertyChanged -= OnLiveTabChanged;
+            OnPropertyChanged(nameof(PontosText));
+            OnPropertyChanged(nameof(PontosTooltip));
+        };
         session.SettingsChanged += (_, _) => _main.SaveSettings();
         session.UserZoomChanged += (_, z) =>
         {
@@ -275,6 +283,31 @@ public sealed class AccountViewModel : ObservableObject
 
     /// <summary>"3 lives" ao lado do 📺 (vazio sem lives).</summary>
     public string LiveCountText => Session.LiveCount > 0 ? Session.LiveCount.ToString() : "";
+
+    private void OnLiveTabChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(LiveTab.Pontos) or nameof(LiveTab.PodeResgatar))
+        {
+            OnPropertyChanged(nameof(PontosText));
+            OnPropertyChanged(nameof(PontosTooltip));
+        }
+    }
+
+    /// <summary>Pontos das lives no cabeçalho: "1.234 pts · 2 ✓" (✓ = canais onde já dá para resgatar 1 h de XP).</summary>
+    public string PontosText
+    {
+        get
+        {
+            var com = Session.Lives.Where(l => l.Pontos is not null).ToList();
+            if (com.Count == 0) return "";
+            var pt = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+            var prontas = com.Count(l => l.PodeResgatar);
+            return $"{com.Sum(l => l.Pontos!.Value).ToString("N0", pt)} pts{(prontas > 0 ? $" · {prontas} ✓" : "")}";
+        }
+    }
+
+    public string PontosTooltip => string.Join(Environment.NewLine, Session.Lives.Where(l => l.Pontos is not null)
+        .Select(l => $"{l.DisplayName}: {l.Pontos!.Value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}{(l.PodeResgatar ? " ✓ já dá para resgatar" : "")}"));
 
     private string ChannelList => string.Join(", ", Session.Lives.Select(l => l.DisplayName));
 

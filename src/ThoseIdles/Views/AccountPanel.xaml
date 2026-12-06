@@ -65,6 +65,16 @@
                                             <TextBlock Text="&#xE714;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding LiveCountText, StringFormat={}{0} live(s)}" FontFamily="{StaticResource PixelFont}" FontSize="11" FontWeight="SemiBold"
                                                        Margin="4,0,0,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding PontosText, StringFormat={} · {0}}" FontFamily="{StaticResource PixelFont}" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="#F2C14E" Margin="2,0,0,0" VerticalAlignment="Center" ToolTip="{Binding PontosTooltip}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding PontosText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </StackPanel>
                                     </Setter.Value>
                                 </Setter>
