@@ -415,11 +415,75 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _benchmark.SetConnectedCount(c);
     }
 
+    // ------------------------------------------------------------------ barra de status, relatório e "não dormir"
+
+    private string _statusBarText = "";
+    /// <summary>Barra de baixo: CPU, RAM, lives da Twitch/Kick (MB e pontos) e contas abertas.</summary>
+    public string StatusBarText { get => _statusBarText; private set => Set(ref _statusBarText, value); }
+
+    private TimeSpan _cpuAntes; private DateTime _cpuEm;
+
+    private void AtualizarBarraDeStatus(MemorySnapshot s, long pws)
+    {
+        // CPU: soma do tempo de processador de todos os processos medidos (app + WebView2) desde a amostra anterior.
+        var cpu = TimeSpan.Zero;
+        foreach (var pid in s.Processes.Select(p => p.Pid).Append(Environment.ProcessId).Distinct())
+        {
+            try { using var pr = System.Diagnostics.Process.GetProcessById(pid); cpu += pr.TotalProcessorTime; } catch { }
+        }
+        var agora = DateTime.UtcNow;
+        string cpuTxt = "CPU …";
+        if (_cpuEm != default && agora > _cpuEm)
+        {
+            var pct = (cpu - _cpuAntes).TotalMilliseconds / (agora - _cpuEm).TotalMilliseconds / Environment.ProcessorCount * 100;
+            cpuTxt = $"CPU {Math.Clamp(pct, 0, 100):0.0}%";
+        }
+        _cpuAntes = cpu; _cpuEm = agora;
+
+        var partes = new List<string> { cpuTxt, $"RAM {MemoryMonitor.Format(pws)}" };
+        long livesMem = s.Lives.Sum(g => g.PrivateWorkingSet);
+        foreach (var (nome, kick) in new[] { ("Twitch", false), ("Kick", true) })
+        {
+            var lives = Accounts.SelectMany(a => a.Session.Lives).Where(l => l.IsKick == kick).ToList();
+            if (lives.Count > 0) partes.Add($"{nome} {lives.Count} live{(lives.Count > 1 ? "s" : "")} · {lives.Sum(l => l.Pontos ?? 0):N0} pts");
+        }
+        if (livesMem > 0) partes.Add($"Lives {MemoryMonitor.Format(livesMem)}");
+        var abertas = Accounts.Count(a => a.Session.IsRunning);
+        partes.Add($"{abertas} conta{(abertas == 1 ? "" : "s")} aberta{(abertas == 1 ? "" : "s")}");
+        StatusBarText = string.Join("  ·  ", partes);
+
+        AplicarNaoDormir(abertas > 0);
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint SetThreadExecutionState(uint flags);
+    private bool? _naoDormirAplicado;
+
+    /// <summary>Com conta aberta e a opção ligada, o Windows não entra em repouso (a tela pode apagar).</summary>
+    private void AplicarNaoDormir(bool temConta)
+    {
+        var quer = temConta && _settings.KeepAwake;
+        if (_naoDormirAplicado == quer) return;
+        _naoDormirAplicado = quer;
+        const uint Continuous = 0x80000000, SystemRequired = 0x00000001;
+        SetThreadExecutionState(quer ? Continuous | SystemRequired : Continuous);
+    }
+
+    public bool KeepAwake
+    {
+        get => _settings.KeepAwake;
+        set { _settings.KeepAwake = value; OnPropertyChanged(); SaveSettings(); _naoDormirAplicado = null; AplicarNaoDormir(Accounts.Any(a => a.Session.IsRunning)); }
+    }
+
+    private ICommand? _floatingReport;
+    public ICommand FloatingReportCommand => _floatingReport ??= new RelayCommand(_ => Views.FloatingReportWindow.Toggle(this));
+
     private void OnMemorySampled(object? sender, MemorySnapshot s)
     {
         var pws = s.Total.PrivateWorkingSet > 0 ? s.Total.PrivateWorkingSet : s.Total.WorkingSet;
         RegistrarMemoria(s, pws);
         MemoryText = $"RAM ≈ {MemoryMonitor.Format(pws)}";
+        AtualizarBarraDeStatus(s, pws);
 
         var tip = new StringBuilder();
         tip.AppendLine($"Total do app + WebView2 ({s.Total.Processes} processos)");

@@ -259,6 +259,8 @@
                             <TextBlock Style="{StaticResource CardTitle}" Text="Ferramentas no jogo" />
                             <CheckBox Content="Exportar shinies para TXT" IsChecked="{Binding EnableShinyExport}"
                                       Tag="Botão &quot;Exportar TXT&quot; na página Shinies: espécie, potência, qualidade, IVs e valor no RMT." />
+                            <CheckBox Content="Não deixar o computador dormir" IsChecked="{Binding KeepAwake}"
+                                      Tag="Enquanto houver conta aberta, o Windows não entra em repouso (a tela ainda pode apagar). As contas e as lives seguem farmando." />
                             <CheckBox Content="Resumo de todas as contas (números)" IsChecked="{Binding EnableResumo}"
                                       Tag="Alimenta o botão &quot;Resumo&quot; da barra de cima: ouro/h, XP/h, abates, capturas e shinies de cada conta. Com a página do jogo aberta, um script repassa ao app o que o servidor já manda (só leitura). No modo econômico não precisa." />
                             <CheckBox Content="Deck no jogo (PokéIdle Hub, Tracker PvP e Tools / Precificador)" IsChecked="{Binding EnablePokeIdleHub}"
@@ -418,6 +420,16 @@
                         ToolTip="O que mudou no jogo e o que pode ter afetado o ThoseIdles." />
                 <TextBlock DockPanel.Dock="Left" Text="🆕" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBlock Text="{Binding GameNewsText}" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+
+        <!-- Barra de status: CPU, RAM, lives e contas; e o relatório flutuante -->
+        <Border DockPanel.Dock="Bottom" Background="#14161C" BorderBrush="#2A2D36" BorderThickness="0,1,0,0" Padding="12,3">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Margin="0" Padding="8,1" FontSize="11.5"
+                        Content="▣ Relatório flutuante" Command="{Binding FloatingReportCommand}"
+                        ToolTip="Abre (ou fecha) uma janelinha por cima de tudo com os números de todas as contas, as lives e a RAM." />
+                <TextBlock Text="{Binding StatusBarText}" FontSize="11.5" Foreground="#9AA0AC" VerticalAlignment="Center" ToolTip="{Binding MemoryTooltip}" />
             </DockPanel>
         </Border>
 

@@ -164,6 +164,9 @@ public sealed class AppSettings
     /// </summary>
     public bool EnableResumo { get; set; } = true;
 
+    /// <summary>Com conta aberta, não deixa o computador entrar em repouso.</summary>
+    public bool KeepAwake { get; set; } = true;
+
     /// <summary>
     /// PokéIdle Hub (pokeidleguide.io): botões na ficha do Pokémon (Pokédex, Calcular XP, Vale a
     /// pena?) e no jogo (Guias…) que abrem o site numa janela do app, já com a ficha preenchida.
