@@ -38,12 +38,23 @@ public sealed class LiveTab : ObservableObject
     public bool PodeResgatar => _pontos >= CustoXp;
 
     /// <summary>Nome da aba com o saldo: "canal · 1.234".</summary>
-    public string Rotulo => _pontos is { } p ? $"{DisplayName} · {p.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}" : DisplayName;
+    public string Rotulo => (_pontos is { } p ? $"{DisplayName} · {p.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}" : DisplayName)
+        + (BonusMeta.Achar(_meta) is { } m ? $" → {m.Curto}" : "");
 
     /// <summary>Baús de bônus da Twitch pegos nesta aba desde que abriu.</summary>
     public int Baus { get; internal set; }
 
     internal bool DiagnosticoPontos;
+
+    private string? _meta;
+    /// <summary>O bônus que esta live resgata sozinha quando os pontos chegam no preço (chave de <see cref="BonusMeta"/>).</summary>
+    public string? Meta
+    {
+        get => _meta;
+        internal set { if (Set(ref _meta, value)) OnPropertyChanged(nameof(Rotulo)); }
+    }
+    internal DateTime ProximoResgate;
+    internal bool Resgatando;
 
     /// <summary>Checagens seguidas em que o canal estava offline (o jogo não o lista ao vivo).</summary>
     internal int OfflineSeguidas;
@@ -362,6 +373,7 @@ public sealed partial class BrowserSession
         }
 
         var tab = new LiveTab(channel) { PanelVisible = Account.LiveVisible, Status = $"Abrindo {channel}…" };
+        tab.Meta = BonusMeta.Achar(Account.LiveMetas.GetValueOrDefault(channel))?.Chave;
         var gen = ++tab.Generation;
         var wv = new WebView2
         {
@@ -747,6 +759,87 @@ public sealed partial class BrowserSession
         })()
         """;
 
+    /// <summary>
+    /// Resgata o bônus da meta na página da live: abre a janela de pontos do canal, acha a recompensa pelo nome (XP, Capture
+    /// ou Shiny, e a duração), clica e confirma. Anota no log cada resultado (e, se não achar, os botões que a página tem).
+    /// </summary>
+    private async Task ResgatarAsync(LiveTab tab, CoreWebView2 core, BonusMeta meta)
+    {
+        tab.Resgatando = true;
+        try
+        {
+            LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos, resgatando a meta {meta.Texto}.");
+            await core.ExecuteScriptAsync(ResgatarScript(meta));
+            string? r = null;
+            for (var i = 0; i < 10; i++)
+            {
+                await Task.Delay(1500);
+                try { r = System.Text.Json.JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync("JSON.stringify(window.__tiResgate||null)")); } catch { }
+                if (r is not null && r != "null" && !r.Contains("\"st\":\"inicio\"") && !r.Contains("\"st\":\"andando\"")) break;
+            }
+            var ok = r?.Contains("\"st\":\"ok\"") == true;
+            LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: resgate {(ok ? "FEITO" : "não feito")} — {r}");
+            // Depois de um resgate, espera 5 min; se não deu, tenta de novo em 3 min.
+            tab.ProximoResgate = DateTime.UtcNow + TimeSpan.FromMinutes(ok ? 5 : 3);
+            if (ok) tab.Status = $"bônus resgatado: {meta.Texto}";
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: resgate falhou ({ex.Message}).");
+            tab.ProximoResgate = DateTime.UtcNow + TimeSpan.FromMinutes(3);
+        }
+        finally { tab.Resgatando = false; }
+    }
+
+    private static string ResgatarScript(BonusMeta m) => $$"""
+        (async () => {
+          const R = window.__tiResgate = { st: 'inicio' };
+          const dorme = ms => new Promise(r => setTimeout(r, ms));
+          const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
+          const palavra = new RegExp('{{m.Palavra}}', 'i'), horas = {{m.Horas}};
+          const casa = t => { if (!palavra.test(t) || !/15\s*%/.test(t)) return false; const h = t.match(/\((\d+)\s*h\)/i); return horas > 1 ? (h && +h[1] === horas) : !h; };
+          try {
+            R.st = 'andando';
+            const ehTwitch = location.host.includes('twitch.tv');
+            const abrir = ehTwitch
+              ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
+              : [...document.querySelectorAll('button')].find(b => /point|ponto|reward/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + b.className));
+            if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
+            abrir.click();
+            await dorme(2500);
+            const cands = [...document.querySelectorAll('button, [role="button"]')].filter(b => { const t = txt(b); return t.length < 160 && casa(t); })
+              .sort((a, b) => txt(a).length - txt(b).length);
+            if (!cands.length) {
+              R.st = 'recompensa-nao-achada';
+              R.vistos = [...document.querySelectorAll('button, [role="button"]')].map(txt).filter(t => t && t.length < 90).slice(-40);
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              return;
+            }
+            R.recompensa = txt(cands[0]);
+            cands[0].click();
+            await dorme(2000);
+            const conf = [...document.querySelectorAll('button')].reverse().find(b =>
+              b.getAttribute('data-test-selector') === 'RequiredPointsButton' || /^(resgatar|redeem|confirmar|confirm)/i.test(txt(b)));
+            if (!conf) { R.st = 'sem-botao-confirmar'; R.vistos = [...document.querySelectorAll('button')].map(txt).filter(t => t && t.length < 90).slice(-30); return; }
+            if (conf.disabled || conf.getAttribute('aria-disabled') === 'true') { R.st = 'pontos-insuficientes'; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
+            conf.click();
+            await dorme(1500);
+            R.st = 'ok';
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          } catch (e) { R.st = 'erro'; R.msg = String(e); }
+        })();
+        """;
+
+    /// <summary>Define a meta de uma live (null = sem meta) e guarda nas configurações da conta.</summary>
+    public void SetLiveMeta(LiveTab tab, string? chave)
+    {
+        tab.Meta = BonusMeta.Achar(chave)?.Chave;
+        tab.ProximoResgate = default;
+        if (tab.Meta is null) Account.LiveMetas.Remove(tab.Channel); else Account.LiveMetas[tab.Channel] = tab.Meta;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+        LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: meta {(BonusMeta.Achar(tab.Meta)?.Texto ?? "nenhuma")}.");
+    }
+
     private async Task LerPontosAsync()
     {
         foreach (var tab in Lives.ToList())
@@ -794,6 +887,9 @@ public sealed partial class BrowserSession
                     if (tab.BauBase is { } b0) { tab.Pontos = b0 + 50; LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos do canal (com o baú)."); }
                     LoggingService.Log.Info($"[conta{Slot}] Live {tab.Channel}: baú de bônus pego ({tab.Baus} desde que abriu).");
                 }
+                if (BonusMeta.Achar(tab.Meta) is { } meta && !tab.Resgatando && DateTime.UtcNow >= tab.ProximoResgate
+                    && tab.Pontos is { } saldo && (tab.IsKick || saldo >= meta.CustoTwitch))
+                    _ = ResgatarAsync(tab, core, meta);
                 if (!antes && tab.PodeResgatar)
                     LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos — já dá para resgatar +15% XP ({tab.CustoXp} por hora).");
             }
@@ -931,4 +1027,23 @@ public sealed partial class BrowserSession
             _ = OpenLiveAsync(tab.Channel);
         }
     }
+}
+
+/// <summary>
+/// Os bônus do PokeIdle que dá para resgatar com pontos de canal (os mesmos nomes na Twitch e na Kick). O preço é o da
+/// Twitch; na Kick o preço é lido na página (o botão de resgatar vem desligado se não tiver pontos).
+/// </summary>
+public sealed record BonusMeta(string Chave, string Nome, string Palavra, int Horas, int CustoTwitch)
+{
+    public string Curto => $"{Palavra}{(Horas > 1 ? $" {Horas}h" : "")}";
+    public string Texto => $"+15% {Palavra}{(Horas > 1 ? $" ({Horas}h)" : " (1h)")} — {CustoTwitch:N0} na Twitch";
+
+    public static readonly BonusMeta[] Todos =
+    {
+        new("xp1", "XP", "XP", 1, 300), new("xp3", "XP", "XP", 3, 900), new("xp5", "XP", "XP", 5, 1500), new("xp10", "XP", "XP", 10, 3000),
+        new("cap1", "Capture", "Capture", 1, 500), new("cap3", "Capture", "Capture", 3, 1500), new("cap5", "Capture", "Capture", 5, 2500), new("cap10", "Capture", "Capture", 10, 5000),
+        new("shi1", "Shiny", "Shiny", 1, 1000), new("shi3", "Shiny", "Shiny", 3, 3000), new("shi5", "Shiny", "Shiny", 5, 5000), new("shi10", "Shiny", "Shiny", 10, 10000),
+    };
+
+    public static BonusMeta? Achar(string? chave) => chave is null ? null : Todos.FirstOrDefault(b => b.Chave == chave);
 }

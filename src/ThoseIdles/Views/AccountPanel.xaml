@@ -287,7 +287,7 @@
                                                 <!-- Conferência da live (Twitch): verde = logada e com chat; vermelha = o bônus não está contando -->
                                                 <Ellipse x:Name="saude" Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center" Fill="Transparent"
                                                          ToolTip="{Binding Status}" />
-                                                <Button Content="{Binding Rotulo}" FontSize="11" Cursor="Hand" Focusable="False" Background="Transparent"
+                                                <Button Content="{Binding Rotulo}" FontSize="11" Cursor="Hand" Focusable="False" Background="Transparent" MouseRightButtonUp="OnLiveMetaMenu" ToolTipService.InitialShowDelay="600"
                                                         BorderThickness="0" Foreground="{StaticResource Text}" Padding="0" ToolTip="{Binding Status}"
                                                         Command="{Binding DataContext.SelectLiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}" />

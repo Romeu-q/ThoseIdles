@@ -32,6 +32,9 @@ public sealed class AccountSettings
     /// </summary>
     public List<string> LiveChannels { get; set; } = new();
 
+    /// <summary>Meta de cada live: canal → chave do bônus a resgatar sozinho (vazio = sem meta).</summary>
+    public Dictionary<string, string> LiveMetas { get; set; } = new();
+
     /// <summary>Formato antigo (uma live só). Lido apenas para migrar para <see cref="LiveChannels"/>.</summary>
     [JsonPropertyName("liveChannel")]
     public string? LegacyLiveChannel { get; set; }
@@ -293,6 +296,7 @@ public sealed class AppSettings
             a.Zoom = Math.Clamp(double.IsFinite(a.Zoom) && a.Zoom > 0 ? a.Zoom : GridZoom, 0.25, 3.0);
             a.LiveSplit = Math.Clamp(double.IsFinite(a.LiveSplit) && a.LiveSplit > 0 ? a.LiveSplit : 0.4, 0.15, 0.85);
             a.LiveChannels ??= new();
+            a.LiveMetas ??= new();
             if (a.LegacyLiveChannel is { } old && !a.LiveChannels.Contains(old)) a.LiveChannels.Insert(0, old);
             a.LegacyLiveChannel = null;
             a.LiveChannels = a.LiveChannels

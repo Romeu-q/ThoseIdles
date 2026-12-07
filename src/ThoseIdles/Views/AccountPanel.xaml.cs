@@ -28,4 +28,23 @@ public partial class AccountPanel : UserControl
     {
         if (Vm is { IsEditingName: true } vm) vm.CommitRenameCommand.Execute(null);
     }
+
+    /// <summary>Botão direito numa live: escolher a meta (o bônus que ela resgata sozinha quando os pontos chegam no preço).</summary>
+    private void OnLiveMetaMenu(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement el || el.DataContext is not ThoseIdles.Services.LiveTab tab || DataContext is not AccountViewModel vm) return;
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = $"Meta de {tab.DisplayName} — resgata sozinho ao juntar os pontos", IsEnabled = false });
+        void Item(string texto, string? chave)
+        {
+            var mi = new MenuItem { Header = texto, IsCheckable = true, IsChecked = tab.Meta == chave };
+            mi.Click += (_, _) => vm.Session.SetLiveMeta(tab, chave);
+            menu.Items.Add(mi);
+        }
+        Item("Sem meta", null);
+        foreach (var b in ThoseIdles.Services.BonusMeta.Todos) Item(b.Texto, b.Chave);
+        menu.PlacementTarget = el;
+        menu.IsOpen = true;
+        e.Handled = true;
+    }
 }
