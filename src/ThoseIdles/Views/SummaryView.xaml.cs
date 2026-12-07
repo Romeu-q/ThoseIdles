@@ -17,6 +17,7 @@ public partial class SummaryView : UserControl
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string _ordem = "conta";
+    private DateTime _painelEm;
     private bool _decrescente;
 
     public SummaryView()
@@ -77,6 +78,8 @@ public partial class SummaryView : UserControl
         SemShinies.Visibility = s.Shinies.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         Atualizado.Text = $"atualizado {DateTime.Now:HH:mm:ss}";
+        // O painel do topo é refeito a cada 3 s (a tabela segue a cada 1 s).
+        if (Vm is { } vmP && (DateTime.UtcNow - _painelEm).TotalSeconds >= 3) { _painelEm = DateTime.UtcNow; Painel.Atualizar(vmP, s); }
     }
 
     private List<SummaryRow> Ordenar(IReadOnlyList<SummaryRow> linhas)

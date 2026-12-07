@@ -1,7 +1,8 @@
 <UserControl x:Class="ThoseIdles.Views.SummaryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{StaticResource WindowBg}" Foreground="{StaticResource Text}" FontFamily="{StaticResource PixelFont}" FontWeight="Bold">
+             xmlns:v="clr-namespace:ThoseIdles.Views"
+             Background="{StaticResource WindowBg}" Foreground="{StaticResource Text}" FontFamily="{StaticResource PixelFont}" FontWeight="Normal">
     <UserControl.Resources>
         <!-- Cartão de número grande -->
         <Style x:Key="CartaoNum" TargetType="Border">
@@ -144,6 +145,7 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="18,14,18,18">
+            <v:ResumoPainel x:Name="Painel" />
             <DockPanel Margin="0,0,0,12">
                 <TextBlock DockPanel.Dock="Right" x:Name="Atualizado" Foreground="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" />
                 <!-- 🎯 Meta: o nível que quer alcançar com o Pokémon em campo; cada conta mostra em quantos dias chega -->

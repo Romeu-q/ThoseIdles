@@ -425,6 +425,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string StatusBarText { get => _statusBarText; private set => Set(ref _statusBarText, value); }
 
     private TimeSpan _cpuAntes; private DateTime _cpuEm;
+    public double CpuPercent { get; private set; }
+    public long UltimaRam { get; private set; }
+    public MemorySnapshot? UltimaMemoria { get; private set; }
 
     private void AtualizarBarraDeStatus(MemorySnapshot s, long pws)
     {
@@ -439,9 +442,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_cpuEm != default && agora > _cpuEm)
         {
             var pct = (cpu - _cpuAntes).TotalMilliseconds / (agora - _cpuEm).TotalMilliseconds / Environment.ProcessorCount * 100;
-            cpuTxt = $"CPU {Math.Clamp(pct, 0, 100):0.0}%";
+            CpuPercent = Math.Clamp(pct, 0, 100);
+            cpuTxt = $"CPU {CpuPercent:0.0}%";
         }
         _cpuAntes = cpu; _cpuEm = agora;
+        UltimaMemoria = s; UltimaRam = pws;
 
         var partes = new List<string> { cpuTxt, $"RAM {MemoryMonitor.Format(pws)}" };
         long livesMem = s.Lives.Sum(g => g.PrivateWorkingSet);
