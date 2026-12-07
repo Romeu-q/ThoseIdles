@@ -6,9 +6,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>ThoseIdles</AssemblyName>
     <RootNamespace>ThoseIdles</RootNamespace>
-    <Version>1.5.0</Version>
+    <Version>1.6.0</Version>
     <Product>ThoseIdles</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Ícone do .exe (Explorer, atalhos, barra de tarefas). Gerado por tools/make-icon.ps1. -->
@@ -53,4 +54,8 @@
     <None Remove="Assets\pokeball.preview.png" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 </Project>

@@ -20,6 +20,50 @@ public partial class MainWindow : Window
         RestorePlacement();
         // Minimizada, nenhuma conta precisa ser desenhada (as flags do WebView2 impedem o Chromium de perceber sozinho).
         StateChanged += (_, _) => vm.SetMinimized(WindowState == WindowState.Minimized);
+        _vm = vm;
+        vm.IniciarFundo();
+        CriarIconeDaBandeja();
+    }
+
+    private readonly MainViewModel _vm;
+    private System.Windows.Forms.NotifyIcon? _tray;
+    private bool _avisouBandeja;
+
+    /// <summary>Fechar de verdade (atualização, "Sair" da bandeja), sem só esconder.</summary>
+    public static bool ForceExit { get; set; }
+
+    private void CriarIconeDaBandeja()
+    {
+        try
+        {
+            var menu = new System.Windows.Forms.ContextMenuStrip();
+            menu.Items.Add("Abrir o ThoseIdles", null, (_, _) => Mostrar());
+            menu.Items.Add("Relatório flutuante", null, (_, _) => Dispatcher.Invoke(() => _vm.FloatingReportCommand.Execute(null)));
+            menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+            menu.Items.Add("Sair (fecha as contas)", null, (_, _) => Dispatcher.Invoke(() => { ForceExit = true; Mostrar(); Close(); }));
+            _tray = new System.Windows.Forms.NotifyIcon
+            {
+                Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
+                Text = "ThoseIdles",
+                ContextMenuStrip = menu,
+                Visible = true,
+            };
+            _tray.DoubleClick += (_, _) => Mostrar();
+            Closed += (_, _) => { if (_tray is not null) { _tray.Visible = false; _tray.Dispose(); } };
+        }
+        catch (Exception ex) { LoggingService.Log.Info($"Ícone da bandeja não foi criado: {ex.Message}"); }
+    }
+
+    private void Mostrar()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+            _vm.Escondida = false;
+            _vm.SetMinimized(false);
+        });
     }
 
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
@@ -77,6 +121,21 @@ public partial class MainWindow : Window
         if (_closingDone)
         {
             base.OnClosing(e);
+            return;
+        }
+        // "Continuar rodando ao fechar": o X só esconde (ícone perto do relógio); contas e lives seguem.
+        if (!ForceExit && _settings.RunInBackground && _tray is not null)
+        {
+            e.Cancel = true;
+            SavePlacement();
+            Hide();
+            _vm.Escondida = true;
+            _vm.SetMinimized(true);
+            if (!_avisouBandeja)
+            {
+                _avisouBandeja = true;
+                _tray.ShowBalloonTip(4000, "ThoseIdles segue rodando", "As contas e as lives continuam. Clique duas vezes no ícone para abrir; para fechar de vez, botão direito → Sair.", System.Windows.Forms.ToolTipIcon.Info);
+            }
             return;
         }
         // Encerramento assíncrono: fecha os WebView2 e espera o navegador sair antes de deixar a janela fechar.

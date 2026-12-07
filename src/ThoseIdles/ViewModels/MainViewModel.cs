@@ -475,6 +475,127 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { _settings.KeepAwake = value; OnPropertyChanged(); SaveSettings(); _naoDormirAplicado = null; AplicarNaoDormir(Accounts.Any(a => a.Session.IsRunning)); }
     }
 
+    // ------------------------------------------------------------------ economia automática e avisos no Discord
+
+    private readonly Dictionary<int, DateTime> _foraDaTelaDesde = new();
+    private readonly HashSet<int> _ecoAutomatico = new();
+    private System.Windows.Threading.DispatcherTimer? _timerFundo;
+    private bool _fundoOcupado;
+    internal bool Escondida { get; set; }
+
+    /// <summary>Liga o timer de 30 s da economia automática e dos avisos (chamado uma vez, ao abrir).</summary>
+    public void IniciarFundo()
+    {
+        if (_timerFundo is not null) return;
+        _timerFundo = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _timerFundo.Tick += async (_, _) =>
+        {
+            if (_fundoOcupado) return;
+            _fundoOcupado = true;
+            try { await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); }
+            catch (Exception ex) { LoggingService.Log.Info($"Fundo: {ex.Message}"); }
+            finally { _fundoOcupado = false; }
+        };
+        _timerFundo.Start();
+    }
+
+    private bool ForaDaTela(AccountViewModel a) => Escondida || _minimized || IsSummaryMode || a.Role == PanelRole.Hidden;
+
+    /// <summary>
+    /// Ultra economia: a conta que fica 2 min fora da tela vai para o modo econômico (sem a página do jogo, poucos MB) e
+    /// segue farmando; quando volta a aparecer, a página do jogo reabre. Só para contas que já têm a sessão do modo econômico.
+    /// </summary>
+    private async Task EconomiaAutomaticaAsync()
+    {
+        var agora = DateTime.UtcNow;
+        foreach (var a in Accounts)
+        {
+            var sess = a.Session;
+            if (!sess.IsRunning) { _foraDaTelaDesde.Remove(a.Slot); _ecoAutomatico.Remove(a.Slot); continue; }
+            if (ForaDaTela(a))
+            {
+                if (!_settings.UltraEconomy || sess.IsEconomy || !sess.HasEconomySession) continue;
+                if (!_foraDaTelaDesde.TryGetValue(a.Slot, out var desde)) { _foraDaTelaDesde[a.Slot] = agora; continue; }
+                if (agora - desde < TimeSpan.FromMinutes(2)) continue;
+                if (await sess.EnterEconomyAsync() is null)
+                {
+                    _ecoAutomatico.Add(a.Slot);
+                    LoggingService.Log.Info($"[conta{a.Slot}] Ultra economia: fora da tela há 2 min, foi para o modo econômico.");
+                }
+            }
+            else
+            {
+                _foraDaTelaDesde.Remove(a.Slot);
+                if (_ecoAutomatico.Remove(a.Slot) && sess.IsEconomy)
+                {
+                    LoggingService.Log.Info($"[conta{a.Slot}] Ultra economia: voltou para a tela, reabrindo o jogo.");
+                    await sess.ExitEconomyAsync();
+                }
+            }
+        }
+    }
+
+    private DateTime _ultimoShinyAvisado = DateTime.Now;
+    private readonly Dictionary<int, string> _alertasAvisados = new();
+    private static readonly System.Net.Http.HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    /// <summary>Avisos no celular pelo Discord (webhook): shiny capturado/visto e conta com problema.</summary>
+    private async Task AvisosDiscordAsync()
+    {
+        var hook = _settings.DiscordWebhook?.Trim() ?? "";
+        if (!hook.StartsWith("https://discord.com/api/webhooks/", StringComparison.OrdinalIgnoreCase)
+            && !hook.StartsWith("https://discordapp.com/api/webhooks/", StringComparison.OrdinalIgnoreCase)) return;
+        var snap = SummaryBuilder.Build(Accounts.Select(a => a.Session), DailyTotals.Instance, VisibleAccounts);
+        var msgs = new List<string>();
+        foreach (var sh in snap.Shinies.Where(x => x.Em > _ultimoShinyAvisado).OrderBy(x => x.Em))
+            msgs.Add(sh.Capturado ? $"✨ **Shiny capturado** · {sh.Nome} · conta {sh.Conta} · {sh.Hora}" : $"👀 Shiny visto (escapou) · {sh.Nome} · conta {sh.Conta} · {sh.Hora}");
+        if (snap.Shinies.Count > 0) _ultimoShinyAvisado = snap.Shinies.Max(x => x.Em) is var m && m > _ultimoShinyAvisado ? m : _ultimoShinyAvisado;
+        foreach (var grupo in snap.Alertas.GroupBy(x => x.Slot))
+        {
+            var texto = string.Join(" · ", grupo.Select(x => x.Texto));
+            if (_alertasAvisados.GetValueOrDefault(grupo.Key) == texto) continue;
+            _alertasAvisados[grupo.Key] = texto;
+            msgs.Add($"⚠ **{grupo.First().Conta}**: {texto}");
+        }
+        foreach (var slot in _alertasAvisados.Keys.Where(k => snap.Alertas.All(x => x.Slot != k)).ToList()) _alertasAvisados.Remove(slot);
+        if (msgs.Count == 0) return;
+        var corpo = System.Text.Json.JsonSerializer.Serialize(new { username = "ThoseIdles", content = string.Join("\n", msgs).Replace("\\n", "\n") });
+        try
+        {
+            using var r = await Http.PostAsync(hook, new System.Net.Http.StringContent(corpo, Encoding.UTF8, "application/json"));
+            if (!r.IsSuccessStatusCode) LoggingService.Log.Info($"Discord recusou o aviso: {(int)r.StatusCode}.");
+        }
+        catch (Exception ex) { LoggingService.Log.Info($"Aviso no Discord falhou: {ex.Message}"); }
+    }
+
+    public bool RunInBackground { get => _settings.RunInBackground; set { _settings.RunInBackground = value; OnPropertyChanged(); SaveSettings(); } }
+    public bool UltraEconomy { get => _settings.UltraEconomy; set { _settings.UltraEconomy = value; OnPropertyChanged(); SaveSettings(); } }
+    public int[] FpsOptions { get; } = { 15, 30, 60, 0 };
+    public int GameFps
+    {
+        get => _settings.GameFps;
+        set { _settings.GameFps = value; OnPropertyChanged(); SaveSettings(); Notice = "O limite de quadros vale para as contas a partir de agora (“↻ Reiniciar esta conta” aplica já)."; }
+    }
+    public string DiscordWebhook
+    {
+        get => _settings.DiscordWebhook;
+        set { _settings.DiscordWebhook = value?.Trim() ?? ""; OnPropertyChanged(); SaveSettings(); }
+    }
+    public ICommand TestDiscordCommand => _testDiscord ??= new AsyncCommand(async () =>
+    {
+        var hook = _settings.DiscordWebhook;
+        if (!hook.StartsWith("https://discord.com/api/webhooks/", StringComparison.OrdinalIgnoreCase) && !hook.StartsWith("https://discordapp.com/api/webhooks/", StringComparison.OrdinalIgnoreCase))
+        { Notice = "Cole o endereço do webhook do Discord (começa com https://discord.com/api/webhooks/)."; return; }
+        try
+        {
+            var corpo = System.Text.Json.JsonSerializer.Serialize(new { username = "ThoseIdles", content = "✅ Avisos do ThoseIdles ligados neste canal." });
+            using var r = await Http.PostAsync(hook, new System.Net.Http.StringContent(corpo, Encoding.UTF8, "application/json"));
+            Notice = r.IsSuccessStatusCode ? "Mensagem de teste enviada ao Discord." : $"O Discord recusou ({(int)r.StatusCode}). Confira o endereço do webhook.";
+        }
+        catch (Exception ex) { Notice = $"Não deu para falar com o Discord: {ex.Message}"; }
+    });
+    private ICommand? _testDiscord;
+
     private ICommand? _floatingReport;
     public ICommand FloatingReportCommand => _floatingReport ??= new RelayCommand(_ => Views.FloatingReportWindow.Toggle(this));
 
@@ -799,7 +920,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 psi.ArgumentList.Add(Environment.ProcessId.ToString());
                 System.Diagnostics.Process.Start(psi);
                 LoggingService.Log.Info($"Atualizar: abrindo o Launcher para instalar {r.Tag}.");
-                System.Windows.Application.Current.MainWindow?.Close();
+                MainWindow.ForceExit = true; System.Windows.Application.Current.MainWindow?.Close();
                 return;
             }
             catch (Exception ex) { LoggingService.Log.Warn($"Atualizar: o Launcher não abriu ({ex.Message})."); }
@@ -832,7 +953,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Notice = $"Não deu para trocar o arquivo do app: {msg}. Nada foi trocado.";
                 return;
             }
-            System.Windows.Application.Current.MainWindow?.Close();
+            MainWindow.ForceExit = true; System.Windows.Application.Current.MainWindow?.Close();
         }
         finally
         {

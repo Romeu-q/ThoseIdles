@@ -167,6 +167,18 @@ public sealed class AppSettings
     /// <summary>Com conta aberta, não deixa o computador entrar em repouso.</summary>
     public bool KeepAwake { get; set; } = true;
 
+    /// <summary>Fechar a janela só esconde o app (ícone perto do relógio); contas e lives seguem.</summary>
+    public bool RunInBackground { get; set; } = true;
+
+    /// <summary>Quadros por segundo nos jogos (0 = sem limite).</summary>
+    public int GameFps { get; set; } = 30;
+
+    /// <summary>Conta fora da tela por 2 min entra no modo econômico sozinha; volta ao aparecer.</summary>
+    public bool UltraEconomy { get; set; } = true;
+
+    /// <summary>Webhook do Discord para os avisos (vazio = desligado).</summary>
+    public string DiscordWebhook { get; set; } = "";
+
     /// <summary>
     /// PokéIdle Hub (pokeidleguide.io): botões na ficha do Pokémon (Pokédex, Calcular XP, Vale a
     /// pena?) e no jogo (Guias…) que abrem o site numa janela do app, já com a ficha preenchida.

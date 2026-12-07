@@ -253,6 +253,29 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- No fundo e desempenho -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="No fundo e desempenho" />
+                            <CheckBox Content="Continuar rodando ao fechar" IsChecked="{Binding RunInBackground}"
+                                      Tag="O X só esconde o app (ícone perto do relógio). Contas e lives continuam. Para fechar de vez: botão direito no ícone → Sair." />
+                            <CheckBox Content="Ultra economia fora da tela" IsChecked="{Binding UltraEconomy}"
+                                      Tag="A conta que fica 2 min fora da tela (minimizada, escondida, no Resumo ou fora do foco no modo &quot;Uma só&quot;) vai para o modo econômico: sem a página do jogo, poucos MB, e segue farmando. Volta a abrir o jogo quando aparece. Só nas contas que já entraram uma vez no modo econômico." />
+                            <DockPanel Margin="0,6,0,0">
+                                <TextBlock Text="Quadros por segundo nos jogos" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding GameFps}" Width="64" HorizontalAlignment="Right" />
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="Menos quadros deixam o PC mais leve; o jogo e o farming seguem iguais. 0 = sem limite." Margin="0,2,0,6" />
+                            <TextBlock Text="Avisos no celular (webhook do Discord)" FontSize="12.5" Margin="0,4,0,2" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="Testar" Command="{Binding TestDiscordCommand}" Margin="6,0,0,0" />
+                                <TextBox Text="{Binding DiscordWebhook, UpdateSourceTrigger=LostFocus}" FontSize="12" />
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" MaxWidth="320" Margin="0,2,0,6"
+                                       Text="No Discord: Configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL. Chega aviso de shiny (capturado ou visto) e de conta com problema." />
+                        </StackPanel>
+                    </Border>
+
                     <!-- Ferramentas no jogo -->
                     <Border Style="{StaticResource Card}">
                         <StackPanel>

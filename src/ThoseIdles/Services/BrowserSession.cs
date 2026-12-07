@@ -550,6 +550,10 @@ public sealed partial class BrowserSession : ObservableObject
         if (_settings.MonitorGameConnection)
             await EnableConnectionMonitorAsync(core);
 
+        // Limite de quadros por segundo no jogo (menos quadros = PC mais leve; o jogo e o farming seguem iguais).
+        if (_settings.GameFps is > 0 and < 240)
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(FpsScript(_settings.GameFps));
+
         // Botão "Exportar TXT" na página Shinies (o mesmo script da extensão do Chrome).
         if (_settings.EnableShinyExport && ShinyExportScript.Value is { Length: > 0 } script)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
@@ -792,6 +796,20 @@ public sealed partial class BrowserSession : ObservableObject
         if (DateTime.UtcNow - _lastExternalOpenUtc < TimeSpan.FromSeconds(2)) return;
         OpenExternal(e.Uri);
     }
+
+    internal static string FpsScript(int fps) => $$"""
+        (() => {
+          if (window.__tiFps) return; window.__tiFps = 1;
+          const iv = 1000 / {{fps}}, raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+          let last = 0, seq = 0; const ids = new Map();
+          window.requestAnimationFrame = cb => {
+            const id = ++seq, wait = Math.max(0, last + iv - performance.now());
+            const t = setTimeout(() => { ids.set(id, { r: raf(ts => { ids.delete(id); last = ts; cb(ts); }) }); }, wait);
+            ids.set(id, { t }); return id;
+          };
+          window.cancelAnimationFrame = id => { const o = ids.get(id); if (!o) return; if (o.t) clearTimeout(o.t); if (o.r) caf(o.r); ids.delete(id); };
+        })();
+        """;
 
     private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
     {
