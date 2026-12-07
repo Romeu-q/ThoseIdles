@@ -723,6 +723,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand UpdateNowCommand => _updateNow ??= new AsyncCommand(async () =>
     {
         if (_appUpdate is not { } r || _updating) return;
+        // As Releases trazem só o Launcher: ele baixa e instala a versão nova. Abre o Launcher (que espera este
+        // processo fechar) e fecha o app.
+        var launcher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThoseIdles", "Launcher", "ThoseIdlesLauncher.exe");
+        if (File.Exists(launcher))
+        {
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo(launcher) { UseShellExecute = false };
+                psi.ArgumentList.Add("--wait-pid");
+                psi.ArgumentList.Add(Environment.ProcessId.ToString());
+                System.Diagnostics.Process.Start(psi);
+                LoggingService.Log.Info($"Atualizar: abrindo o Launcher para instalar {r.Tag}.");
+                System.Windows.Application.Current.MainWindow?.Close();
+                return;
+            }
+            catch (Exception ex) { LoggingService.Log.Warn($"Atualizar: o Launcher não abriu ({ex.Message})."); }
+        }
         if (r.AssetUrl is null || !AppUpdateService.CanWriteNextToExe(out _))
         {
             Notice = "Não dá para atualizar sozinho aqui (a pasta do app não aceita gravação). Abrindo a página para baixar.";
