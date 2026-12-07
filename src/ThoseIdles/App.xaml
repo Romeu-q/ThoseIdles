@@ -151,31 +151,33 @@
             <!-- Interruptor (liga/desliga). Tag = descrição curta mostrada embaixo do título. -->
             <Style TargetType="CheckBox">
                 <Setter Property="Foreground" Value="{StaticResource Text}" />
-                <Setter Property="Margin" Value="0,4,0,4" />
-                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="FontSize" Value="13.5" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="CheckBox">
-                            <Grid Background="Transparent">
+                            <Border Background="Transparent" BorderBrush="#27272A" BorderThickness="0,0,0,1" Padding="0,10,0,10">
+                            <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Grid Width="36" Height="20" VerticalAlignment="Top" Margin="0,1,12,0">
+                                <StackPanel Margin="0,0,16,0">
+                                    <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium" />
+                                    <TextBlock x:Name="desc" Text="{TemplateBinding Tag}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="Normal"
+                                               TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" Width="36" Height="20" VerticalAlignment="Center">
                                     <Border Background="#3F3F46" CornerRadius="10" />
                                     <Border x:Name="ligado" Background="#7C3AED" CornerRadius="10" Opacity="0" />
                                     <Ellipse x:Name="knob" Width="16" Height="16" Fill="White" HorizontalAlignment="Left" Margin="2,0">
                                         <Ellipse.RenderTransform><TranslateTransform /></Ellipse.RenderTransform>
                                     </Ellipse>
                                 </Grid>
-                                <StackPanel Grid.Column="1">
-                                    <ContentPresenter VerticalAlignment="Center" />
-                                    <TextBlock x:Name="desc" Text="{TemplateBinding Tag}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="Normal"
-                                               TextWrapping="Wrap" Margin="0,1,0,0" />
-                                </StackPanel>
                             </Grid>
+                            </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Trigger.EnterActions><BeginStoryboard><Storyboard>
@@ -239,7 +241,7 @@
                 <Setter Property="CornerRadius" Value="12" />
                 <Setter Property="Padding" Value="16,12" />
                 <Setter Property="Margin" Value="0,0,10,10" />
-                <Setter Property="Width" Value="330" />
+                <Setter Property="Width" Value="470" />
             </Style>
             <Style x:Key="CardTitle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource TituloFont}" />
