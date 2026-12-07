@@ -478,7 +478,7 @@ public sealed class AccountGameState
             if (h.ValueKind != JsonValueKind.Object) continue;
             var slug = Str(h, "slug");
             if (string.IsNullOrEmpty(slug)) continue;
-            lista.Add(new HuntInfo(slug, Str(h, "nome") ?? Str(h, "name") ?? slug, (int)(Num(h, "nivel") ?? Num(h, "level") ?? 1), Str(h, "regiao") ?? Str(h, "region")));
+            lista.Add(new HuntInfo(slug, Str(h, "nome") ?? Str(h, "name") ?? slug, (int)(Num(h, "nivel") ?? Num(h, "level") ?? 1), string.Equals(Str(h, "area"), "outland", StringComparison.OrdinalIgnoreCase) ? "outland" : Str(h, "regiao") ?? Str(h, "region") ?? Str(h, "area")));
         }
         if (lista.Count > 0) _hunts = lista.OrderBy(h => h.Nivel).ThenBy(h => h.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
