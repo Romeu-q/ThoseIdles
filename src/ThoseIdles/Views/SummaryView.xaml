@@ -95,7 +95,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="#5C3948" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#27272A" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -133,7 +133,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid>
-                            <Border x:Name="PART_Track" Background="#5C3948" CornerRadius="10" />
+                            <Border x:Name="PART_Track" Background="#27272A" CornerRadius="10" />
                             <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="10" HorizontalAlignment="Left" />
                         </Grid>
                     </ControlTemplate>
@@ -278,7 +278,7 @@
             </ItemsControl>
 
             <!-- Quem está na Outland mostra os drops -->
-            <Border x:Name="CartaoOutland" Background="{StaticResource CardBg}" BorderBrush="#BA5AD1" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
+            <Border x:Name="CartaoOutland" Background="{StaticResource CardBg}" BorderBrush="#7C3AED" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Secao}" Foreground="#B58CFF" Text="🌌 DROPS DA OUTLAND · CONTAS QUE FARMAM (OU FARMARAM) LÁ NESTA SESSÃO" />
                     <ItemsControl x:Name="ListaOutland">
@@ -292,7 +292,7 @@
                                             <TextBlock Text="{Binding Local}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Itens}" TextWrapping="Wrap" FontSize="13.5" Foreground="#FFF6EF" LineHeight="20" />
+                                    <TextBlock Text="{Binding Itens}" TextWrapping="Wrap" FontSize="13.5" Foreground="#FAFAFA" LineHeight="20" />
                                 </DockPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

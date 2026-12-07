@@ -418,6 +418,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     // ------------------------------------------------------------------ barra de status, relatório e "não dormir"
 
     private string _statusBarText = "";
+    private string _twitchLives = "—", _kickLives = "—";
+    public string TwitchLivesText { get => _twitchLives; private set => Set(ref _twitchLives, value); }
+    public string KickLivesText { get => _kickLives; private set => Set(ref _kickLives, value); }
     /// <summary>Barra de baixo: CPU, RAM, lives da Twitch/Kick (MB e pontos) e contas abertas.</summary>
     public string StatusBarText { get => _statusBarText; private set => Set(ref _statusBarText, value); }
 
@@ -451,6 +454,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var abertas = Accounts.Count(a => a.Session.IsRunning);
         partes.Add($"{abertas} conta{(abertas == 1 ? "" : "s")} aberta{(abertas == 1 ? "" : "s")}");
         StatusBarText = string.Join("  ·  ", partes);
+        int tw = Accounts.Sum(a => a.Session.Lives.Count(l => !l.IsKick)), kk = Accounts.Sum(a => a.Session.Lives.Count(l => l.IsKick));
+        TwitchLivesText = tw == 0 ? "desligado" : $"{tw} live{(tw > 1 ? "s" : "")}";
+        KickLivesText = kk == 0 ? "desligado" : $"{kk} live{(kk > 1 ? "s" : "")}";
 
         AplicarNaoDormir(abertas > 0);
     }

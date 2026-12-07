@@ -116,6 +116,10 @@ public sealed class AccountViewModel : ObservableObject
     public string ProfileName => Session.ProfileName;
 
     public string DisplayName => Session.Account.DisplayName;
+    /// <summary>Iniciais para o avatar da barra lateral ("romask" → "RO").</summary>
+    public string Initials => string.IsNullOrWhiteSpace(DisplayName) ? Slot.ToString() : DisplayName.Trim()[..Math.Min(2, DisplayName.Trim().Length)].ToUpperInvariant();
+    /// <summary>A conta está entre as que o usuário escolheu usar (1 a 4).</summary>
+    public bool IsVisibleInGrid => Slot <= _main.VisibleAccounts;
 
     public PanelRole Role
     {

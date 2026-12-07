@@ -5,82 +5,34 @@
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- v1.3: a interface do app com a cara do PRÓPRIO PokeIdle (as cores do estilo.css do jogo): fundo em xadrez azul,
-                 painéis de madeira com contorno escuro e "pé" de sombra, vãos vinho-escuro, texto creme, botões roxos com faixas,
-                 o dourado do botão "Entrar" e a barra de XP azul. Só a interface do app; a página do jogo não muda. -->
-            <Color x:Key="CorXadrezEsc">#3357E3</Color>
-            <Color x:Key="CorXadrezClr">#587AFF</Color>
-            <DrawingBrush x:Key="WindowBg" TileMode="Tile" Viewport="0,0,64,64" ViewportUnits="Absolute" Stretch="None">
-                <DrawingBrush.Drawing>
-                    <DrawingGroup>
-                        <GeometryDrawing Brush="#3357E3" Geometry="M0,0 H64 V64 H0 Z" />
-                        <GeometryDrawing Brush="#4A6CF5" Geometry="M0,0 H32 V32 H0 Z M32,32 H64 V64 H32 Z" />
-                    </DrawingGroup>
-                </DrawingBrush.Drawing>
-            </DrawingBrush>
-            <!-- Madeira dos painéis do jogo: faixa escura em cima, madeira, faixa quente embaixo. -->
-            <LinearGradientBrush x:Key="BarBg" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#914850" Offset="0" />
-                <GradientStop Color="#914850" Offset="0.14" />
-                <GradientStop Color="#BD6951" Offset="0.14" />
-                <GradientStop Color="#BD6951" Offset="0.80" />
-                <GradientStop Color="#DF824C" Offset="0.80" />
-                <GradientStop Color="#DF824C" Offset="0.90" />
-                <GradientStop Color="#BD6951" Offset="0.90" />
-            </LinearGradientBrush>
-            <SolidColorBrush x:Key="PanelBg" Color="#33202B" />
-            <SolidColorBrush x:Key="HeaderBg" Color="#462B39" />
-            <SolidColorBrush x:Key="BannerBg" Color="#462B39" />
-            <SolidColorBrush x:Key="Border" Color="#480E1E" />
-            <SolidColorBrush x:Key="BorderSoft" Color="#5C3948" />
-            <SolidColorBrush x:Key="Madeira" Color="#BD6951" />
-            <SolidColorBrush x:Key="MadeiraLuz" Color="#F1D3B7" />
-            <SolidColorBrush x:Key="Text" Color="#FFF6EF" />
-            <SolidColorBrush x:Key="Muted" Color="#E3BCAA" />
-            <SolidColorBrush x:Key="Accent" Color="#E2A93F" />
-            <SolidColorBrush x:Key="Hover" Color="#5C3948" />
-            <SolidColorBrush x:Key="Pressed" Color="#722C3F" />
-            <SolidColorBrush x:Key="Danger" Color="#D8574A" />
-            <SolidColorBrush x:Key="XpBar" Color="#4A8AB8" />
-            <Color x:Key="SombraPixel">#722C3F</Color>
-            <!-- Botões do jogo -->
-            <LinearGradientBrush x:Key="RoxoBotao" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#E77AD2" Offset="0" />
-                <GradientStop Color="#E77AD2" Offset="0.16" />
-                <GradientStop Color="#BA5AD1" Offset="0.16" />
-                <GradientStop Color="#BA5AD1" Offset="0.72" />
-                <GradientStop Color="#8D49B8" Offset="0.72" />
-            </LinearGradientBrush>
-            <LinearGradientBrush x:Key="RoxoBotaoHover" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#F09BE2" Offset="0" />
-                <GradientStop Color="#F09BE2" Offset="0.16" />
-                <GradientStop Color="#C873DD" Offset="0.16" />
-                <GradientStop Color="#C873DD" Offset="0.72" />
-                <GradientStop Color="#9E5BCB" Offset="0.72" />
-            </LinearGradientBrush>
-            <LinearGradientBrush x:Key="OuroBotao" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#FFE07A" Offset="0" />
-                <GradientStop Color="#FFE07A" Offset="0.2" />
-                <GradientStop Color="#FCCB0F" Offset="0.2" />
-                <GradientStop Color="#FCCB0F" Offset="0.62" />
-                <GradientStop Color="#E8A800" Offset="0.62" />
-            </LinearGradientBrush>
-            <LinearGradientBrush x:Key="VermelhoBotao" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#EF7B62" Offset="0" />
-                <GradientStop Color="#EF7B62" Offset="0.18" />
-                <GradientStop Color="#D8574A" Offset="0.18" />
-                <GradientStop Color="#D8574A" Offset="0.7" />
-                <GradientStop Color="#9C3229" Offset="0.7" />
-            </LinearGradientBrush>
-            <FontFamily x:Key="TituloFont">Tahoma</FontFamily>
-
-            <!-- A fonte do texto do app. A Pixelify Sans (pixel) ficou difícil de ler em tamanho pequeno; o texto usa a
-                 Segoe UI e o visual pixel fica nas caixas, bordas e no cursor ▶. A Pixelify segue no projeto (PixelTitleFont). -->
-            <FontFamily x:Key="PixelFont">Tahoma, Segoe UI</FontFamily>
-            <FontFamily x:Key="PixelTitleFont">pack://application:,,,/Assets/Fonts/#Pixelify Sans</FontFamily>
-
-            <!-- A sombra "dura" de 3 px das caixas do Gen 3 (sem desfoque). -->
-            <DropShadowEffect x:Key="SombraCaixa" Color="{StaticResource SombraPixel}" ShadowDepth="4" Direction="270" BlurRadius="0" Opacity="1" />
+            <!-- v1.7: visual no estilo shadcn/ui — zinco quase preto, cartões #18181B, bordas #27272A, cantos de 8 px,
+                 texto secundário cinza, acento violeta e interruptores em pílula. As chaves antigas seguem valendo
+                 (apontam para as cores novas), então as telas não precisam mudar de nome de recurso. -->
+            <SolidColorBrush x:Key="WindowBg" Color="#09090B" />
+            <SolidColorBrush x:Key="BarBg" Color="#09090B" />
+            <SolidColorBrush x:Key="PanelBg" Color="#18181B" />
+            <SolidColorBrush x:Key="HeaderBg" Color="#18181B" />
+            <SolidColorBrush x:Key="BannerBg" Color="#18181B" />
+            <SolidColorBrush x:Key="Border" Color="#27272A" />
+            <SolidColorBrush x:Key="BorderSoft" Color="#27272A" />
+            <SolidColorBrush x:Key="Madeira" Color="#27272A" />
+            <SolidColorBrush x:Key="MadeiraLuz" Color="#E4E4E7" />
+            <SolidColorBrush x:Key="Text" Color="#FAFAFA" />
+            <SolidColorBrush x:Key="Muted" Color="#A1A1AA" />
+            <SolidColorBrush x:Key="Accent" Color="#A78BFA" />
+            <SolidColorBrush x:Key="Hover" Color="#27272A" />
+            <SolidColorBrush x:Key="Pressed" Color="#3F3F46" />
+            <SolidColorBrush x:Key="Danger" Color="#EF4444" />
+            <SolidColorBrush x:Key="XpBar" Color="#8B5CF6" />
+            <Color x:Key="SombraPixel">#00000000</Color>
+            <SolidColorBrush x:Key="RoxoBotao" Color="#27272A" />
+            <SolidColorBrush x:Key="RoxoBotaoHover" Color="#3F3F46" />
+            <SolidColorBrush x:Key="OuroBotao" Color="#7C3AED" />
+            <SolidColorBrush x:Key="VermelhoBotao" Color="#7F1D1D" />
+            <FontFamily x:Key="TituloFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+            <FontFamily x:Key="PixelFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+            <FontFamily x:Key="PixelTitleFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+            <DropShadowEffect x:Key="SombraCaixa" Color="Black" ShadowDepth="0" BlurRadius="0" Opacity="0" />
 
             <FontFamily x:Key="Icons">Segoe MDL2 Assets</FontFamily>
 
@@ -88,7 +40,7 @@
             <v:StringToVisibilityConverter x:Key="StrToVis" />
 
             <Style TargetType="ToolTip">
-                <Setter Property="Background" Value="#462B39" />
+                <Setter Property="Background" Value="#18181B" />
                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                 <Setter Property="BorderBrush" Value="{StaticResource Border}" />
                 <Setter Property="FontSize" Value="13" />
@@ -127,41 +79,36 @@
                 </Setter>
             </Style>
 
-            <!-- Botão com texto: o botão roxo do PokeIdle (faixas, contorno escuro, texto branco em Tahoma). -->
+            <!-- Botão (shadcn "secondary"): plano, borda fina, cantos de 8 px. -->
             <Style x:Key="BarButton" TargetType="Button">
-                <Setter Property="Foreground" Value="White" />
+                <Setter Property="Foreground" Value="#FAFAFA" />
                 <Setter Property="Background" Value="{StaticResource RoxoBotao}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+                <Setter Property="BorderBrush" Value="#3F3F46" />
                 <Setter Property="Padding" Value="12,4" />
                 <Setter Property="MinHeight" Value="30" />
                 <Setter Property="Margin" Value="3,0" />
                 <Setter Property="FontSize" Value="12.5" />
-                <Setter Property="FontFamily" Value="{StaticResource TituloFont}" />
-                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="FontFamily" Value="{StaticResource PixelFont}" />
+                <Setter Property="FontWeight" Value="Medium" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="raiz">
-                                <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
-                                <!-- o "pé" do botão -->
-                                <Border CornerRadius="9" Background="#722C3F" Margin="0,3,0,-3" />
+                            <Grid>
                                 <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="2" CornerRadius="9" Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                                 </Border>
-                                <!-- brilho do hover (some e aparece suave) -->
-                                <Border x:Name="brilho" CornerRadius="9" Background="White" Opacity="0" IsHitTestVisible="False" />
+                                <Border x:Name="brilho" CornerRadius="8" Background="White" Opacity="0" IsHitTestVisible="False" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="brilho" Storyboard.TargetProperty="Opacity" To="0.12" Duration="0:0:0.16" /></Storyboard></BeginStoryboard></Trigger.EnterActions>
-                                    <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="brilho" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16" /></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                                    <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="brilho" Storyboard.TargetProperty="Opacity" To="0.06" Duration="0:0:0.12" /></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                                    <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="brilho" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" /></Storyboard></BeginStoryboard></Trigger.ExitActions>
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="raiz" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="3" Duration="0:0:0.08" /></Storyboard></BeginStoryboard></Trigger.EnterActions>
-                                    <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="raiz" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.14" /></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                                    <Setter TargetName="brilho" Property="Opacity" Value="0.1" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.45" />
@@ -170,21 +117,34 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+            </Style>
+
+            <!-- Item da barra lateral (shadcn "ghost"): sem fundo, realce ao passar o mouse, alinhado à esquerda. -->
+            <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource BarButton}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Foreground" Value="#E4E4E7" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="Padding" Value="10,6" />
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="FontSize" Value="13" />
             </Style>
 
             <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource BarButton}">
                 <Setter Property="Background" Value="{StaticResource VermelhoBotao}" />
+                <Setter Property="BorderBrush" Value="#991B1B" />
             </Style>
 
-            <SolidColorBrush x:Key="CardBg" Color="#33202B" />
-            <SolidColorBrush x:Key="AccentSoft" Color="#5C3948" />
-            <SolidColorBrush x:Key="Good" Color="#6FD08A" />
+            <SolidColorBrush x:Key="CardBg" Color="#18181B" />
+            <SolidColorBrush x:Key="AccentSoft" Color="#2E1065" />
+            <SolidColorBrush x:Key="Good" Color="#22C55E" />
 
             <!-- Botão principal (ação mais comum da barra) -->
             <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BarButton}">
                 <Setter Property="Background" Value="{StaticResource OuroBotao}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Border}" />
-                <Setter Property="Foreground" Value="#4A3608" />
+                <Setter Property="Foreground" Value="White" />
+                <Setter Property="BorderBrush" Value="#7C3AED" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Style>
 
@@ -203,10 +163,10 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Grid Width="38" Height="20" VerticalAlignment="Top" Margin="0,1,10,0">
-                                    <Border Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="10" />
-                                    <Border x:Name="ligado" Background="{StaticResource OuroBotao}" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="10" Opacity="0" />
-                                    <Ellipse x:Name="knob" Width="12" Height="12" Fill="#FFF6EF" Stroke="#480E1E" StrokeThickness="1.5" HorizontalAlignment="Left" Margin="4,0">
+                                <Grid Width="36" Height="20" VerticalAlignment="Top" Margin="0,1,12,0">
+                                    <Border Background="#3F3F46" CornerRadius="10" />
+                                    <Border x:Name="ligado" Background="#7C3AED" CornerRadius="10" Opacity="0" />
+                                    <Ellipse x:Name="knob" Width="16" Height="16" Fill="White" HorizontalAlignment="Left" Margin="2,0">
                                         <Ellipse.RenderTransform><TranslateTransform /></Ellipse.RenderTransform>
                                     </Ellipse>
                                 </Grid>
@@ -219,7 +179,7 @@
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="18" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="16" Duration="0:0:0.18"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
                                         <DoubleAnimation Storyboard.TargetName="ligado" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
                                     </Storyboard></BeginStoryboard></Trigger.EnterActions>
                                     <Trigger.ExitActions><BeginStoryboard><Storyboard>
@@ -243,7 +203,7 @@
             <Style x:Key="SegmentButton" TargetType="RadioButton">
                 <Setter Property="Foreground" Value="{StaticResource Muted}" />
                 <Setter Property="FontSize" Value="13" />
-                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="FontWeight" Value="Medium" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="Template">
@@ -251,7 +211,7 @@
                         <ControlTemplate TargetType="RadioButton">
                             <Grid Width="30" Height="26" Margin="1,0">
                                 <Border x:Name="realce" Background="{StaticResource Hover}" CornerRadius="7" Opacity="0" />
-                                <Border x:Name="ativo" Background="{StaticResource OuroBotao}" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="7" Opacity="0" />
+                                <Border x:Name="ativo" Background="#3F3F46" CornerRadius="6" Opacity="0" />
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                             <ControlTemplate.Triggers>
@@ -261,7 +221,7 @@
                                     <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="realce" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
                                 </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter Property="Foreground" Value="#4A3608" />
+                                    <Setter Property="Foreground" Value="#FAFAFA" />
                                     <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="ativo" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
                                     <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="ativo" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
                                 </Trigger>
@@ -274,20 +234,19 @@
             <!-- Cartão das configurações -->
             <Style x:Key="Card" TargetType="Border">
                 <Setter Property="Background" Value="{StaticResource CardBg}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Madeira}" />
-                <Setter Property="BorderThickness" Value="3" />
-                <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="Effect" Value="{StaticResource SombraCaixa}" />
-                <Setter Property="Padding" Value="14,10" />
+                <Setter Property="BorderBrush" Value="#27272A" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="Padding" Value="16,12" />
                 <Setter Property="Margin" Value="0,0,10,10" />
                 <Setter Property="Width" Value="330" />
             </Style>
             <Style x:Key="CardTitle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource TituloFont}" />
-                <Setter Property="FontSize" Value="14.5" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="{StaticResource Text}" />
-                <Setter Property="Margin" Value="0,0,0,6" />
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                <Setter Property="Margin" Value="0,0,0,8" />
             </Style>
             <Style x:Key="Hint" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="12.5" />
@@ -298,10 +257,10 @@
 
             <!-- Pílula de informação na barra -->
             <Style x:Key="Pill" TargetType="Border">
-                <Setter Property="Background" Value="#462B39" />
+                <Setter Property="Background" Value="#18181B" />
                 <Setter Property="BorderBrush" Value="{StaticResource Border}" />
-                <Setter Property="BorderThickness" Value="2" />
-                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="999" />
                 <Setter Property="Padding" Value="10,3" />
                 <Setter Property="Margin" Value="6,0,0,0" />
                 <Setter Property="VerticalAlignment" Value="Center" />
@@ -321,7 +280,7 @@
                                               IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
-                                            <Border x:Name="bd" Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="8">
+                                            <Border x:Name="bd" Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8">
                                                 <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10" Foreground="{StaticResource Muted}"
                                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,7,0" />
                                             </Border>
@@ -336,7 +295,7 @@
                                 <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False"
                                                   VerticalAlignment="Center" HorizontalAlignment="Left" Margin="8,0,22,0" />
                                 <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-                                    <Border Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="8"
+                                    <Border Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="8"
                                             MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,2,0,0">
                                         <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
                                             <ItemsPresenter />
@@ -373,7 +332,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Separator">
-                            <Border Height="2" Background="{StaticResource BorderSoft}" Margin="6,4" />
+                            <Border Height="1" Background="{StaticResource BorderSoft}" Margin="6,4" />
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -381,7 +340,7 @@
 
             <!-- Menu "Mais" das contas -->
             <Style TargetType="ContextMenu">
-                <Setter Property="Background" Value="#462B39" />
+                <Setter Property="Background" Value="#18181B" />
                 <Setter Property="BorderBrush" Value="{StaticResource Border}" />
                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                 <Setter Property="Template">
@@ -426,11 +385,11 @@
             </Style>
 
             <Style TargetType="TextBox">
-                <Setter Property="Background" Value="#462B39" />
+                <Setter Property="Background" Value="#18181B" />
                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                 <Setter Property="CaretBrush" Value="{StaticResource Text}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
-                <Setter Property="Padding" Value="3,1" />
+                <Setter Property="BorderBrush" Value="#3F3F46" />
+                <Setter Property="Padding" Value="6,4" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

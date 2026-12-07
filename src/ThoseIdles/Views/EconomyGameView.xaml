@@ -69,7 +69,7 @@
             <TextBlock x:Name="Nivel" Text="" FontSize="13" Foreground="{StaticResource Muted}" Margin="8,0,0,0" VerticalAlignment="Center" />
         </DockPanel>
         <Grid Grid.Row="1" Margin="0,5,0,0" Height="14">
-            <ProgressBar x:Name="BarraXp" Minimum="0" Maximum="1" Value="0" Foreground="{StaticResource XpBar}" Background="#1E1219" BorderThickness="0" />
+            <ProgressBar x:Name="BarraXp" Minimum="0" Maximum="1" Value="0" Foreground="{StaticResource XpBar}" Background="#09090B" BorderThickness="0" />
             <TextBlock x:Name="TextoXp" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
         </Grid>
 
@@ -180,7 +180,7 @@
                                             <TextBlock Text="{Binding Titulo}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Mudo}" />
                                             <ProgressBar Minimum="0" Maximum="1" Value="{Binding HpFrac, Mode=OneWay}" Height="4" Margin="0,4,0,0"
-                                                         Foreground="{Binding HpCor}" Background="#462B39" BorderThickness="0" Visibility="{Binding HpVisivel}" />
+                                                         Foreground="{Binding HpCor}" Background="#18181B" BorderThickness="0" Visibility="{Binding HpVisivel}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
