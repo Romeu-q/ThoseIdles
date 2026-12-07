@@ -45,6 +45,9 @@ public sealed class LiveTab : ObservableObject
 
     internal bool DiagnosticoPontos;
 
+    /// <summary>Checagens seguidas em que o canal estava offline (o jogo não o lista ao vivo).</summary>
+    internal int OfflineSeguidas;
+
     // Baú pego: a página escondida da Twitch demora a mostrar os +50; o app soma na hora até a página alcançar.
     internal long? BauBase;
     internal DateTime BauEm;
@@ -622,7 +625,30 @@ public sealed partial class BrowserSession
             tab.Status = status;
             tab.Healthy = ok;
         }
+        await TrocarOfflineAsync();
         await LerPontosAsync();
+    }
+
+    /// <summary>
+    /// Canal que saiu do ar (o jogo deixou de listá-lo nos oficiais ao vivo por 2 checagens seguidas) é fechado e
+    /// trocado por outro oficial da mesma plataforma que esteja ao vivo e ainda não aberto. Sem substituto, fica como está.
+    /// </summary>
+    private async Task TrocarOfflineAsync()
+    {
+        foreach (var tab in Lives.ToList())
+        {
+            var plat = tab.IsKick ? "kick" : "twitch";
+            if (!Game.CanaisOficiaisAoVivo.TryGetValue(plat, out var vivos) || vivos.Count == 0) { tab.OfflineSeguidas = 0; continue; }
+            var nome = tab.IsKick ? tab.Channel[KickPrefix.Length..] : tab.Channel;
+            if (vivos.Contains(nome)) { tab.OfflineSeguidas = 0; continue; }
+            if (++tab.OfflineSeguidas < 2) continue;
+            var novo = vivos.Select(v => tab.IsKick ? KickPrefix + v : v)
+                .FirstOrDefault(id => IsValidLiveId(id) && FindLive(id) is null);
+            if (novo is null) continue;
+            LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName} saiu do ar; trocando por {novo}.");
+            CloseLive(tab, forget: true);
+            await OpenLiveAsync(novo);
+        }
     }
 
     // ------------------------------------------------------------------ pontos do canal
