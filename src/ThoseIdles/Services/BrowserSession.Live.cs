@@ -48,6 +48,9 @@ public sealed class LiveTab : ObservableObject
 
     private string? _meta;
     /// <summary>O bônus que esta live resgata sozinha quando os pontos chegam no preço (chave de <see cref="BonusMeta"/>).</summary>
+    /// <summary>Preço da recompensa da meta lido na página (Kick: cada canal tem o seu); 0 = ainda não sabe.</summary>
+    public long CustoMeta { get; set; }
+
     public string? Meta
     {
         get => _meta;
@@ -778,6 +781,23 @@ public sealed partial class BrowserSession
                 if (r is not null && r != "null" && !r.Contains("\"st\":\"inicio\"") && !r.Contains("\"st\":\"andando\"")) break;
             }
             var ok = r?.Contains("\"st\":\"ok\"") == true;
+            var preco = 0L;
+            try { using var jd = System.Text.Json.JsonDocument.Parse(r ?? "{}"); if (jd.RootElement.TryGetProperty("preco", out var pv) && pv.TryGetInt64(out var pl)) preco = pl; } catch { }
+            if (preco > 0) tab.CustoMeta = preco;
+            if (ok)
+            {
+                // Confere de verdade: os pontos do canal têm que cair.
+                var antes = tab.Pontos ?? 0;
+                long? depois = null;
+                for (var i = 0; i < 8 && depois is null; i++)
+                {
+                    await Task.Delay(5000);
+                    await LerPontosAsync();
+                    if (tab.Pontos is { } p2 && p2 < antes) depois = p2;
+                }
+                ok = depois is not null;
+                LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: conferência do resgate — pontos {antes:N0} → {(depois ?? tab.Pontos):N0} ({(ok ? "confirmado" : "os pontos não caíram, NÃO resgatou")}).");
+            }
             LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: resgate {(ok ? "FEITO" : "não feito")} — {r}");
             // Depois de um resgate, espera 5 min; se não deu, tenta de novo em 3 min.
             tab.ProximoResgate = DateTime.UtcNow + TimeSpan.FromMinutes(ok ? 5 : 3);
@@ -813,7 +833,7 @@ public sealed partial class BrowserSession
             // O nome da recompensa pode estar fora do botão (no cartão em volta) ou só no aria-label/title.
             const rotulo = el => [txt(el), el.getAttribute && el.getAttribute('aria-label'), el.getAttribute && el.getAttribute('title')].filter(Boolean).join(' ');
             const casaSolto = t => { if (!palavra.test(t)) return false; const h = t.match(/\((\d+)\s*h\)|(\d+)\s*h(ora)?s?/i); const n = h ? +(h[1] || h[2]) : 1; return n === horas; };
-            const clicavel = el => { for (let e = el, i = 0; e && i < 6; e = e.parentElement, i++) { if (e.matches && e.matches('button, [role="button"]')) return e; const b = e.querySelector && e.querySelector('button, [role="button"]'); if (b && i > 0) return b; } return null; };
+            const clicavel = el => { for (let e = el, i = 0; e && i < 6; e = e.parentElement, i++) { if (e.matches && e.matches('button, [role="button"]')) return e; const bs = e.querySelectorAll ? e.querySelectorAll('button, [role="button"]') : []; if (bs.length === 1) return bs[0]; if (bs.length > 1) return null; } return null; };
             let alvo = null;
             const nomes = [...document.querySelectorAll('button, [role="button"], p, span, div, h3, h4, img')]
               .filter(el => { const t = el.tagName === 'IMG' ? (el.alt || '') : rotulo(el); return t.length > 0 && t.length < 120 && (casa(t) || ({{(m.Palavra == "XP" ? "true" : "true")}} && /15\s*%/.test(t) && casaSolto(t))); })
@@ -823,6 +843,24 @@ public sealed partial class BrowserSession
             if (!alvo && ehTwitch) {
               const preco = botoes().filter(b => numero(txt(b)) === '{{m.CustoTwitch}}' && txt(b).length < 10);
               if (preco.length === 1) { alvo = preco[0]; R.recompensa = 'pelo preço {{m.CustoTwitch}}'; }
+            }
+            // Preço da recompensa (no cartão dela): sem pontos suficientes não clica.
+            if (alvo) {
+              let card = alvo;
+              for (let i = 0; i < 4 && card.parentElement; i++) {
+                const pai = card.parentElement;
+                if ([...pai.querySelectorAll('button, [role="button"]')].length > 1 && pai !== alvo.parentElement) break;
+                card = pai;
+                if (/\d/.test(txt(card).replace(/\+?\s*\d+\s*%/g, '').replace(/\(\s*\d+\s*h\s*\)/gi, ''))) break;
+              }
+              const limpo = txt(card).replace(/\+?\s*\d+\s*%/g, ' ').replace(/\(\s*\d+\s*h\s*\)/gi, ' ');
+              const mp = limpo.match(/\d[\d.,]*/);
+              if (mp) R.preco = +mp[0].replace(/[.,]/g, '');
+              if (R.preco > 0 && {{pontos}} > 0 && R.preco > {{pontos}}) {
+                R.st = 'pontos-insuficientes';
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                return;
+              }
             }
             const cands = alvo ? [alvo] : [];
             if (!cands.length) {
@@ -849,6 +887,7 @@ public sealed partial class BrowserSession
     public void SetLiveMeta(LiveTab tab, string? chave)
     {
         tab.Meta = BonusMeta.Achar(chave)?.Chave;
+        tab.CustoMeta = 0;
         tab.ProximoResgate = default;
         if (tab.Meta is null) Account.LiveMetas.Remove(tab.Channel); else Account.LiveMetas[tab.Channel] = tab.Meta;
         SettingsChanged?.Invoke(this, EventArgs.Empty);
@@ -903,7 +942,7 @@ public sealed partial class BrowserSession
                     LoggingService.Log.Info($"[conta{Slot}] Live {tab.Channel}: baú de bônus pego ({tab.Baus} desde que abriu).");
                 }
                 if (BonusMeta.Achar(tab.Meta) is { } meta && !tab.Resgatando && DateTime.UtcNow >= tab.ProximoResgate
-                    && tab.Pontos is { } saldo && (tab.IsKick || saldo >= meta.CustoTwitch))
+                    && tab.Pontos is { } saldo && saldo >= (tab.IsKick ? tab.CustoMeta : meta.CustoTwitch))
                     _ = ResgatarAsync(tab, core, meta);
                 if (!antes && tab.PodeResgatar)
                     LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos — já dá para resgatar +15% XP ({tab.CustoXp} por hora).");
