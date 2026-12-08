@@ -826,7 +826,8 @@ public sealed partial class BrowserSession
             const abrir = ehTwitch
               ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
               : botoes().find(b => /point|ponto|reward|recompensa/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (typeof b.className === 'string' ? b.className : '')))
-                || botoes().reverse().find(b => /^\d[\d.,\s]*[kKmM]?$/.test(txt(b)) && txt(b).length < 12);
+                || botoes().find(b => {{pontos}} > 0 && numero(txt(b)) === '{{pontos}}' && txt(b).length < 12)
+                || botoes().find(b => /^\d[\d.,\s]*$/.test(txt(b)) && +numero(txt(b)) > 0 && txt(b).length < 12);
             if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
             abrir.click();
             await dorme(ehTwitch ? 2500 : 4000);
@@ -846,14 +847,16 @@ public sealed partial class BrowserSession
             }
             // Preço da recompensa (no cartão dela): sem pontos suficientes não clica.
             if (alvo) {
+              const semNumeros = t => t.replace(/\+?\s*\d+\s*%/g, ' ').replace(/\(\s*\d+\s*h\s*\)/gi, ' ');
               let card = alvo;
-              for (let i = 0; i < 4 && card.parentElement; i++) {
+              // Sobe só enquanto o pai tem um botão só (o cartão desta recompensa), até achar o preço.
+              for (let i = 0; i < 4 && !/\d/.test(semNumeros(txt(card))) && card.parentElement; i++) {
                 const pai = card.parentElement;
-                if ([...pai.querySelectorAll('button, [role="button"]')].length > 1 && pai !== alvo.parentElement) break;
+                if (pai.querySelectorAll('button, [role="button"]').length > 1 || txt(pai).length > 120) break;
                 card = pai;
-                if (/\d/.test(txt(card).replace(/\+?\s*\d+\s*%/g, '').replace(/\(\s*\d+\s*h\s*\)/gi, ''))) break;
               }
-              const limpo = txt(card).replace(/\+?\s*\d+\s*%/g, ' ').replace(/\(\s*\d+\s*h\s*\)/gi, ' ');
+              R.cartao = txt(card).slice(0, 80);
+              const limpo = semNumeros(txt(card));
               const mp = limpo.match(/\d[\d.,]*/);
               if (mp) R.preco = +mp[0].replace(/[.,]/g, '');
               if (R.preco > 0 && {{pontos}} > 0 && R.preco > {{pontos}}) {
