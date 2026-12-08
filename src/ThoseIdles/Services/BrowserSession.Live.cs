@@ -769,7 +769,7 @@ public sealed partial class BrowserSession
         try
         {
             LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos, resgatando a meta {meta.Texto}.");
-            await core.ExecuteScriptAsync(ResgatarScript(meta));
+            await core.ExecuteScriptAsync(ResgatarScript(meta, tab.Pontos ?? 0));
             string? r = null;
             for (var i = 0; i < 10; i++)
             {
@@ -791,7 +791,7 @@ public sealed partial class BrowserSession
         finally { tab.Resgatando = false; }
     }
 
-    private static string ResgatarScript(BonusMeta m) => $$"""
+    private static string ResgatarScript(BonusMeta m, long pontos) => $$"""
         (async () => {
           const R = window.__tiResgate = { st: 'inicio' };
           const dorme = ms => new Promise(r => setTimeout(r, ms));
@@ -801,21 +801,36 @@ public sealed partial class BrowserSession
           try {
             R.st = 'andando';
             const ehTwitch = location.host.includes('twitch.tv');
+            const botoes = () => [...document.querySelectorAll('button, [role="button"]')];
+            const numero = t => (t || '').replace(/[^\d]/g, '');
             const abrir = ehTwitch
               ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
-              : [...document.querySelectorAll('button')].find(b => /point|ponto|reward/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + b.className));
+              : botoes().find(b => /point|ponto|reward|recompensa/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (typeof b.className === 'string' ? b.className : '')))
+                || botoes().reverse().find(b => {{pontos}} > 0 && numero(txt(b)) === '{{pontos}}' && txt(b).length < 12);
             if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
             abrir.click();
             await dorme(2500);
-            const cands = [...document.querySelectorAll('button, [role="button"]')].filter(b => { const t = txt(b); return t.length < 160 && casa(t); })
-              .sort((a, b) => txt(a).length - txt(b).length);
+            // O nome da recompensa pode estar fora do botão (no cartão em volta) ou só no aria-label/title.
+            const rotulo = el => [txt(el), el.getAttribute && el.getAttribute('aria-label'), el.getAttribute && el.getAttribute('title')].filter(Boolean).join(' ');
+            const casaSolto = t => { if (!palavra.test(t)) return false; const h = t.match(/\((\d+)\s*h\)|(\d+)\s*h(ora)?s?/i); const n = h ? +(h[1] || h[2]) : 1; return n === horas; };
+            const clicavel = el => { for (let e = el, i = 0; e && i < 6; e = e.parentElement, i++) { if (e.matches && e.matches('button, [role="button"]')) return e; const b = e.querySelector && e.querySelector('button, [role="button"]'); if (b && i > 0) return b; } return null; };
+            let alvo = null;
+            const nomes = [...document.querySelectorAll('button, [role="button"], p, span, div, h3, h4, img')]
+              .filter(el => { const t = el.tagName === 'IMG' ? (el.alt || '') : rotulo(el); return t.length > 0 && t.length < 120 && (casa(t) || ({{(m.Palavra == "XP" ? "true" : "true")}} && /15\s*%/.test(t) && casaSolto(t))); })
+              .sort((a, b) => rotulo(a).length - rotulo(b).length);
+            for (const el of nomes) { alvo = clicavel(el); if (alvo) { R.recompensa = rotulo(el); break; } }
+            // Twitch: sem nome legível, o botão com o preço exato (se só um tem esse preço).
+            if (!alvo && ehTwitch) {
+              const preco = botoes().filter(b => numero(txt(b)) === '{{m.CustoTwitch}}' && txt(b).length < 10);
+              if (preco.length === 1) { alvo = preco[0]; R.recompensa = 'pelo preço {{m.CustoTwitch}}'; }
+            }
+            const cands = alvo ? [alvo] : [];
             if (!cands.length) {
               R.st = 'recompensa-nao-achada';
-              R.vistos = [...document.querySelectorAll('button, [role="button"]')].map(txt).filter(t => t && t.length < 90).slice(-40);
+              R.vistos = [...document.querySelectorAll('button, [role="button"]')].map(rotulo).filter(t => t && t.length < 90).slice(-40);
               document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
               return;
             }
-            R.recompensa = txt(cands[0]);
             cands[0].click();
             await dorme(2000);
             const conf = [...document.querySelectorAll('button')].reverse().find(b =>
