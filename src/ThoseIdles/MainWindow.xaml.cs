@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         _vm = vm;
         vm.IniciarFundo();
         CriarIconeDaBandeja();
+        ThoseIdles.Views.DeckHost.Registrar(DeckPainel, DeckAbas, DeckArea, DeckFechar);
     }
 
     private readonly MainViewModel _vm;

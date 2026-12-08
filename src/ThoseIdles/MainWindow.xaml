@@ -534,6 +534,18 @@
             </v:SessionLayoutPanel>
             <!-- O RESUMO: a função que observa as 4 contas de uma vez, no lugar da grade (as contas seguem rodando) -->
             <v:SummaryView v:Transicoes.Aparecer="True" Visibility="{Binding IsSummaryMode, Converter={StaticResource BoolToVis}}" />
+            <!-- O Deck (Hub, Tracker, Tools) dentro da janela: abas no topo, a página embaixo; as contas seguem rodando atrás -->
+            <Border x:Name="DeckPainel" Visibility="Collapsed" Background="#09090B">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" BorderBrush="#27272A" BorderThickness="0,0,0,1" Padding="10,6">
+                        <DockPanel>
+                            <Button x:Name="DeckFechar" DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="✕ Voltar às contas" Margin="0" Padding="10,2" />
+                            <StackPanel x:Name="DeckAbas" Orientation="Horizontal" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <Grid x:Name="DeckArea" />
+                </DockPanel>
+            </Border>
         </Grid>
     </DockPanel>
 </Window>

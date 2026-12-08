@@ -277,13 +277,13 @@ public sealed partial class BrowserSession
             if (_hubWindow is not null && _hubView?.CoreWebView2 is { } atual)
             {
                 if (_hubWindow.WindowState == WindowState.Minimized) _hubWindow.WindowState = WindowState.Normal;
-                _hubWindow.Activate();
+                ThoseIdles.Views.DeckHost.Selecionar(_hubWindow);
                 if (IsHubUrl(atual.Source)) { await atual.ExecuteScriptAsync(fill); }
                 else { _hubPending = fill; atual.Navigate($"{HubOrigin}/#{rota}"); }
                 LoggingService.Log.Info($"[conta{Slot}] PokéIdle Hub: {rota}{(ficha is { Length: > 0 } ? " (com a ficha)" : "")}.");
                 return;
             }
-            if (_hubWindow is not null) { _hubPending = fill; _hubWindow.Activate(); return; } // ainda abrindo
+            if (_hubWindow is not null) { _hubPending = fill; ThoseIdles.Views.DeckHost.Selecionar(_hubWindow); return; } // ainda abrindo
 
             var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x16, 0x18, 0x1d) };
             var win = new Window
@@ -304,7 +304,7 @@ public sealed partial class BrowserSession
                 if (_hubWindow == win) { _hubWindow = null; _hubView = null; _hubPending = null; }
                 try { wv.Dispose(); } catch { }
             };
-            win.Show();
+            if (!ThoseIdles.Views.DeckHost.Mostrar(win, wv)) win.Show();
 
             var env = await _profiles.GetEnvironmentAsync();
             await wv.EnsureCoreWebView2Async(env, _profiles.CreateControllerOptions(env, Slot));
@@ -375,13 +375,13 @@ public sealed partial class BrowserSession
             if (_trackerWindow is not null && _trackerView?.CoreWebView2 is { } atual)
             {
                 if (_trackerWindow.WindowState == WindowState.Minimized) _trackerWindow.WindowState = WindowState.Normal;
-                _trackerWindow.Activate();
+                ThoseIdles.Views.DeckHost.Selecionar(_trackerWindow);
                 if (!string.Equals(atual.Source, targetUrl, StringComparison.OrdinalIgnoreCase))
                     atual.Navigate(targetUrl);
                 LoggingService.Log.Info($"[conta{Slot}] Tracker reutilizado: {targetUrl}.");
                 return;
             }
-            if (_trackerWindow is not null) { _trackerWindow.Activate(); return; }
+            if (_trackerWindow is not null) { ThoseIdles.Views.DeckHost.Selecionar(_trackerWindow); return; }
 
             var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x16, 0x10, 0x14) };
             var win = new Window
@@ -401,7 +401,7 @@ public sealed partial class BrowserSession
                 if (_trackerWindow == win) { _trackerWindow = null; _trackerView = null; }
                 try { wv.Dispose(); } catch { }
             };
-            win.Show();
+            if (!ThoseIdles.Views.DeckHost.Mostrar(win, wv)) win.Show();
 
             var env = await _profiles.GetEnvironmentAsync();
             await wv.EnsureCoreWebView2Async(env, _profiles.CreateControllerOptions(env, Slot));
@@ -472,12 +472,12 @@ public sealed partial class BrowserSession
             if (_toolsWindow is not null && _toolsView?.CoreWebView2 is { } atual)
             {
                 if (_toolsWindow.WindowState == WindowState.Minimized) _toolsWindow.WindowState = WindowState.Normal;
-                _toolsWindow.Activate();
+                ThoseIdles.Views.DeckHost.Selecionar(_toolsWindow);
                 atual.Navigate(targetUrl);
                 LoggingService.Log.Info($"[conta{Slot}] Tools reutilizado: {subRoute}{(safeHash.Length > 0 ? " (com ficha)" : "")}.");
                 return;
             }
-            if (_toolsWindow is not null) { _toolsWindow.Activate(); return; }
+            if (_toolsWindow is not null) { ThoseIdles.Views.DeckHost.Selecionar(_toolsWindow); return; }
 
             var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x14, 0x16, 0x1c) };
             var win = new Window
@@ -497,7 +497,7 @@ public sealed partial class BrowserSession
                 if (_toolsWindow == win) { _toolsWindow = null; _toolsView = null; }
                 try { wv.Dispose(); } catch { }
             };
-            win.Show();
+            if (!ThoseIdles.Views.DeckHost.Mostrar(win, wv)) win.Show();
 
             var env = await _profiles.GetEnvironmentAsync();
             await wv.EnsureCoreWebView2Async(env, _profiles.CreateControllerOptions(env, Slot));
