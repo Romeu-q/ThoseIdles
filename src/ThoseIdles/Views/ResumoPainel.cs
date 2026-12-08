@@ -58,7 +58,7 @@ public sealed class ResumoPainel : UserControl
         colContas.Children.Add(cabC);
         foreach (var a in vm.Accounts.Where(a => a.Slot <= vm.VisibleAccounts))
         {
-            var c = CartaoConta.Montar(a.Session, completo: true);
+            var c = CartaoConta.Montar(a.Session, completo: true, vm.AbrirConta);
             c.Margin = new Thickness(0, 0, 0, 14);
             colContas.Children.Add(c);
         }

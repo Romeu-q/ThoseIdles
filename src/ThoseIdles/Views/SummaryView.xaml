@@ -146,6 +146,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="18,14,18,18">
             <v:ResumoPainel x:Name="Painel" />
+            <ContentControl x:Name="ObjetivosAqui" Margin="-28,-10,-28,0" />
             <DockPanel Margin="0,0,0,12">
                 <TextBlock DockPanel.Dock="Right" x:Name="Atualizado" Foreground="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" />
                 <!-- 🎯 Meta: o nível que quer alcançar com o Pokémon em campo; cada conta mostra em quantos dias chega -->

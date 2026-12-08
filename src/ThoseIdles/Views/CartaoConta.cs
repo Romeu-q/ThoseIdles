@@ -20,7 +20,7 @@ public static class CartaoConta
 
     private static string N(double v) => v.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
 
-    public static FrameworkElement Montar(BrowserSession s, bool completo)
+    public static FrameworkElement Montar(BrowserSession s, bool completo, Action<int>? abrir = null)
     {
         var st = s.Stats; var g = s.Game;
         var nome = string.IsNullOrWhiteSpace(s.Account.DisplayName) ? $"Conta {s.Slot}" : s.Account.DisplayName;
@@ -33,7 +33,16 @@ public static class CartaoConta
         DockPanel.SetDock(estado, Dock.Right); cab.Children.Add(estado);
         var t = new StackPanel { Orientation = Orientation.Horizontal };
         t.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = conectada ? Verde : MaisFraco, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
-        t.Children.Add(new TextBlock { Text = nome, FontWeight = FontWeights.SemiBold, FontSize = completo ? 16 : 13.5, Foreground = Texto });
+        var tNome = new TextBlock { Text = nome, FontWeight = FontWeights.SemiBold, FontSize = completo ? 16 : 13.5, Foreground = Texto };
+        if (abrir is not null && s.IsRunning)
+        {
+            tNome.Cursor = System.Windows.Input.Cursors.Hand;
+            tNome.ToolTip = "Abrir o jogo desta conta (as outras seguem no modo leve)";
+            tNome.MouseEnter += (_, _) => tNome.TextDecorations = TextDecorations.Underline;
+            tNome.MouseLeave += (_, _) => tNome.TextDecorations = null;
+            tNome.MouseLeftButtonUp += (_, _) => abrir(s.Slot);
+        }
+        t.Children.Add(tNome);
         cab.Children.Add(t);
         raiz.Children.Add(cab);
 
@@ -42,6 +51,8 @@ public static class CartaoConta
         chips.Children.Add(Pilula($"👁 {st.ShiniesVistos} shiny vistos"));
         if (st.ShiniesCapturados > 0) chips.Children.Add(Pilula($"✨ {st.ShiniesCapturados} capturado{(st.ShiniesCapturados == 1 ? "" : "s")}"));
         var drops = st.Drops(false);
+        chips.Children.Add(Pilula($"🎯 {N(st.Capturas)} capturas"));
+        chips.Children.Add(Pilula($"📦 {N(drops.Sum(d => d.Qtd))} drops"));
         foreach (var d in drops.Where(d => d.Raro).Take(6)) chips.Children.Add(Pilula($"{N(d.Qtd)} {d.Nome}"));
         raiz.Children.Add(chips);
         var semRaro = drops.Count(d => !d.Raro);
@@ -65,17 +76,25 @@ public static class CartaoConta
         {
             var sep = new Border { Height = 1, Background = Borda, Margin = new Thickness(0, 10, 0, 8) };
             raiz.Children.Add(sep);
-            raiz.Children.Add(Linha("Pokémon", $"{p.Nome} · nível {N(p.Level)}", true));
-            var barra = new Grid { Height = 6, Margin = new Thickness(0, 6, 0, 6) };
-            barra.Children.Add(new Border { Background = Chip, CornerRadius = new CornerRadius(3) });
-            var frac = g.XpProximo > g.XpNivel ? Math.Clamp((double)(g.Xp - g.XpNivel) / (g.XpProximo - g.XpNivel), 0, 1) : 0;
-            var cheio = new Grid(); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(frac, 0.001), GridUnitType.Star) }); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - frac, 0.001), GridUnitType.Star) });
-            cheio.Children.Add(new Border { Background = Verde, CornerRadius = new CornerRadius(3) });
-            barra.Children.Add(cheio);
-            barra.ToolTip = $"Treinador nível {N(g.Level)} · {frac:P0} até o próximo";
-            raiz.Children.Add(barra);
+            var (_, xhT, _) = st.PorHoraNaHunt();
+            var hT = Math.Max((DateTime.UtcNow - st.Inicio).TotalHours, 1e-6);
+            Barra(raiz, "Pokémon", $"{p.Nome} · nível {N(p.Level)}", p.Xp, p.XpNivel, p.XpProximo, st.XpPokemonPorHora(), p.Level + 1, Verde);
+            Barra(raiz, "Jogador", $"Treinador · nível {N(g.Level)}", g.Xp, g.XpNivel, g.XpProximo, xhT > 0 ? xhT : st.XpTreinador / hT, g.Level + 1, Cor("#A78BFA"));
             var hunt = g.HuntAtual is { } h ? $"{h.Nome} · nível {N(h.Nivel)}{(h.Outland ? " · Outland" : "")}" : g.NoSafari ? "Safari" : g.NoCentro ? "No Centro Pokémon" : "—";
             raiz.Children.Add(Linha("Caçando", hunt, false));
+
+            // Melhor lugar para farmar (o mesmo ranking da aba Caçar)
+            if (completo && s.PrecisaDoRanking()) _ = s.AtualizarRankingAsync();
+            var top = s.MelhoresHunts.FirstOrDefault();
+            var aqui = top is not null && top.Slug == g.HuntSlug;
+            var txt = top is null ? (s.RankingCalculando ? "calculando…" : string.IsNullOrEmpty(s.RankingStatus) ? "ainda sem cálculo" : s.RankingStatus)
+                : $"{top.Nome}{(top.Outland ? " · Outland" : "")} · nível {top.Nivel} · {top.XpH} XP/h{(aqui ? "  ✓ você já está aqui" : "")}";
+            var melhor = new Border
+            {
+                Background = Cor(aqui ? "#0F2A1A" : "#1E1B2E"), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 8, 0, 0),
+                Child = new TextBlock { Text = $"📍 Melhor lugar pra farmar: {txt}", FontSize = 11.5, Foreground = aqui ? Verde : Cor("#C4B5FD"), TextTrimming = TextTrimming.CharacterEllipsis },
+            };
+            raiz.Children.Add(melhor);
         }
 
         if (!completo) return Caixa(raiz, new Thickness(14, 12, 14, 12));
@@ -114,6 +133,24 @@ public static class CartaoConta
         duas.Children.Add(esq); duas.Children.Add(dir);
         return duas;
     }
+
+    /// <summary>Barra de XP com "faltam X XP · ~tempo para o nível N" embaixo.</summary>
+    private static void Barra(StackPanel raiz, string rotulo, string valor, long? xp, long? ini, long? prox, double? porHora, long proxNivel, Brush cor)
+    {
+        raiz.Children.Add(Linha(rotulo, valor, true));
+        double frac = 0; long falta = 0;
+        if (xp is { } x && ini is { } a && prox is { } b && b > a) { frac = Math.Clamp((double)(x - a) / (b - a), 0, 1); falta = Math.Max(0, b - x); }
+        var barra = new Grid { Height = 6, Margin = new Thickness(0, 5, 0, 3) };
+        barra.Children.Add(new Border { Background = Chip, CornerRadius = new CornerRadius(3) });
+        var cheio = new Grid(); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(frac, 0.001), GridUnitType.Star) }); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - frac, 0.001), GridUnitType.Star) });
+        cheio.Children.Add(new Border { Background = cor, CornerRadius = new CornerRadius(3) });
+        barra.Children.Add(cheio);
+        raiz.Children.Add(barra);
+        var resto = falta <= 0 ? "sem dados de XP ainda" : $"{frac:P0} · faltam {N(falta)} XP pro nível {N(proxNivel)}" + (porHora is > 0 ? $" · ~{Tempo(falta / porHora.Value)}" : "");
+        raiz.Children.Add(new TextBlock { Text = resto, Foreground = MaisFraco, FontSize = 11, Margin = new Thickness(0, 0, 0, 8) });
+    }
+
+    private static string Tempo(double horas) => horas < 1 ? $"{Math.Max(1, (int)(horas * 60))} min" : horas < 48 ? $"{(int)horas} h {(int)(horas % 1 * 60):00} min" : $"{horas / 24:0.#} dias";
 
     private static string Curto(string nome) => nome.Replace("Poké Ball", "Poké").Replace(" Ball", "").Replace("Potion", "Pot.").Trim();
 

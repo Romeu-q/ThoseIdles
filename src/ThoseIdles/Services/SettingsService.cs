@@ -249,6 +249,9 @@ public sealed class AppSettings
 
     /// <summary>A janela principal mostra o RESUMO das contas (os números das quatro de uma vez) no lugar da grade de jogos.</summary>
     public bool SummaryMode { get; set; }
+
+    /// <summary>Abrir já na Econômica resumida (Resumo + contas no modo leve).</summary>
+    public bool IniciarResumido { get; set; } = true;
     public int FocusedSlot { get; set; } = 1;
 
     public WindowPlacement Window { get; set; } = new();

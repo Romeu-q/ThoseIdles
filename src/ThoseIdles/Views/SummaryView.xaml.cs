@@ -79,6 +79,7 @@ public partial class SummaryView : UserControl
 
         Atualizado.Text = $"atualizado {DateTime.Now:HH:mm:ss}";
         // O painel do topo é refeito a cada 3 s (a tabela segue a cada 1 s).
+        if (Vm is { } vmO && ObjetivosAqui.Content is null) ObjetivosAqui.Content = new ObjetivosView(vmO.Settings, vmO.SalvarConfig);
         if (Vm is { } vmP && (DateTime.UtcNow - _painelEm).TotalSeconds >= 3) { _painelEm = DateTime.UtcNow; Painel.Atualizar(vmP, s); }
     }
 

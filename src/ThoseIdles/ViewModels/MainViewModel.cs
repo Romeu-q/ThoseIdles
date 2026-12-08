@@ -68,7 +68,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _isFocusMode = _settings.FocusMode;
         _isSoloMode = _settings.SoloMode;
         SummaryBuilder.NivelAlvo = _settings.NivelAlvoPokemon;
-        _isSummaryMode = _settings.SummaryMode;
+        _isSummaryMode = _settings.SummaryMode || _settings.IniciarResumido;
         _focusedSlot = _settings.FocusedSlot;
         ApplyRoles();
 
@@ -190,6 +190,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (problem is not null) Notice = $"{a.DisplayName}: {problem}";
         }
         IsSummaryMode = true;
+    }
+
+    /// <summary>Clicar no nome da conta no Resumo: abre o jogo dela grande; as outras seguem no modo leve.</summary>
+    public async void AbrirConta(int slot)
+    {
+        foreach (var a in Accounts) if (a.Slot != slot) _ecoAutomatico.Remove(a.Slot);
+        _ecoAutomatico.Remove(slot);
+        IsSummaryMode = false;
+        _focusedSlot = slot; _settings.FocusedSlot = slot; OnPropertyChanged(nameof(FocusedIndex));
+        if (!_isFocusMode) IsFocusMode = true; else { ApplyRoles(); SaveSettings(); }
+        var s = Accounts[slot - 1].Session;
+        if (s.IsEconomy) await s.ExitEconomyAsync();
     }
 
     /// <summary>Índice 0-based da conta em foco (usado pelo painel de layout).</summary>
@@ -527,7 +539,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 if (!_settings.UltraEconomy || sess.IsEconomy || !sess.HasEconomySession) continue;
                 if (!_foraDaTelaDesde.TryGetValue(a.Slot, out var desde)) { _foraDaTelaDesde[a.Slot] = agora; continue; }
-                if (agora - desde < TimeSpan.FromMinutes(2)) continue;
+                if (agora - desde < TimeSpan.FromMinutes(agora - _abertoEm < TimeSpan.FromMinutes(5) ? 0 : 2)) continue;
                 if (await sess.EnterEconomyAsync() is null)
                 {
                     _ecoAutomatico.Add(a.Slot);
@@ -546,6 +558,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private readonly DateTime _abertoEm = DateTime.UtcNow;
     private DateTime _ultimoShinyAvisado = DateTime.Now;
     private readonly Dictionary<int, string> _alertasAvisados = new();
     private static readonly System.Net.Http.HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
@@ -941,6 +954,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 System.Diagnostics.Process.Start(psi);
                 LoggingService.Log.Info($"Atualizar: abrindo o Launcher para instalar {r.Tag}.");
                 MainWindow.ForceExit = true; System.Windows.Application.Current.MainWindow?.Close();
+                // Fecha o processo de verdade (ícone da bandeja e janelas ocultas seguravam o app vivo, e o Launcher
+                // ficava esperando para sempre).
+                System.Windows.Application.Current.Shutdown();
+                _ = Task.Run(async () => { await Task.Delay(4000); Environment.Exit(0); });
                 return;
             }
             catch (Exception ex) { LoggingService.Log.Warn($"Atualizar: o Launcher não abriu ({ex.Message})."); }
