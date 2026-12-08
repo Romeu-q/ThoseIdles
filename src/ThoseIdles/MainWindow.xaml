@@ -107,7 +107,7 @@
                     <ItemsControl Style="{StaticResource SoNaLarga}" ItemsSource="{Binding Accounts}" Margin="0,0,0,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Padding="10,5" CornerRadius="8" Visibility="{Binding IsVisibleInGrid, Converter={StaticResource BoolToVis}, FallbackValue=Visible}">
+                                <Border Padding="10,5" CornerRadius="8" Background="Transparent" Cursor="Hand" ToolTip="Abrir o jogo desta conta" MouseLeftButtonUp="OnContaClick" Visibility="{Binding IsVisibleInGrid, Converter={StaticResource BoolToVis}, FallbackValue=Visible}">
                                     <DockPanel>
                                         <Grid Width="26" Height="26" Margin="0,0,10,0">
                                             <Border Background="#27272A" CornerRadius="13" />
@@ -531,6 +531,7 @@
 
         <!-- As contas: sempre presentes e visíveis; o modo só muda a disposição -->
         <Grid>
+            <Border x:Name="GradeHost">
             <v:SessionLayoutPanel Margin="6" IsFocusMode="{Binding IsFocusMode}" IsSoloMode="{Binding IsSoloMode}" FocusedIndex="{Binding FocusedIndex}" VisibleCount="{Binding VisibleAccounts}"
                                   RowSplit="{Binding RowSplit}" TopSplit="{Binding TopSplit}" BottomSplit="{Binding BottomSplit}"
                                   FocusSplit="{Binding FocusSplit}" SplitCommitted="OnSplitCommitted"
@@ -540,6 +541,7 @@
                 <v:AccountPanel DataContext="{Binding Account3}" />
                 <v:AccountPanel DataContext="{Binding Account4}" />
             </v:SessionLayoutPanel>
+            </Border>
             <!-- O RESUMO: a função que observa as 4 contas de uma vez, no lugar da grade (as contas seguem rodando) -->
             <v:SummaryView v:Transicoes.Aparecer="True" Visibility="{Binding IsSummaryMode, Converter={StaticResource BoolToVis}}" />
             <!-- Páginas do app por cima das contas (Canais, Objetivos); as contas seguem rodando atrás -->

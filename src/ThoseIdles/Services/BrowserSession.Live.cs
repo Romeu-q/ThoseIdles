@@ -806,10 +806,10 @@ public sealed partial class BrowserSession
             const abrir = ehTwitch
               ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
               : botoes().find(b => /point|ponto|reward|recompensa/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (typeof b.className === 'string' ? b.className : '')))
-                || botoes().reverse().find(b => {{pontos}} > 0 && numero(txt(b)) === '{{pontos}}' && txt(b).length < 12);
+                || botoes().reverse().find(b => /^\d[\d.,\s]*[kKmM]?$/.test(txt(b)) && txt(b).length < 12);
             if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
             abrir.click();
-            await dorme(2500);
+            await dorme(ehTwitch ? 2500 : 4000);
             // O nome da recompensa pode estar fora do botão (no cartão em volta) ou só no aria-label/title.
             const rotulo = el => [txt(el), el.getAttribute && el.getAttribute('aria-label'), el.getAttribute && el.getAttribute('title')].filter(Boolean).join(' ');
             const casaSolto = t => { if (!palavra.test(t)) return false; const h = t.match(/\((\d+)\s*h\)|(\d+)\s*h(ora)?s?/i); const n = h ? +(h[1] || h[2]) : 1; return n === horas; };

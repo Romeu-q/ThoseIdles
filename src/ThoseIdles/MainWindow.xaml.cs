@@ -25,6 +25,10 @@ public partial class MainWindow : Window
         CriarIconeDaBandeja();
         ThoseIdles.Views.DeckHost.Registrar(DeckPainel, DeckAbas, DeckArea, DeckFechar);
         PaginaFechar.Click += (_, _) => PaginaPainel.Visibility = Visibility.Collapsed;
+        // O jogo (WebView2) desenha por cima de tudo: esconde a grade enquanto uma página ou o Deck está aberto.
+        void Grade() => GradeHost.Visibility = PaginaPainel.IsVisible || DeckPainel.IsVisible ? Visibility.Hidden : Visibility.Visible;
+        PaginaPainel.IsVisibleChanged += (_, _) => Grade();
+        DeckPainel.IsVisibleChanged += (_, _) => Grade();
         vm.AbrirPagina += qual =>
         {
             PaginaConteudo.Content = qual switch
@@ -186,5 +190,14 @@ public partial class MainWindow : Window
     private void OnDismissNotice(object sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm) vm.Notice = "";
+    }
+
+    private void OnContaClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is ThoseIdles.ViewModels.AccountViewModel a)
+        {
+            PaginaPainel.Visibility = Visibility.Collapsed;
+            if (a.IsRunning) _vm.AbrirConta(a.Slot); else a.ToggleOpenCommand.Execute(null);
+        }
     }
 }
