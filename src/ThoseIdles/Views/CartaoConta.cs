@@ -92,8 +92,17 @@ public static class CartaoConta
             var melhor = new Border
             {
                 Background = Cor(aqui ? "#0F2A1A" : "#1E1B2E"), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 8, 0, 0),
-                Child = new TextBlock { Text = $"📍 Melhor lugar pra farmar: {txt}", FontSize = 11.5, Foreground = aqui ? Verde : Cor("#C4B5FD"), TextTrimming = TextTrimming.CharacterEllipsis },
             };
+            var linhaM = new DockPanel();
+            if (top is not null && !aqui && s.IsRunning)
+            {
+                var ir = new Button { Content = "▶ Ir pra hunt", Padding = new Thickness(10, 1, 10, 1), Margin = new Thickness(8, 0, 0, 0), Background = Cor("#7C3AED"), Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand, FontSize = 11.5, ToolTip = $"Levar esta conta para {top.Nome}" };
+                var slug = top.Slug;
+                ir.Click += async (_, _) => { ir.IsEnabled = false; ir.Content = "indo…"; try { await s.IrCacarAsync(slug); } finally { ir.Content = "▶ Ir pra hunt"; ir.IsEnabled = true; } };
+                DockPanel.SetDock(ir, Dock.Right); linhaM.Children.Add(ir);
+            }
+            linhaM.Children.Add(new TextBlock { Text = $"📍 Melhor lugar pra farmar: {txt}", FontSize = 11.5, Foreground = aqui ? Verde : Cor("#C4B5FD"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            melhor.Child = linhaM;
             raiz.Children.Add(melhor);
         }
 
