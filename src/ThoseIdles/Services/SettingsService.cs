@@ -185,6 +185,9 @@ public sealed class AppSettings
     /// <summary>Conta fora da tela por 2 min entra no modo econômico sozinha; volta ao aparecer.</summary>
     public bool UltraEconomy { get; set; } = true;
 
+    /// <summary>Ir sozinho para a melhor hunt de XP quando ela mudar.</summary>
+    public bool AutoMelhorHunt { get; set; } = true;
+
     /// <summary>Webhook do Discord para os avisos (vazio = desligado).</summary>
     public string DiscordWebhook { get; set; } = "";
 

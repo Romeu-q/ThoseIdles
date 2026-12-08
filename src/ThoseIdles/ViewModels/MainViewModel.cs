@@ -515,7 +515,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (_fundoOcupado) return;
             _fundoOcupado = true;
-            try { await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); }
+            try { await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); await MelhorHuntAutomaticaAsync(); }
             catch (Exception ex) { LoggingService.Log.Info($"Fundo: {ex.Message}"); }
             finally { _fundoOcupado = false; }
         };
@@ -559,6 +559,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     private readonly DateTime _abertoEm = DateTime.UtcNow;
+    private readonly Dictionary<int, DateTime> _huntTentativa = new();
+
+    /// <summary>
+    /// Melhor hunt automática: quando o ranking (o mesmo da aba Caçar) aponta uma hunt melhor que a atual, a conta vai
+    /// para ela, tentando de novo a cada minuto até chegar.
+    /// </summary>
+    private async Task MelhorHuntAutomaticaAsync()
+    {
+        if (!_settings.AutoMelhorHunt) return;
+        foreach (var a in Accounts)
+        {
+            var s = a.Session; var g = s.Game;
+            if (!s.IsRunning || !g.Recebeu || g.Ativo is null || g.NoSafari) continue;
+            if (s.PrecisaDoRanking()) { _ = s.AtualizarRankingAsync(); continue; }
+            if (s.MelhoresHunts.FirstOrDefault() is not { } top || top.Slug == g.HuntSlug) { _huntTentativa.Remove(a.Slot); continue; }
+            if (_huntTentativa.TryGetValue(a.Slot, out var t) && DateTime.UtcNow - t < TimeSpan.FromMinutes(1)) continue;
+            _huntTentativa[a.Slot] = DateTime.UtcNow;
+            LoggingService.Log.Info($"[conta{a.Slot}] Melhor hunt automática: {g.HuntAtual?.Nome ?? g.HuntSlug ?? "sem hunt"} → {top.Nome} ({top.XpH} XP/h).");
+            try { await s.IrCacarAsync(top.Slug); } catch (Exception ex) { LoggingService.Log.Info($"[conta{a.Slot}] Melhor hunt automática falhou: {ex.Message}"); }
+        }
+    }
+
+    public bool AutoMelhorHunt { get => _settings.AutoMelhorHunt; set { _settings.AutoMelhorHunt = value; OnPropertyChanged(); SaveSettings(); } }
     private DateTime _ultimoShinyAvisado = DateTime.Now;
     private readonly Dictionary<int, string> _alertasAvisados = new();
     private static readonly System.Net.Http.HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
