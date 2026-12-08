@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Compila o ThoseIdles.exe, empacota-o comprimido (GZip + SHA-256) dentro do ThoseIdlesLauncher.exe,
     publica SOMENTE o ThoseIdlesLauncher.exe em publish\launcher e valida os 14 itens do --selftest.

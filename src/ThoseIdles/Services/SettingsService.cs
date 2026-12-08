@@ -173,6 +173,12 @@ public sealed class AppSettings
     /// <summary>Fechar a janela só esconde o app (ícone perto do relógio); contas e lives seguem.</summary>
     public bool RunInBackground { get; set; } = true;
 
+    /// <summary>Minimizar esconde o app no ícone perto do relógio (sai da barra de tarefas).</summary>
+    public bool MinimizeToTray { get; set; }
+
+    /// <summary>Tarefas da tela Objetivos.</summary>
+    public List<Objetivo> Objetivos { get; set; } = new();
+
     /// <summary>Quadros por segundo nos jogos (0 = sem limite).</summary>
     public int GameFps { get; set; } = 30;
 
@@ -373,4 +379,11 @@ public sealed class SettingsService
             }
         }
     }
+}
+
+public sealed class Objetivo
+{
+    public string Texto { get; set; } = "";
+    public bool Semanal { get; set; }
+    public DateTime? FeitoEm { get; set; }
 }

@@ -36,7 +36,7 @@ public sealed class FloatingReportWindow : Window
     {
         _vm = vm;
         Title = "ThoseIdles — Relatório";
-        Width = 560; Height = 520; MinWidth = 260; MinHeight = 60;
+        Width = 640; Height = 560; MinWidth = 260; MinHeight = 60;
         Topmost = true;
         WindowStyle = WindowStyle.ToolWindow;
         Background = Fundo;
@@ -46,7 +46,7 @@ public sealed class FloatingReportWindow : Window
         var area = SystemParameters.WorkArea;
         Left = area.Right - Width - 16; Top = area.Top + 16;
 
-        var mini = Botao("▭", "Faixa mini / relatório completo", () => { _mini = !_mini; Height = _mini ? 40 + 22 * _vm.Accounts.Count(a => a.Session.IsRunning) : 520; Atualizar(); });
+        var mini = Botao("▭", "Faixa mini / relatório completo", () => { _mini = !_mini; Height = _mini ? 40 + 22 * _vm.Accounts.Count(a => a.Session.IsRunning) : 560; Atualizar(); });
         var fixar = Botao("📌", "Fixar por cima de tudo (liga/desliga)", () => Topmost = !Topmost);
         var topo = new DockPanel { Margin = new Thickness(10, 6, 6, 6) };
         DockPanel.SetDock(fixar, Dock.Right); DockPanel.SetDock(mini, Dock.Right);
@@ -94,26 +94,18 @@ public sealed class FloatingReportWindow : Window
             }
             _corpo.Children.Add(Caixa(cab));
 
-            var snap = SummaryBuilder.Build(_vm.Accounts.Select(a => a.Session), DailyTotals.Instance, _vm.VisibleAccounts);
-            var grade = new WrapPanel();
-            foreach (var row in snap.Linhas.Where(r => _vm.Accounts.FirstOrDefault(a => a.Session.Slot == r.Slot)?.Session.IsRunning == true))
+            var grade = new Grid();
+            grade.ColumnDefinitions.Add(new ColumnDefinition()); grade.ColumnDefinitions.Add(new ColumnDefinition());
+            var n = 0;
+            foreach (var a in abertas)
             {
-                var p = new StackPanel { Width = 250 };
-                var cabC = new DockPanel();
-                var status = new TextBlock { Text = row.Status, Foreground = Cor(row.StatusCor), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-                DockPanel.SetDock(status, Dock.Right);
-                cabC.Children.Add(status);
-                cabC.Children.Add(new TextBlock { Text = $"● {row.Conta}", Foreground = Cor(row.Cor), FontWeight = FontWeights.SemiBold });
-                p.Children.Add(cabC);
-                p.Children.Add(Linha("Hunt", $"{row.Hunt} · {row.Area}"));
-                p.Children.Add(Linha("Ouro/h · XP/h", $"{row.OuroH} · {row.XpH}"));
-                p.Children.Add(Linha("Abates/h · capturas", $"{row.AbatesH} · {row.Capturas}"));
-                p.Children.Add(Linha("Shiny", row.Shiny));
-                if (snap.Cartoes.FirstOrDefault(c => c.Slot == row.Slot) is { } cartao)
-                    foreach (var l in cartao.Linhas) p.Children.Add(Linha(l.Rotulo, l.Valor, Cor(l.Cor)));
-                if (snap.Outland.FirstOrDefault(o => o.Conta == row.Conta) is { } outl && outl.Itens.Length > 0)
-                    p.Children.Add(Linha("Drops Outland", outl.Itens, Cor("#B58CFF")));
-                grade.Children.Add(Caixa(p, new Thickness(0, 6, 6, 0)));
+                var c = CartaoConta.Montar(a.Session, completo: false);
+                c.Margin = new Thickness(0, 8, n % 2 == 0 ? 4 : 0, 0);
+                if (n % 2 == 1) c.Margin = new Thickness(4, 8, 0, 0);
+                if (grade.RowDefinitions.Count <= n / 2) grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetRow(c, n / 2); Grid.SetColumn(c, n % 2);
+                grade.Children.Add(c);
+                n++;
             }
             _corpo.Children.Add(grade);
         }

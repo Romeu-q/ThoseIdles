@@ -1,0 +1,158 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ThoseIdles.Services;
+
+namespace ThoseIdles.Views;
+
+/// <summary>
+/// O cartão de uma conta (o mesmo no Resumo e no Relatório flutuante): status, shinies vistos/capturados, drops raros,
+/// mochila (pokébolas, poções e reviver com quantidade), o Pokémon em campo e a hunt; no modo completo, também o Treinador
+/// (XP, ouro e abates, com o ritmo por hora), o tempo de sessão e o lucro.
+/// </summary>
+public static class CartaoConta
+{
+    internal static readonly Brush Card = Cor("#18181B"), Borda = Cor("#27272A"), Fraco = Cor("#A1A1AA"), MaisFraco = Cor("#71717A"),
+        Texto = Cor("#FAFAFA"), Verde = Cor("#22C55E"), Chip = Cor("#27272A"), Ouro = Cor("#F0B429");
+
+    public static Brush Cor(string hex) { var b = (Brush)new BrushConverter().ConvertFromString(hex)!; b.Freeze(); return b; }
+
+    private static string N(double v) => v.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+
+    public static FrameworkElement Montar(BrowserSession s, bool completo)
+    {
+        var st = s.Stats; var g = s.Game;
+        var nome = string.IsNullOrWhiteSpace(s.Account.DisplayName) ? $"Conta {s.Slot}" : s.Account.DisplayName;
+        var conectada = s.IsRunning && g.Recebeu;
+        var raiz = new StackPanel();
+
+        // Cabeçalho
+        var cab = new DockPanel();
+        var estado = new TextBlock { Text = !s.IsRunning ? "Fechada" : !g.Recebeu ? "Esperando o login" : s.IsEconomy ? "PokeIdle · modo leve" : "PokeIdle · conectada", Foreground = MaisFraco, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(estado, Dock.Right); cab.Children.Add(estado);
+        var t = new StackPanel { Orientation = Orientation.Horizontal };
+        t.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = conectada ? Verde : MaisFraco, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        t.Children.Add(new TextBlock { Text = nome, FontWeight = FontWeights.SemiBold, FontSize = completo ? 16 : 13.5, Foreground = Texto });
+        cab.Children.Add(t);
+        raiz.Children.Add(cab);
+
+        // Shinies e drops raros
+        var chips = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        chips.Children.Add(Pilula($"👁 {st.ShiniesVistos} shiny vistos"));
+        if (st.ShiniesCapturados > 0) chips.Children.Add(Pilula($"✨ {st.ShiniesCapturados} capturado{(st.ShiniesCapturados == 1 ? "" : "s")}"));
+        var drops = st.Drops(false);
+        foreach (var d in drops.Where(d => d.Raro).Take(6)) chips.Children.Add(Pilula($"{N(d.Qtd)} {d.Nome}"));
+        raiz.Children.Add(chips);
+        var semRaro = drops.Count(d => !d.Raro);
+        if (semRaro > 0) raiz.Children.Add(new TextBlock { Text = $"+{semRaro} drop{(semRaro == 1 ? "" : "s")} comum{(semRaro == 1 ? "" : "ns")}: {string.Join(", ", drops.Where(d => !d.Raro).Take(5).Select(d => $"{d.Nome} {N(d.Qtd)}"))}", Foreground = MaisFraco, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(2, 0, 0, 6) });
+
+        // Mochila
+        var moch = new WrapPanel();
+        foreach (var b in g.CatalogoBolas) { var q = g.Balls(b.Id); if (q > 0) moch.Children.Add(Pilula($"{Curto(b.Nome)} {N(q)}", true)); }
+        var nomes = g.CatalogoMarket.ToDictionary(i => i.Id, i => i.Nome);
+        foreach (var id in g.PotionIds.Concat(g.ReviveIds).Distinct()) { var q = g.Items(id); if (q > 0) moch.Children.Add(Pilula($"{Curto(nomes.GetValueOrDefault(id, $"item {id}"))} {N(q)}", true)); }
+        if (moch.Children.Count > 0)
+        {
+            var linha = new DockPanel { Margin = new Thickness(0, 2, 0, 0) };
+            var rot = new TextBlock { Text = "Mochila", Foreground = MaisFraco, FontSize = 11.5, Margin = new Thickness(0, 4, 10, 0) };
+            DockPanel.SetDock(rot, Dock.Left); linha.Children.Add(rot); linha.Children.Add(moch);
+            raiz.Children.Add(linha);
+        }
+
+        // Pokémon em campo e hunt
+        if (g.Ativo is { } p)
+        {
+            var sep = new Border { Height = 1, Background = Borda, Margin = new Thickness(0, 10, 0, 8) };
+            raiz.Children.Add(sep);
+            raiz.Children.Add(Linha("Pokémon", $"{p.Nome} · nível {N(p.Level)}", true));
+            var barra = new Grid { Height = 6, Margin = new Thickness(0, 6, 0, 6) };
+            barra.Children.Add(new Border { Background = Chip, CornerRadius = new CornerRadius(3) });
+            var frac = g.XpProximo > g.XpNivel ? Math.Clamp((double)(g.Xp - g.XpNivel) / (g.XpProximo - g.XpNivel), 0, 1) : 0;
+            var cheio = new Grid(); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(frac, 0.001), GridUnitType.Star) }); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - frac, 0.001), GridUnitType.Star) });
+            cheio.Children.Add(new Border { Background = Verde, CornerRadius = new CornerRadius(3) });
+            barra.Children.Add(cheio);
+            barra.ToolTip = $"Treinador nível {N(g.Level)} · {frac:P0} até o próximo";
+            raiz.Children.Add(barra);
+            var hunt = g.HuntAtual is { } h ? $"{h.Nome} · nível {N(h.Nivel)}{(h.Outland ? " · Outland" : "")}" : g.NoSafari ? "Safari" : g.NoCentro ? "No Centro Pokémon" : "—";
+            raiz.Children.Add(Linha("Caçando", hunt, false));
+        }
+
+        if (!completo) return Caixa(raiz, new Thickness(14, 12, 14, 12));
+
+        // Treinador, tempo e lucro (o cartão grande do Resumo)
+        var (oh, xh, ah) = st.PorHoraNaHunt();
+        var horas = Math.Max((DateTime.UtcNow - st.Inicio).TotalHours, 1e-6);
+        var trein = new StackPanel();
+        var cabT = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var bon = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        foreach (var b in g.BonusAtivos().Take(4)) bon.Children.Add(Pilula(b.Nome));
+        DockPanel.SetDock(bon, Dock.Right); cabT.Children.Add(bon);
+        cabT.Children.Add(new TextBlock { Text = "Treinador", FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = Texto, VerticalAlignment = VerticalAlignment.Center });
+        trein.Children.Add(cabT);
+        trein.Children.Add(Grande("XP treinador", N(g.Xp), $"{N(xh > 0 ? xh : st.XpTreinador / horas)}/h"));
+        trein.Children.Add(Grande("Gold", N(g.Gold), $"{N(oh > 0 ? oh : st.Ouro / horas)}/h"));
+        trein.Children.Add(Grande("Pokémon abatidos", N(st.Abates), $"{N(ah > 0 ? ah : st.Abates / horas)}/h"));
+
+        var tempo = DateTime.UtcNow - st.Inicio;
+        var rodape = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+        rodape.ColumnDefinitions.Add(new ColumnDefinition()); rodape.ColumnDefinitions.Add(new ColumnDefinition());
+        var c1 = Caixa(Rotulado("⏱ Tempo", $"{(int)tempo.TotalHours}:{tempo.Minutes:00}:{tempo.Seconds:00}", Texto), new Thickness(14, 10, 14, 10), Cor("#111113"));
+        var c2 = Caixa(Rotulado("🏆 Lucro da sessão", N(st.Ouro), Verde), new Thickness(14, 10, 14, 10), Cor("#111113"));
+        c1.Margin = new Thickness(0, 0, 6, 0); c2.Margin = new Thickness(6, 0, 0, 0);
+        Grid.SetColumn(c2, 1);
+        rodape.Children.Add(c1); rodape.Children.Add(c2);
+
+        var duas = new Grid();
+        duas.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+        duas.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var esq = Caixa(raiz, new Thickness(16, 14, 16, 14)); esq.Margin = new Thickness(0, 0, 10, 0);
+        var dir = new StackPanel();
+        dir.Children.Add(Caixa(trein, new Thickness(16, 12, 16, 12)));
+        dir.Children.Add(rodape);
+        Grid.SetColumn(dir, 1);
+        duas.Children.Add(esq); duas.Children.Add(dir);
+        return duas;
+    }
+
+    private static string Curto(string nome) => nome.Replace("Poké Ball", "Poké").Replace(" Ball", "").Replace("Potion", "Pot.").Trim();
+
+    internal static Border Caixa(UIElement filho, Thickness pad, Brush? fundo = null) => new()
+    {
+        Background = fundo ?? Card, BorderBrush = Borda, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = pad, Child = filho,
+    };
+
+    internal static Border Pilula(string t, bool forte = false) => new()
+    {
+        Background = Chip, CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 6, 6),
+        Child = new TextBlock { Text = t, FontSize = 11.5, Foreground = Texto, FontWeight = forte ? FontWeights.SemiBold : FontWeights.Normal },
+    };
+
+    private static FrameworkElement Linha(string rotulo, string valor, bool forte)
+    {
+        var d = new DockPanel();
+        var v = new TextBlock { Text = valor, Foreground = forte ? Texto : Fraco, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+        DockPanel.SetDock(v, Dock.Right); d.Children.Add(v);
+        d.Children.Add(new TextBlock { Text = rotulo, Foreground = forte ? Texto : MaisFraco, FontSize = 12, FontWeight = forte ? FontWeights.SemiBold : FontWeights.Normal });
+        return d;
+    }
+
+    private static FrameworkElement Grande(string rotulo, string valor, string porHora)
+    {
+        var d = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+        var dir = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        dir.Children.Add(new TextBlock { Text = valor, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Texto, HorizontalAlignment = HorizontalAlignment.Right });
+        dir.Children.Add(new TextBlock { Text = porHora, FontSize = 11, Foreground = MaisFraco, HorizontalAlignment = HorizontalAlignment.Right });
+        DockPanel.SetDock(dir, Dock.Right); d.Children.Add(dir);
+        d.Children.Add(new TextBlock { Text = rotulo, Foreground = Fraco, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center });
+        return new Border { BorderBrush = Borda, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 6, 0, 6), Child = d };
+    }
+
+    private static FrameworkElement Rotulado(string rotulo, string valor, Brush cor)
+    {
+        var s = new StackPanel();
+        s.Children.Add(new TextBlock { Text = rotulo, Foreground = Fraco, FontSize = 12 });
+        s.Children.Add(new TextBlock { Text = valor, FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = cor, Margin = new Thickness(0, 2, 0, 0) });
+        return s;
+    }
+}

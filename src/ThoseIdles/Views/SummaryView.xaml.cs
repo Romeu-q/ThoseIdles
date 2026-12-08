@@ -71,7 +71,7 @@ public partial class SummaryView : UserControl
         Cartoes.Tag = Math.Clamp(s.Cartoes.Count, 1, 2);
         Cartoes.ItemsSource = s.Cartoes;
         ListaOutland.ItemsSource = s.Outland;
-        CartaoOutland.Visibility = s.Outland.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        CartaoOutland.Visibility = Visibility.Collapsed; // os drops estão no cartão de cada conta
         Capturas.ItemsSource = s.Capturas;
         SemCapturas.Visibility = s.Capturas.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Shinies.ItemsSource = s.Shinies;

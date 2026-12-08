@@ -154,7 +154,7 @@
                     <TextBlock Text="🎯 Nível desejado (Pokémon e treinador):" FontSize="12.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox x:Name="NivelAlvo" Width="80" FontSize="13" Padding="6,3" VerticalContentAlignment="Center" TextChanged="OnNivelAlvo" />
                 </StackPanel>
-                <TextBlock Text="RESUMO DAS CONTAS" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                <TextBlock Text="DETALHES" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
             </DockPanel>
 
             <!-- O que precisa de atenção agora (ou "tudo certo") -->
@@ -180,8 +180,8 @@
                 <TextBlock x:Name="TudoCerto" Foreground="{StaticResource Good}" FontSize="13.5" FontWeight="SemiBold" />
             </Border>
 
-            <!-- Por conta -->
-            <Border Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12,16,6" Margin="0,0,0,14">
+            <!-- Por conta (v1.8.3: escondida — o painel do topo já tem o cartão de cada conta) -->
+            <Border Visibility="Collapsed" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12,16,6" Margin="0,0,0,14">
                 <StackPanel Grid.IsSharedSizeScope="True">
                     <TextBlock Style="{StaticResource Secao}" Text="POR CONTA · CLIQUE NO CABEÇALHO PARA ORDENAR, NA LINHA PARA ABRIR A CONTA" />
                     <Grid x:Name="Cabecalhos">
@@ -239,7 +239,7 @@
             </Border>
 
             <!-- Um cartão por conta: nível, Pokémon, saldo, sessão, pokébolas, bônus, melhor hunt e drops raros -->
-            <ItemsControl x:Name="Cartoes" Margin="0,0,-12,2" Tag="4">
+            <ItemsControl x:Name="Cartoes" Margin="0,0,-12,2" Tag="4" Visibility="Collapsed">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />

@@ -227,6 +227,12 @@
                 <!-- FARMING: lives da Twitch e da Kick -->
                 <StackPanel Margin="0,0,0,10" Style="{StaticResource SoNaLarga}">
                     <TextBlock Text="FARMING" FontSize="11.5" Foreground="#71717A" Margin="10,0,0,6" />
+                    <Button Command="{Binding AbrirCanaisCommand}" ToolTip="Canais: as lives, a meta de cada uma (bônus que resgata sozinho) e os pontos">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A1;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Canais e metas" /></StackPanel>
+                    </Button>
+                    <Button Command="{Binding AbrirObjetivosCommand}" ToolTip="Diárias e semanais do jogo">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73A;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Objetivos" /></StackPanel>
+                    </Button>
                     <DockPanel Margin="10,4,10,4">
                         <TextBlock DockPanel.Dock="Right" Text="{Binding TwitchLivesText}" FontSize="11.5" Foreground="#71717A" VerticalAlignment="Center" />
                         <Ellipse Width="8" Height="8" Fill="#9146FF" Margin="0,0,10,0" VerticalAlignment="Center" />
@@ -313,6 +319,8 @@
                             <TextBlock Style="{StaticResource CardTitle}" Text="No fundo e desempenho" />
                             <CheckBox Content="Continuar rodando ao fechar" IsChecked="{Binding RunInBackground}"
                                       Tag="O X só esconde o app (ícone perto do relógio). Contas e lives continuam. Para fechar de vez: botão direito no ícone → Sair." />
+                            <CheckBox Content="Minimizar para a bandeja" IsChecked="{Binding MinimizeToTray}"
+                                      Tag="Minimizar esconde o app no ícone perto do relógio (sai da barra de tarefas). Clique duas vezes no ícone para abrir." />
                             <CheckBox Content="Ultra economia fora da tela" IsChecked="{Binding UltraEconomy}"
                                       Tag="A conta que fica 2 min fora da tela (minimizada, escondida, no Resumo ou fora do foco no modo &quot;Uma só&quot;) vai para o modo econômico: sem a página do jogo, poucos MB, e segue farmando. Volta a abrir o jogo quando aparece. Só nas contas que já entraram uma vez no modo econômico." />
                             <DockPanel Margin="0,6,0,0">
@@ -534,6 +542,19 @@
             </v:SessionLayoutPanel>
             <!-- O RESUMO: a função que observa as 4 contas de uma vez, no lugar da grade (as contas seguem rodando) -->
             <v:SummaryView v:Transicoes.Aparecer="True" Visibility="{Binding IsSummaryMode, Converter={StaticResource BoolToVis}}" />
+            <!-- Páginas do app por cima das contas (Canais, Objetivos); as contas seguem rodando atrás -->
+            <Border x:Name="PaginaPainel" Visibility="Collapsed" Background="#09090B">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" BorderBrush="#27272A" BorderThickness="0,0,0,1" Padding="10,6">
+                        <DockPanel>
+                            <Button x:Name="PaginaFechar" DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="✕ Voltar às contas" Margin="0" Padding="10,2" />
+                            <TextBlock x:Name="PaginaTitulo" FontSize="13" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        </DockPanel>
+                    </Border>
+                    <ContentControl x:Name="PaginaConteudo" />
+                </DockPanel>
+            </Border>
+
             <!-- O Deck (Hub, Tracker, Tools) dentro da janela: abas no topo, a página embaixo; as contas seguem rodando atrás -->
             <Border x:Name="DeckPainel" Visibility="Collapsed" Background="#09090B">
                 <DockPanel>

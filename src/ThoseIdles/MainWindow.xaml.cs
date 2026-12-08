@@ -24,6 +24,27 @@ public partial class MainWindow : Window
         vm.IniciarFundo();
         CriarIconeDaBandeja();
         ThoseIdles.Views.DeckHost.Registrar(DeckPainel, DeckAbas, DeckArea, DeckFechar);
+        PaginaFechar.Click += (_, _) => PaginaPainel.Visibility = Visibility.Collapsed;
+        vm.AbrirPagina += qual =>
+        {
+            PaginaConteudo.Content = qual switch
+            {
+                "canais" => new ThoseIdles.Views.CanaisView(vm),
+                "objetivos" => new ThoseIdles.Views.ObjetivosView(vm.Settings, vm.SalvarConfig),
+                _ => null,
+            };
+            PaginaTitulo.Text = qual == "canais" ? "Canais e metas" : "Objetivos";
+            PaginaPainel.Visibility = PaginaConteudo.Content is null ? Visibility.Collapsed : Visibility.Visible;
+        };
+        // "Minimizar para a bandeja": minimizar esconde no ícone perto do relógio.
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized && _settings.MinimizeToTray && _tray is not null)
+            {
+                Hide();
+                _vm.Escondida = true;
+            }
+        };
     }
 
     private readonly MainViewModel _vm;

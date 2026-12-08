@@ -43,49 +43,26 @@ public sealed class ResumoPainel : UserControl
 
         // ---------------------------------------------------------------- três colunas
         var grade = new Grid { Margin = new Thickness(0, 18, 0, 0) };
-        grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-        grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
-        grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 240 });
+        grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         // Resumo das contas
-        var colContas = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
+        var colContas = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
         var cabC = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         var btnRel = new Button { Content = "▣ Relatório flutuante", Style = (Style)Application.Current.Resources["BarButton"], Command = vm.FloatingReportCommand, Margin = new Thickness(0) };
         DockPanel.SetDock(btnRel, Dock.Right);
         cabC.Children.Add(btnRel);
         cabC.Children.Add(Titulo("Resumo das contas", $"{abertas.Count} de {vm.VisibleAccounts} abertas"));
         colContas.Children.Add(cabC);
-        var cartoes = new UniformGrid2(2);
-        foreach (var row in snap.Linhas.Where(r => r.Slot <= vm.VisibleAccounts))
+        foreach (var a in vm.Accounts.Where(a => a.Slot <= vm.VisibleAccounts))
         {
-            var p = new StackPanel();
-            var cab = new DockPanel();
-            var st = new TextBlock { Text = row.Status, Foreground = MaisFraco, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(st, Dock.Right);
-            cab.Children.Add(st);
-            var nome = new StackPanel { Orientation = Orientation.Horizontal };
-            nome.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = row.Ativa ? Verde : MaisFraco, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
-            nome.Children.Add(new TextBlock { Text = row.Conta, FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = Texto });
-            cab.Children.Add(nome);
-            p.Children.Add(cab);
-
-            var chips = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            var shVistos = snap.Shinies.Count(x => x.Conta == row.Conta);
-            var shCapt = snap.Shinies.Count(x => x.Conta == row.Conta && x.Capturado);
-            chips.Children.Add(Pilula($"👁 {shVistos} shiny vistos"));
-            if (shCapt > 0) chips.Children.Add(Pilula($"✨ {shCapt} capturado{S(shCapt)}"));
-            if (snap.Outland.FirstOrDefault(o => o.Conta == row.Conta) is { } outl && outl.Itens.Length > 0)
-                foreach (var item in outl.Itens.Split(new[] { " · ", ", " }, StringSplitOptions.RemoveEmptyEntries).Take(4)) chips.Children.Add(Pilula(item));
-            p.Children.Add(chips);
-
-            p.Children.Add(Linha("Hunt", $"{row.Hunt} · {row.Area}"));
-            p.Children.Add(Linha("Ouro/h · XP/h", $"{row.OuroH} · {row.XpH}"));
-            if (snap.Cartoes.FirstOrDefault(c => c.Slot == row.Slot) is { } cartao)
-                foreach (var l in cartao.Linhas.Take(3)) p.Children.Add(Linha(l.Rotulo, l.Valor));
-            cartoes.Add(Caixa(p, new Thickness(14, 12, 14, 12)));
+            var c = CartaoConta.Montar(a.Session, completo: true);
+            c.Margin = new Thickness(0, 0, 0, 14);
+            colContas.Children.Add(c);
         }
-        colContas.Children.Add(cartoes.Painel);
-        Grid.SetColumn(colContas, 0);
+        Grid.SetColumnSpan(colContas, 2);
         grade.Children.Add(colContas);
 
         // Monitor
@@ -127,7 +104,7 @@ public sealed class ResumoPainel : UserControl
             }
         }
         colMon.Children.Add(Caixa(mon, new Thickness(16, 14, 16, 14)));
-        Grid.SetColumn(colMon, 1);
+        Grid.SetRow(colMon, 1);
         grade.Children.Add(colMon);
 
         // Farming
@@ -161,7 +138,7 @@ public sealed class ResumoPainel : UserControl
             farm.Children.Add(d);
         }
         colFarm.Children.Add(Caixa(farm, new Thickness(16, 14, 16, 14)));
-        Grid.SetColumn(colFarm, 2);
+        Grid.SetRow(colFarm, 1); Grid.SetColumn(colFarm, 1);
         grade.Children.Add(colFarm);
 
         raiz.Children.Add(grade);

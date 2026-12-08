@@ -579,6 +579,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) { LoggingService.Log.Info($"Aviso no Discord falhou: {ex.Message}"); }
     }
 
+    public bool MinimizeToTray { get => _settings.MinimizeToTray; set { _settings.MinimizeToTray = value; OnPropertyChanged(); SaveSettings(); } }
+    internal AppSettings Settings => _settings;
+    internal void SalvarConfig() => SaveSettings();
+
+    /// <summary>Página aberta por cima das contas: null, "canais" ou "objetivos".</summary>
+    public event Action<string?>? AbrirPagina;
+    public ICommand AbrirCanaisCommand => _abrirCanais ??= new RelayCommand(_ => AbrirPagina?.Invoke("canais"));
+    public ICommand AbrirObjetivosCommand => _abrirObj ??= new RelayCommand(_ => AbrirPagina?.Invoke("objetivos"));
+    private ICommand? _abrirCanais, _abrirObj;
     public bool RunInBackground { get => _settings.RunInBackground; set { _settings.RunInBackground = value; OnPropertyChanged(); SaveSettings(); } }
     public bool UltraEconomy { get => _settings.UltraEconomy; set { _settings.UltraEconomy = value; OnPropertyChanged(); SaveSettings(); } }
     public int[] FpsOptions { get; } = { 15, 30, 60, 0 };
