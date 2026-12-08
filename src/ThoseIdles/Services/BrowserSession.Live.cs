@@ -831,6 +831,7 @@ public sealed partial class BrowserSession
         (async () => {
           const R = window.__tiResgate = { st: 'inicio' };
           const dorme = ms => new Promise(r => setTimeout(r, ms));
+          const clicar = el => el.click();
           const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
           const palavra = new RegExp('{{m.Palavra}}', 'i'), horas = {{m.Horas}};
           const casa = t => { if (!palavra.test(t) || !/15\s*%/.test(t)) return false; const h = t.match(/\((\d+)\s*h\)/i); return horas > 1 ? (h && +h[1] === horas) : !h; };
@@ -841,16 +842,29 @@ public sealed partial class BrowserSession
             const numero = t => (t || '').replace(/[^\d]/g, '');
             const abrir = ehTwitch
               ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
-              : botoes().find(b => /point|ponto|reward|recompensa/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (typeof b.className === 'string' ? b.className : '')))
-                || botoes().find(b => {{pontos}} > 0 && numero(txt(b)) === '{{pontos}}' && txt(b).length < 12)
-                || botoes().find(b => /^\d[\d.,\s]*$/.test(txt(b)) && +numero(txt(b)) > 0 && txt(b).length < 12);
+              // Kick: o botão que mostra o saldo de pontos (perto do "Configurações de Chat"); o de KICKs mostra 0.
+              : botoes().find(b => {{pontos}} > 0 && numero(txt(b)) === '{{pontos}}' && txt(b).length < 12)
+                || botoes().find(b => /^\d[\d.,\s]*$/.test(txt(b)) && +numero(txt(b)) > 0 && txt(b).length < 12)
+                || botoes().find(b => /pontos do canal|channel points/i.test(b.getAttribute('aria-label') || ''));
+            R.abriu = abrir ? txt(abrir).slice(0, 20) : null;
             if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
-            abrir.click();
+            clicar(abrir);
             await dorme(ehTwitch ? 2500 : 4000);
             // O nome da recompensa pode estar fora do botão (no cartão em volta) ou só no aria-label/title.
             const rotulo = el => [txt(el), el.getAttribute && el.getAttribute('aria-label'), el.getAttribute && el.getAttribute('title')].filter(Boolean).join(' ');
             const casaSolto = t => { if (!palavra.test(t)) return false; const h = t.match(/\((\d+)\s*h\)|(\d+)\s*h(ora)?s?/i); const n = h ? +(h[1] || h[2]) : 1; return n === horas; };
-            const clicavel = el => { for (let e = el, i = 0; e && i < 6; e = e.parentElement, i++) { if (e.matches && e.matches('button, [role="button"]')) return e; const bs = e.querySelectorAll ? e.querySelectorAll('button, [role="button"]') : []; if (bs.length === 1) return bs[0]; if (bs.length > 1) return null; } return null; };
+            const clicavel = el => {
+              for (let e = el, i = 0; e && i < 6; e = e.parentElement, i++) {
+                if (e.matches && e.matches('button, [role="button"], a')) return e;
+                const bs = e.querySelectorAll ? e.querySelectorAll('button, [role="button"]') : [];
+                if (bs.length === 1) return bs[0];
+                if (bs.length > 1) break;
+              }
+              // Sem botão (cartões em div, como na Kick): o maior pedaço da página que só tem esta recompensa.
+              let card = el;
+              while (card.parentElement && txt(card.parentElement).length <= Math.max(txt(card).length * 1.6, txt(card).length + 12)) card = card.parentElement;
+              return card.querySelector('[class*="cursor-pointer"], [tabindex]') || card;
+            };
             let alvo = null;
             const nomes = [...document.querySelectorAll('button, [role="button"], p, span, div, h3, h4, img')]
               .filter(el => { const t = el.tagName === 'IMG' ? (el.alt || '') : rotulo(el); return t.length > 0 && t.length < 120 && (casa(t) || ({{(m.Palavra == "XP" ? "true" : "true")}} && /15\s*%/.test(t) && casaSolto(t))); })
@@ -885,6 +899,7 @@ public sealed partial class BrowserSession
             if (!cands.length) {
               R.st = 'recompensa-nao-achada';
               R.vistos = [...document.querySelectorAll('button, [role="button"]')].map(rotulo).filter(t => t && t.length < 90).slice(-40);
+              R.textos = [...document.querySelectorAll('p, span, h2, h3')].map(txt).filter(t => /b[oô]nus|pontos do canal|xp/i.test(t) && t.length < 80).slice(0, 20);
               document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
               return;
             }
