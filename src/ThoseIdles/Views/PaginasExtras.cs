@@ -30,7 +30,37 @@ public sealed class CanaisView : UserControl
                    "Resgatar sozinho pode contrariar os termos de uso da Twitch/Kick: o risco é da sua conta.",
             Foreground = CartaoConta.MaisFraco, FontSize = 12, Margin = new Thickness(0, 14, 0, 0), TextWrapping = TextWrapping.Wrap,
         });
-        Content = new ScrollViewer { Content = raiz, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        // Ao lado: o histórico dos resgates.
+        var hist = new StackPanel();
+        var col = new StackPanel { Margin = new Thickness(0, 22, 28, 22), Width = 340, VerticalAlignment = VerticalAlignment.Top };
+        col.Children.Add(new TextBlock { Text = "Resgates e baús", FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = CartaoConta.Texto });
+        col.Children.Add(new TextBlock { Text = "Bônus que o app tentou resgatar (e o resultado) e baús coletados, desde que abriu.", Foreground = CartaoConta.Fraco, FontSize = 12, Margin = new Thickness(0, 4, 0, 12), TextWrapping = TextWrapping.Wrap });
+        col.Children.Add(CartaoConta.Caixa(hist, new Thickness(12, 8, 12, 8)));
+        void Hist()
+        {
+            hist.Children.Clear();
+            if (ResgateLog.Itens.Count == 0) hist.Children.Add(new TextBlock { Text = "Nenhuma tentativa ainda.", Foreground = CartaoConta.MaisFraco, FontSize = 12, Margin = new Thickness(0, 6, 0, 6) });
+            foreach (var i in ResgateLog.Itens.Take(60))
+            {
+                var b = new StackPanel { Margin = new Thickness(0, 5, 0, 5) };
+                var l1 = new DockPanel();
+                var hora = new TextBlock { Text = i.Em.ToString("HH:mm"), Foreground = CartaoConta.MaisFraco, FontSize = 11 };
+                DockPanel.SetDock(hora, Dock.Right); l1.Children.Add(hora);
+                l1.Children.Add(new TextBlock { Text = $"{(i.Ok ? "✅" : "⚠️")} {i.Canal} · {(i.Kick ? "Kick" : "Twitch")}", Foreground = CartaoConta.Texto, FontSize = 12.5, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+                b.Children.Add(l1);
+                b.Children.Add(new TextBlock { Text = i.Bonus, Foreground = CartaoConta.Fraco, FontSize = 11.5 });
+                b.Children.Add(new TextBlock { Text = i.Resultado, Foreground = i.Ok ? CartaoConta.Verde : CartaoConta.Cor("#FBBF24"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap });
+                hist.Children.Add(new Border { Child = b, BorderBrush = CartaoConta.Borda, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 0, 0, 4) });
+            }
+        }
+        Hist();
+        System.Collections.Specialized.NotifyCollectionChangedEventHandler h = (_, _) => Dispatcher.BeginInvoke(Hist);
+        ResgateLog.Itens.CollectionChanged += h;
+        Unloaded += (_, _) => ResgateLog.Itens.CollectionChanged -= h;
+        var duas = new DockPanel();
+        DockPanel.SetDock(col, Dock.Right);
+        duas.Children.Add(col); duas.Children.Add(raiz);
+        Content = new ScrollViewer { Content = duas, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         foreach (var a in vm.Accounts) a.Session.Lives.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(Montar);
         Montar();
     }

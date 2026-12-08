@@ -55,6 +55,28 @@ public static class CartaoConta
         chips.Children.Add(Pilula($"📦 {N(drops.Sum(d => d.Qtd))} drops"));
         foreach (var d in drops.Where(d => d.Raro).Take(6)) chips.Children.Add(Pilula($"{N(d.Qtd)} {d.Nome}"));
         raiz.Children.Add(chips);
+        // Bônus de XP: o total e cada parcela com ícone e porcentagem.
+        if (g.BonusXp() is { } bx)
+        {
+            static string P(double m) => $"+{Math.Round((m - 1) * 100):0}%";
+            var linhaB = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            var rotB = new TextBlock { Text = "Bônus XP", Foreground = MaisFraco, FontSize = 11.5, Margin = new Thickness(0, 4, 10, 0) };
+            DockPanel.SetDock(rotB, Dock.Left); linhaB.Children.Add(rotB);
+            var wb = new WrapPanel();
+            var total = Pilula(Math.Abs(bx.Treinador - bx.Pokemon) < 1e-6 ? $"Total {P(bx.Treinador)}" : $"Total {P(bx.Treinador)} treinador · {P(bx.Pokemon)} Pokémon", true);
+            total.Background = Cor("#4C1D95"); total.ToolTip = "Bônus de XP que o servidor aplica agora (as parcelas se multiplicam)";
+            wb.Children.Add(total);
+            foreach (var pt in bx.Partes)
+            {
+                var (icone, nomeB) = IconeBonus(pt.Id);
+                var val = Math.Abs(pt.Treinador - pt.Pokemon) < 1e-6 ? P(pt.Treinador) : pt.Pokemon == 1 ? $"{P(pt.Treinador)} treinador" : pt.Treinador == 1 ? $"{P(pt.Pokemon)} Pokémon" : $"{P(pt.Treinador)}/{P(pt.Pokemon)}";
+                var chip = Pilula($"{icone} {nomeB} {val}");
+                chip.ToolTip = pt.Resta is { } r ? $"{nomeB}: acaba em {(r.TotalHours >= 24 ? $"{r.TotalDays:0.#} dias" : r.TotalHours >= 1 ? $"{(int)r.TotalHours} h {r.Minutes:00} min" : $"{r.Minutes} min")}" : nomeB;
+                wb.Children.Add(chip);
+            }
+            linhaB.Children.Add(wb);
+            raiz.Children.Add(linhaB);
+        }
         var semRaro = drops.Count(d => !d.Raro);
         if (semRaro > 0) raiz.Children.Add(new TextBlock { Text = $"+{semRaro} drop{(semRaro == 1 ? "" : "s")} comum{(semRaro == 1 ? "" : "ns")}: {string.Join(", ", drops.Where(d => !d.Raro).Take(5).Select(d => $"{d.Nome} {N(d.Qtd)}"))}", Foreground = MaisFraco, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(2, 0, 0, 6) });
 
@@ -160,6 +182,14 @@ public static class CartaoConta
     }
 
     private static string Tempo(double horas) => horas < 1 ? $"{Math.Max(1, (int)(horas * 60))} min" : horas < 48 ? $"{(int)horas} h {(int)(horas % 1 * 60):00} min" : $"{horas / 24:0.#} dias";
+
+    private static (string Icone, string Nome) IconeBonus(string id) => id switch
+    {
+        "vip" => ("👑", "VIP"), "boostXp" => ("⚡", "XP Boost"), "boostPokexp" => ("🧪", "Boost Pokémon"),
+        "guildBoost" => ("🛡", "Boost Guild"), "guild" => ("🏆", "Ranking Guild"), "twitch" => ("🟣", "Twitch"),
+        "kick" => ("🟢", "Kick"), "atrasados" => ("🐢", "Atrasados"), "sacrificio" => ("🔥", "Sacrifício"),
+        "evento" => ("🎉", "Evento"), "raid" => ("💥", "Raid"), "outros" => ("✨", "Outro bônus"), _ => ("✨", id),
+    };
 
     private static string Curto(string nome) => nome.Replace("Poké Ball", "Poké").Replace(" Ball", "").Replace("Potion", "Pot.").Trim();
 

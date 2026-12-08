@@ -784,6 +784,10 @@ public sealed partial class BrowserSession
             var preco = 0L;
             try { using var jd = System.Text.Json.JsonDocument.Parse(r ?? "{}"); if (jd.RootElement.TryGetProperty("preco", out var pv) && pv.TryGetInt64(out var pl)) preco = pl; } catch { }
             if (preco > 0) tab.CustoMeta = preco;
+            var st = "";
+            try { using var js = System.Text.Json.JsonDocument.Parse(r ?? "{}"); if (js.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && js.RootElement.TryGetProperty("st", out var sv)) st = sv.GetString() ?? ""; } catch { }
+            var clicou = ok;
+            string? detalhe = null;
             if (ok)
             {
                 // Confere de verdade: os pontos do canal têm que cair.
@@ -796,9 +800,20 @@ public sealed partial class BrowserSession
                     if (tab.Pontos is { } p2 && p2 < antes) depois = p2;
                 }
                 ok = depois is not null;
+                detalhe = ok ? $"{antes:N0} → {depois:N0} pontos" : null;
                 LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: conferência do resgate — pontos {antes:N0} → {(depois ?? tab.Pontos):N0} ({(ok ? "confirmado" : "os pontos não caíram, NÃO resgatou")}).");
             }
             LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: resgate {(ok ? "FEITO" : "não feito")} — {r}");
+            ResgateLog.Anotar(Slot, tab.DisplayName, tab.IsKick, meta.Texto.Split(" — ")[0], ok,
+                ok ? $"Resgatado · {detalhe}" : clicou ? "Clicou, mas os pontos não caíram" : st switch
+                {
+                    "pontos-insuficientes" => $"Faltam pontos (custa {preco:N0}, tem {tab.Pontos:N0})",
+                    "recompensa-nao-achada" => "Recompensa não achada no canal",
+                    "sem-botao-de-pontos" => "Botão de pontos não achado",
+                    "sem-botao-confirmar" => "Botão Resgatar não achado",
+                    "" => "A página não respondeu",
+                    _ => st,
+                });
             // Depois de um resgate, espera 5 min; se não deu, tenta de novo em 3 min.
             tab.ProximoResgate = DateTime.UtcNow + TimeSpan.FromMinutes(ok ? 5 : 3);
             if (ok) tab.Status = $"bônus resgatado: {meta.Texto}";
@@ -806,6 +821,7 @@ public sealed partial class BrowserSession
         catch (Exception ex)
         {
             LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: resgate falhou ({ex.Message}).");
+            ResgateLog.Anotar(Slot, tab.DisplayName, tab.IsKick, meta.Texto.Split(" — ")[0], false, $"Erro: {ex.Message}");
             tab.ProximoResgate = DateTime.UtcNow + TimeSpan.FromMinutes(3);
         }
         finally { tab.Resgatando = false; }
@@ -938,6 +954,7 @@ public sealed partial class BrowserSession
                 if (r.TryGetProperty("bau", out var b) && b.ValueKind == System.Text.Json.JsonValueKind.True)
                 {
                     tab.Baus++;
+                    ResgateLog.Anotar(Slot, tab.DisplayName, tab.IsKick, "🎁 Baú de bônus (+50)", true, $"Baú coletado · {tab.Baus} nesta live");
                     // Saldo de antes do clique (o lido agora já pode estar com o +50 somado de um baú anterior).
                     tab.BauBase = r.TryGetProperty("pts", out var p0) && p0.ValueKind == System.Text.Json.JsonValueKind.Number ? p0.GetInt64() : tab.Pontos;
                     tab.BauEm = DateTime.UtcNow;
@@ -1103,4 +1120,20 @@ public sealed record BonusMeta(string Chave, string Nome, string Palavra, int Ho
     };
 
     public static BonusMeta? Achar(string? chave) => chave is null ? null : Todos.FirstOrDefault(b => b.Chave == chave);
+}
+
+/// <summary>Uma tentativa de resgate automático (mostrada na página Canais e metas).</summary>
+public sealed record ResgateItem(DateTime Em, int Conta, string Canal, bool Kick, string Bonus, bool Ok, string Resultado);
+
+/// <summary>O histórico dos resgates automáticos desta execução (os mais novos primeiro, até 200).</summary>
+public static class ResgateLog
+{
+    public static System.Collections.ObjectModel.ObservableCollection<ResgateItem> Itens { get; } = new();
+
+    public static void Anotar(int conta, string canal, bool kick, string bonus, bool ok, string resultado)
+    {
+        void Faz() { Itens.Insert(0, new ResgateItem(DateTime.Now, conta, canal, kick, bonus, ok, resultado)); while (Itens.Count > 200) Itens.RemoveAt(Itens.Count - 1); }
+        var d = System.Windows.Application.Current?.Dispatcher;
+        if (d is null || d.CheckAccess()) Faz(); else d.BeginInvoke(Faz);
+    }
 }

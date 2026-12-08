@@ -367,6 +367,46 @@ public sealed class AccountGameState
         }
     }
 
+    /// <summary>Uma parcela do bônus de XP (VIP, Twitch, Kick…), com o multiplicador do treinador e do Pokémon.</summary>
+    public sealed record ParteBonusXp(string Id, double Treinador, double Pokemon, TimeSpan? Resta);
+
+    /// <summary>
+    /// O bônus de XP que o servidor aplica agora (campo bonusXp do estado, a mesma conta da faixa "XP +N%" do jogo):
+    /// total (treinador e Pokémon) e as parcelas que ainda valem. null enquanto o jogo não mandou.
+    /// </summary>
+    public (double Treinador, double Pokemon, IReadOnlyList<ParteBonusXp> Partes)? BonusXp()
+    {
+        lock (_lock)
+        {
+            if (!_camposBrutos.TryGetValue("bonusXp", out var raw)) return null;
+            try
+            {
+                using var d = JsonDocument.Parse(raw);
+                var b = d.RootElement;
+                if (b.ValueKind != JsonValueKind.Object || !b.TryGetProperty("partes", out var ps) || ps.ValueKind != JsonValueKind.Array) return null;
+                static double F(JsonElement e, string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.GetDouble() is var x && x > 0 ? x : 1;
+                var agora = AgoraServidorMs;
+                double todosTr = 1, todosPk = 1, validosTr = 1, validosPk = 1;
+                var partes = new List<ParteBonusXp>();
+                foreach (var x in ps.EnumerateArray())
+                {
+                    double tr = F(x, "tr"), pk = F(x, "pk");
+                    todosTr *= tr; todosPk *= pk;
+                    var ate = x.TryGetProperty("ate", out var a) && a.ValueKind == JsonValueKind.Number ? a.GetDouble() : 0;
+                    if (ate > 0 && ate <= agora) continue;
+                    validosTr *= tr; validosPk *= pk;
+                    if (tr == 1 && pk == 1) continue;
+                    var id = x.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String ? i.GetString() ?? "?" : "?";
+                    partes.Add(new ParteBonusXp(id, tr, pk, ate > 0 ? TimeSpan.FromMilliseconds(ate - agora) : null));
+                }
+                double restoTr = F(b, "tr") / todosTr, restoPk = F(b, "pk") / todosPk;
+                if (Math.Abs(restoTr - 1) > 1e-4 || Math.Abs(restoPk - 1) > 1e-4) partes.Add(new ParteBonusXp("outros", restoTr, restoPk, null));
+                return (validosTr * restoTr, validosPk * restoPk, partes);
+            }
+            catch { return null; }
+        }
+    }
+
     /// <summary>O Pokémon está na Coleção (protegido: a automação e a venda em lote não o tocam)?</summary>
     public bool Travado(long id) { lock (_lock) return _travados.Contains(id); }
 
