@@ -29,7 +29,9 @@ public sealed class EconomySessionStats
         (40530, "AoE TM Disk Piece", "Peça de TM AoE"),
         (0, "Mystic Ticket", "Mystic Ticket"),
         (0, "Safari Ticket", "Safari Ticket"),
-        (0, "Shiny Egg Fragment", "Frag. Ovo Shiny"),
+        (70017, "Shiny Egg Fragment", "Frag. Ovo Shiny"),
+        (70018, "Sacrifice Bone", "Osso de Sacrifício"),
+        (70000, "Boss Token", "Boss Token"),
     };
 
     private readonly object _lock = new();
@@ -348,6 +350,13 @@ public sealed class EconomySessionStats
     }
 
     /// <summary>Os drops raros da sessão (“Frag. Shiny Stone” ×2…), do mais para o menos.</summary>
+    /// <summary>Os drops raros da sessão com o id do item (para o ícone): rótulo, id e quantidade.</summary>
+    public IReadOnlyList<(string Nome, int Id, int Qtd)> RarosComId()
+    {
+        lock (_lock) return _raros.OrderByDescending(k => k.Value)
+            .Select(k => (k.Key, Raros.FirstOrDefault(r => r.Rotulo == k.Key).Id, k.Value)).ToList();
+    }
+
     public IReadOnlyList<(string Nome, int Qtd)> RarosDaSessao()
     {
         lock (_lock) return _raros.OrderByDescending(k => k.Value).Select(k => (k.Key, k.Value)).ToList();
@@ -412,13 +421,11 @@ public sealed class EconomySessionStats
             var qtd = (int)(Num(d, "qtd") ?? 1);
             {
                 var chave = nome ?? $"item #{id}";
-                var raro = Raros.Any(r => (r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)))
-                    || ItemIcones.EhRaroDaOutland(nome);
+                var raro = Raros.Any(r => (r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)));
                 var q = Math.Max(1, qtd);
                 _dropsSessao[chave] = (_dropsSessao.GetValueOrDefault(chave).Qtd + q, raro);
                 if (EmOutland()) _dropsOutland[chave] = (_dropsOutland.GetValueOrDefault(chave).Qtd + q, raro);
             }
-            if (ItemIcones.EhRaroDaOutland(nome)) _raros[nome!] = _raros.GetValueOrDefault(nome!) + Math.Max(1, qtd);
             foreach (var r in Raros)
                 if ((r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)))
                 {

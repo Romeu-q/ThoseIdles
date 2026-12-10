@@ -5,7 +5,7 @@ namespace ThoseIdles.Services;
 
 /// <summary>
 /// Os ícones dos itens, do próprio catálogo do jogo (assets/items.json + assets/items-icons.json), baixado uma vez por sessão.
-/// Também diz quais drops são os raros da Outland (chance baixa no loot: pedras de evolução, Old Amber, Ski Poles…).
+/// Os drops especiais (fragmentos, Boss Token) têm ícone fixo, como no jogo.
 /// </summary>
 public static class ItemIcones
 {
@@ -14,15 +14,17 @@ public static class ItemIcones
     private static Dictionary<int, string>? _porId;
     private static Task? _carregando;
 
-    /// <summary>Drops raros da Outland (chance &lt; ~2,6% no loot das espécies da Outland, catálogo de dez/2026).</summary>
-    private static readonly HashSet<string> RarosOutland = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Ícones fixos dos drops especiais (não estão no items-icons.json; o jogo usa estes).</summary>
+    private static readonly Dictionary<int, string> Fixos = new()
     {
-        "Ancient Stone", "Metal Stone", "Old Amber", "Darkness Stone", "Rock Stone", "Cocoon Stone", "Ski Poles", "Feather Stone",
-        "Fire Stone", "Venom Stone", "Ice Stone", "Heart Stone", "Goggles", "Snow Skis", "Enigma Stone", "Punch Stone",
-        "Scizor Claw", "Corrupted Scizor Claw", "Leaf Stone", "Water Stone", "Thunder Stone", "Earth Stone", "Crystal Stone",
+        [70000] = Base + "img/itens/boss-token.png",
+        [70011] = Base + "img/itens/fragmento-chave.png",
+        [70012] = Base + "img/itens/fragmento-shiny-stone.png",
+        [70013] = Base + "img/itens/fragmento-bicicleta.png",
+        [70014] = Base + "img/itens/fragmento-mega.png",
+        [70015] = Base + "img/itens/fragmento-mega-shiny.png",
+        [70017] = Base + "img/itens/fragmento-ovo-shiny.png",
     };
-
-    public static bool EhRaroDaOutland(string? nome) => nome is not null && RarosOutland.Contains(nome);
 
     /// <summary>Começa a baixar o catálogo (sem esperar). Chame cedo; <see cref="Url"/> devolve null até chegar.</summary>
     public static Task CarregarAsync() => _carregando ??= Task.Run(async () =>
@@ -53,6 +55,7 @@ public static class ItemIcones
 
     public static string? Url(string nome, int id = 0)
     {
+        if (id != 0 && Fixos.TryGetValue(id, out var f)) return f;
         if (_porNome is null) { _ = CarregarAsync(); return null; }
         if (_porNome.TryGetValue(nome, out var u)) return u;
         return id != 0 && _porId!.TryGetValue(id, out var v) ? v : null;

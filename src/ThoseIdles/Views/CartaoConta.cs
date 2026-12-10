@@ -16,7 +16,7 @@ public static class CartaoConta
     internal static readonly Brush Card = Cor("#18181B"), Borda = Cor("#27272A"), Fraco = Cor("#A1A1AA"), MaisFraco = Cor("#71717A"),
         Texto = Cor("#FAFAFA"), Verde = Cor("#22C55E"), Chip = Cor("#27272A"), Ouro = Cor("#F0B429");
 
-    private static FrameworkElement CaixaRarosOutland(IReadOnlyList<(string Nome, long Qtd, bool Raro)> raros)
+    private static FrameworkElement CaixaRarosOutland(IReadOnlyList<(string Nome, int Id, int Qtd)> raros)
     {
         var caixa = new Border
         {
@@ -28,7 +28,7 @@ public static class CartaoConta
         var titulo = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var total = new TextBlock { Text = raros.Count == 0 ? "" : $"{N(raros.Sum(r => r.Qtd))} no total", Foreground = MaisFraco, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(total, Dock.Right); titulo.Children.Add(total);
-        titulo.Children.Add(new TextBlock { Text = "💎 Drops raros da Outland", Foreground = Cor("#C4B5FD"), FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
+        titulo.Children.Add(new TextBlock { Text = "💎 Drops raros", Foreground = Cor("#C4B5FD"), FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
         pilha.Children.Add(titulo);
         if (raros.Count == 0)
             pilha.Children.Add(new TextBlock { Text = "Nenhum ainda nesta sessão — eles aparecem aqui assim que caírem.", Foreground = MaisFraco, FontSize = 11 });
@@ -38,7 +38,7 @@ public static class CartaoConta
             var tile = new Border { Background = Cor("#27272A"), CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 4, 8, 4), Margin = new Thickness(0, 0, 6, 6), ToolTip = $"{r.Nome}: {N(r.Qtd)}" };
             var linha = new StackPanel { Orientation = Orientation.Horizontal };
             var icone = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(6), Background = Cor("#18181B"), Margin = new Thickness(0, 0, 7, 0) };
-            if (ItemIcones.Url(r.Nome) is { } url)
+            if (ItemIcones.Url(r.Nome, r.Id) is { } url)
             {
                 try
                 {
@@ -48,9 +48,9 @@ public static class CartaoConta
                     RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
                     icone.Child = img;
                 }
-                catch { icone.Child = new TextBlock { Text = "💎", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; }
+                catch { icone.Child = new TextBlock { Text = r.Id == 70018 ? "🦴" : "💎", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; }
             }
-            else icone.Child = new TextBlock { Text = "💎", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            else icone.Child = new TextBlock { Text = r.Id == 70018 ? "🦴" : "💎", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             linha.Children.Add(icone);
             var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             txt.Children.Add(new TextBlock { Text = $"×{N(r.Qtd)}", Foreground = Texto, FontWeight = FontWeights.Bold, FontSize = 13 });
@@ -101,7 +101,6 @@ public static class CartaoConta
         var drops = st.Drops(false);
         chips.Children.Add(Pilula($"🎯 {N(st.Capturas)} capturas"));
         chips.Children.Add(Pilula($"📦 {N(drops.Sum(d => d.Qtd))} drops"));
-        foreach (var d in drops.Where(d => d.Raro).Take(6)) chips.Children.Add(Pilula($"{N(d.Qtd)} {d.Nome}"));
         raiz.Children.Add(chips);
         // Bônus de XP: o total e cada parcela com ícone e porcentagem.
         if (g.BonusXp() is { } bx)
@@ -126,9 +125,9 @@ public static class CartaoConta
             raiz.Children.Add(linhaB);
         }
         // Caixa dos drops raros da Outland, com o ícone de cada item
-        var rarosOut = st.Drops(true).Where(d => d.Raro).ToList();
-        if (rarosOut.Count > 0 || g.HuntAtual is { Outland: true })
-            raiz.Children.Add(CaixaRarosOutland(rarosOut));
+        var rarosSessao = st.RarosComId();
+        if (rarosSessao.Count > 0 || g.HuntAtual is { Outland: true })
+            raiz.Children.Add(CaixaRarosOutland(rarosSessao));
         var semRaro = drops.Count(d => !d.Raro);
         if (semRaro > 0) raiz.Children.Add(new TextBlock { Text = $"+{semRaro} drop{(semRaro == 1 ? "" : "s")} comum{(semRaro == 1 ? "" : "ns")}: {string.Join(", ", drops.Where(d => !d.Raro).Take(5).Select(d => $"{d.Nome} {N(d.Qtd)}"))}", Foreground = MaisFraco, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(2, 0, 0, 6) });
 
