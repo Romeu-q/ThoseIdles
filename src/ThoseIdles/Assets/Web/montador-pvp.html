@@ -104,7 +104,7 @@ function buscar(){const q=busca.value.toLowerCase().trim();const r=document.getE
 const chip=t=>`<span class="chip" style="background:${COR[t]}">${PT[t]}</span>`;
 function desenha(){
  document.getElementById('time').innerHTML=Array.from({length:5},(_,i)=>{const p=time[i];if(!p)return '<div class="slot" style="opacity:.4;display:flex;align-items:center;justify-content:center">vazio</div>';
-  return `<div class="slot"><span class="x" onclick="rem(${i})">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.shiny?'✨ ':''}${p.nome}</div>${p.nivel?`<div class="mini">Nv ${p.nivel}</div>`:''}${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
+  return `<div class="slot"><span class="x" onclick="rem(${i})">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.nome}</div><label class="mini" style="cursor:pointer"><input type="checkbox" ${p.shiny?'checked':''} onchange="time[${i}].shiny=this.checked;desenha()"> ✨ shiny</label> <label class="mini">Nv <input type="number" value="${p.nivel||100}" min="1" style="width:52px" onchange="time[${i}].nivel=+this.value;desenha()"></label>${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
  // defesa
  let fracos=[];
  document.getElementById('defesa').innerHTML=TIPOS.map(a=>{const ms=time.map(p=>ef(a,p.tipos)),w=ms.filter(m=>m>1).length,r=ms.filter(m=>m<1).length,quatro=ms.filter(m=>m>=4).length;
@@ -136,7 +136,7 @@ function tabuleiro_(){
  <div class="mini" style="text-align:center;margin-top:4px">🔵 Seu time</div>`}
 function inimigo_(){
  document.getElementById('time-b').innerHTML=Array.from({length:5},(_,i)=>{const p=inimigo[i];if(!p)return '<div class="slot" style="opacity:.4;display:flex;align-items:center;justify-content:center">vazio</div>';
-  return `<div class="slot"><span class="x" onclick="inimigo.splice(${i},1);desenha()">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.shiny?'✨ ':''}${p.nome}</div>${p.nivel?`<div class="mini">Nv ${p.nivel}</div>`:''}${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
+  return `<div class="slot"><span class="x" onclick="inimigo.splice(${i},1);desenha()">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.nome}</div><label class="mini" style="cursor:pointer"><input type="checkbox" ${p.shiny?'checked':''} onchange="inimigo[${i}].shiny=this.checked;desenha()"> ✨ shiny</label> <label class="mini">Nv <input type="number" value="${p.nivel||100}" min="1" style="width:52px" onchange="inimigo[${i}].nivel=+this.value;desenha()"></label>${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
  const d=document.getElementById('duelo');if(!time.length||!inimigo.length){d.innerHTML='<div class="mini">Monte os dois times para ver o duelo.</div>';document.getElementById('duelo-dica').innerHTML='';return}
  const best=(a,b)=>Math.max(...a.tipos.map(t=>ef(t,b.tipos)));
  const cor=v=>v>=2?'rgba(80,200,110,.45)':v<1?'rgba(224,90,70,.45)':'#1e1016';
