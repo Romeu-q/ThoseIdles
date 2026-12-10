@@ -16,15 +16,17 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 .alc{font-size:12px;margin-top:3px}
 .tab{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;font-size:11px}
 .tab div{border-radius:5px;padding:4px 2px;text-align:center}
-.tabuleiro{display:grid;grid-template-columns:repeat(6,46px);gap:4px;justify-content:center;background:#2b6fb8;padding:10px;border-radius:12px}
-.casa{width:46px;height:46px;background:#c98a4f;border-radius:5px;display:flex;align-items:center;justify-content:center}
-.casa.vazia{background:transparent}.casa img{width:44px;height:44px;image-rendering:pixelated}
+.tabuleiro{display:grid;grid-template-columns:repeat(8,40px);position:relative;padding-top:34px !important;padding-bottom:34px !important;gap:4px;justify-content:center;background:#2b6fb8;padding:10px;border-radius:12px}
+.casa{width:40px;height:40px;background:#c98a4f;border-radius:5px;display:flex;align-items:center;justify-content:center}
+.casa.vazia{background:transparent}.casa img{width:38px;height:38px;image-rendering:pixelated}
 .partida{background:#1e1016;border-radius:10px;padding:8px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .partida img{width:40px;height:40px;image-rendering:pixelated}.v{color:#6fd36f;font-weight:800}.d{color:#e07a5a;font-weight:800}
 .lista{max-height:460px;overflow:auto}.mini{font-size:12px;color:#d9c3cc}
 .sug{background:#1e1016;border-radius:8px;padding:8px;margin-top:6px;font-size:13px}
 #busca-res{position:absolute;background:#1e1016;border:1px solid #6b4a5a;border-radius:8px;max-height:260px;overflow:auto;z-index:5;width:260px}
 #busca-res div{padding:6px 8px;cursor:pointer}#busca-res div:hover{background:#3a2028}
+.topo-arena{position:absolute;top:0;left:50%;width:150px;height:26px;margin-left:-75px;background:#e9edf2;border-radius:0 0 80px 80px}
+.bola-arena{position:absolute;bottom:6px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#4aa3ff;border:2px solid #fff}
 </style></head><body><div class="wrap">
 <h1>⚔️ Montador de Time PvP</h1>
 <div class="sub">Monte seu time, veja alcance, fraquezas e posição no tabuleiro — e puxe os times de qualquer jogador pelo nick (dados do Tracker oficial).</div>
@@ -47,6 +49,12 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 <div class="tabuleiro" id="tabuleiro"></div>
 <h2 style="margin-top:14px">⚔️ Contra quem você bate bem</h2><div class="tab" id="ataque"></div></div>
 </div>
+<div class="card" id="inimigo"><h2>🎯 Time inimigo</h2>
+<div class="mini">Busque o nick do adversário lá em cima e clique em <b>inimigo</b> no time que quer enfrentar.</div>
+<div class="time" id="time-b" style="margin-top:8px"></div>
+<h2 style="margin-top:14px">⚔️ Duelo de tipos (seu time × inimigo)</h2>
+<div class="mini" style="margin-bottom:6px">Cada célula: o melhor golpe de tipo do seu Pokémon contra o inimigo (verde = super efetivo) / o melhor dele contra você (vermelho = você leva super efetivo).</div>
+<div id="duelo"></div><div id="duelo-dica"></div></div>
 </div>
 <script>
 const TIPOS=['normal','fire','water','grass','electric','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
@@ -65,7 +73,7 @@ async function especie(chave){ // chave: id nacional ou nome
   return cache[k]={id:j.id,nome:j.name.replace(/^./,c=>c.toUpperCase()),tipos:j.types.map(t=>t.type.name),b}}catch{return cache[k]=null}}
 function alcance(b){const f=b['special-attack']-Math.max(b.attack,b.hp);return f<=0?1:f<25?2:f<50?3:4}
 const ALC=['','🗡️','2🏹','3🏹','4🏹'];
-let time=[];
+let time=[],inimigo=[],inimigoDono='';
 async function add(chave,extra={}){if(time.length>=5)return alert('Time cheio (5).');const e=await especie(chave);if(!e)return alert('Não achei: '+chave);time.push({...e,...extra});desenha()}
 function rem(i){time.splice(i,1);desenha()}
 function buscar(){const q=busca.value.toLowerCase().trim();const r=document.getElementById('busca-res');if(q.length<2){r.innerHTML='';return}
@@ -85,15 +93,35 @@ function desenha(){
  document.getElementById('ataque').innerHTML=at.map(({d,best})=>`<div style="background:${best>=2?'rgba(80,200,110,.35)':best<1?'rgba(224,90,70,.35)':'#1e1016'}">${chip(d)}<br>${time.length?(best>=2?'<b style="color:#8fe0a0">super efetivo</b>':best<1?'<b style="color:#ff9a8a">ninguém bate bem</b>':'normal'):''}</div>`).join('');
  const semCobertura=at.filter(x=>x.best<2).map(x=>x.d);
  document.getElementById('conselho').innerHTML=time.length?`<div class="sug">${fracos.length?`⚠️ Time fraco contra: ${fracos.map(chip).join('')} — considere trocar alguém por um Pokémon que resista a isso.`:'✅ Nenhuma fraqueza grande no time.'}<br>${semCobertura.length?`🎯 Ninguém do time bate super efetivo em: ${semCobertura.map(chip).join('')}`:'🎯 Cobertura completa de tipos!'}</div>`:'';
- tabuleiro_()}
-function tabuleiro_(){ // 5 fileiras x 6 colunas; fileira 0 = frente
- const g=Array.from({length:5},()=>Array(6).fill(null));const centro=[2,3,1,4,0,5];
+ tabuleiro_();inimigo_()}
+function tabuleiro_(){ // formato do jogo: fileira 0 = frente (perto do inimigo)
+ const FORMA=[[1,6],[0,8],[0,8],[2,4],[2,4]]; // [primeira coluna, quantas casas] em 8 colunas
+ const g=FORMA.map(()=>Array(8).fill(null));
+ const ordemCentro=(ini,n)=>Array.from({length:n},(_,k)=>ini+k).sort((a,b)=>Math.abs(a-3.5)-Math.abs(b-3.5));
  const ord=[...time].sort((a,b)=>alcance(a.b)-alcance(b.b));
- for(const p of ord){let f=alcance(p.b)-1;for(let tent=0;tent<5;tent++){const r=Math.min(4,f+tent);const c=centro.find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
- document.getElementById('tabuleiro').innerHTML=g.map(l=>l.map(p=>`<div class="casa">${p?`<img src="${sprite(p.id,p.shiny)}" title="${p.nome} ${ALC[alcance(p.b)]}">`:''}</div>`).join('')).join('')}
+ for(const p of ord){const f=alcance(p.b)-1;for(let t=0;t<5;t++){const r=Math.min(4,f+t);const c=ordemCentro(...FORMA[r]).find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
+ document.getElementById('tabuleiro').innerHTML='<div class="topo-arena"></div>'+g.map((l,r)=>l.map((p,c)=>{const [ini,n]=FORMA[r];const dentro=c>=ini&&c<ini+n;
+  return `<div class="casa${dentro?'':' vazia'}">${p?`<img src="${sprite(p.id,p.shiny)}" title="${p.nome} ${ALC[alcance(p.b)]}">`:''}</div>`}).join('')).join('')+'<div class="bola-arena"></div>'}
+function inimigo_(){
+ document.getElementById('time-b').innerHTML=Array.from({length:5},(_,i)=>{const p=inimigo[i];if(!p)return '<div class="slot" style="opacity:.4;display:flex;align-items:center;justify-content:center">vazio</div>';
+  return `<div class="slot"><span class="x" onclick="inimigo.splice(${i},1);desenha()">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.shiny?'✨ ':''}${p.nome}</div>${p.nivel?`<div class="mini">Nv ${p.nivel}</div>`:''}${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
+ const d=document.getElementById('duelo');if(!time.length||!inimigo.length){d.innerHTML='<div class="mini">Monte os dois times para ver o duelo.</div>';document.getElementById('duelo-dica').innerHTML='';return}
+ const best=(a,b)=>Math.max(...a.tipos.map(t=>ef(t,b.tipos)));
+ const cor=v=>v>=2?'rgba(80,200,110,.45)':v<1?'rgba(224,90,70,.45)':'#1e1016';
+ const corC=v=>v>=2?'rgba(224,90,70,.45)':v<1?'rgba(80,200,110,.45)':'#1e1016';
+ d.innerHTML=`<table style="border-collapse:separate;border-spacing:3px;font-size:12px"><tr><td></td>${inimigo.map(b=>`<td style="text-align:center"><img src="${sprite(b.id,b.shiny)}" style="width:40px;image-rendering:pixelated"><br>${b.nome}</td>`).join('')}</tr>`+
+  time.map(a=>`<tr><td><img src="${sprite(a.id,a.shiny)}" style="width:40px;image-rendering:pixelated;vertical-align:middle"> ${a.nome}</td>${inimigo.map(b=>{const x=best(a,b),y=best(b,a);return `<td style="text-align:center;padding:4px;border-radius:6px;background:linear-gradient(90deg,${cor(x)} 50%,${corC(y)} 50%)"><b>${x}×</b> / <b>${y}×</b></td>`}).join('')}</tr>`).join('')+'</table>';
+ // dicas: quem do inimigo ninguém meu bate bem; quem de mim apanha de muitos
+ const semResp=inimigo.filter(b=>!time.some(a=>best(a,b)>=2));
+ const perigo=time.filter(a=>inimigo.filter(b=>best(b,a)>=2).length>=2);
+ const meu=time.map(a=>({a,v:inimigo.reduce((s,b)=>s+Math.log2(best(a,b)||.25)-Math.log2(best(b,a)||.25),0)})).sort((x,y)=>y.v-x.v);
+ document.getElementById('duelo-dica').innerHTML=`<div class="sug">${inimigoDono?`Inimigo: <b>${inimigoDono}</b><br>`:''}
+ 🏆 Seu melhor contra esse time: <b>${meu[0].a.nome}</b>${meu.length>1?` · pior: <b>${meu[meu.length-1].a.nome}</b>`:''}<br>
+ ${semResp.length?`⚠️ Ninguém seu bate super efetivo em: <b>${semResp.map(b=>b.nome).join(', ')}</b>`:'✅ Você tem resposta super efetiva para todos do time inimigo.'}<br>
+ ${perigo.length?`🩸 Apanham de 2+ inimigos com super efetivo: <b>${perigo.map(a=>a.nome).join(', ')}</b> — deixe atrás ou troque.`:''}</div>`}
 // ---- jogadores (API pública do Tracker) ----
 const PROXIES=[u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
-async function api(path){if(location.host==='montador.thoseidles'){const r=await fetch('/api'+path.replace('/tracker/api',''));if(!r.ok)throw new Error(r.status);return await r.json()}const u='https://pokeidle.io'+path;for(const px of PROXIES){try{const r=await fetch(px(u));if(r.ok)return await r.json()}catch{}}throw new Error('sem acesso')}
+async function api(path){const u='https://pokeidle.io'+path;for(const px of PROXIES){try{const r=await fetch(px(u));if(r.ok)return await r.json()}catch{}}throw new Error('sem acesso')}
 let dados=null;
 async function puxar(){const n=nick.value.trim();if(!n)return;st.textContent='buscando...';
  try{dados=await api('/tracker/api/jogador?nick='+encodeURIComponent(n))}catch{st.textContent='não consegui acessar o Tracker agora.';return}
@@ -101,11 +129,11 @@ async function puxar(){const n=nick.value.trim();if(!n)return;st.textContent='bu
  st.textContent='';const j=dados.jogador,rk=dados.rank||{};
  const ps=dados.partidas||[];
  const linha=(t,nomeTime)=>t.pks.map(p=>`<img title="${p.nome} Nv ${p.nivel}" src="${p.id<=1025?sprite(p.id,p.shiny):''}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${p.nome}',className:'mini'}))">`).join('');
- const usar=(i,lado)=>`<button class="btn peq" onclick="usarTime(${i},'${lado}')">usar</button>`;
+ const usar=(i,lado)=>`<button class="btn peq" onclick="usarTime(${i},'${lado}','a')">meu time</button> <button class="btn peq ouro" onclick="usarTime(${i},'${lado}','b')">inimigo</button>`;
  document.getElementById('jog').innerHTML=`<div style="margin:10px 0"><b style="font-size:18px">${j.nick}</b> · Nv ${j.nivel}${j.guild?' · '+j.guild.nome:''} · <b>${rk.rotulo||''}</b> ${rk.pontos?'· '+rk.pontos+' PR':''} ${rk.winrate!=null?'· '+(rk.winrate*100).toFixed(0)+'% vitórias':''}</div>
  <div class="lista">${ps.map((p,i)=>`<div class="partida"><span class="${p.venci?'v':'d'}">${p.venci?'Vitória':'Derrota'}</span><span class="mini">vs ${p.oponente?.nick||'?'}</span>
   <span>${linha(p.eu)}</span>${usar(i,'eu')}<span class="mini">×</span><span>${linha(p.ele)}</span>${usar(i,'ele')}</div>`).join('')||'<div class="mini">Sem partidas recentes.</div>'}</div>`}
-async function usarTime(i,lado){const t=dados.partidas[i][lado].pks;time=[];
+async function usarTime(i,lado,dest='a'){const t=dados.partidas[i][lado].pks;if(dest==='b'){inimigo=[];for(const p of t){const e=await especie(p.id<=1025?p.id:p.nome);if(e)inimigo.push({...e,nome:p.nome,shiny:!!p.shiny,nivel:p.nivel})}inimigoDono=dados.jogador.nick+' ('+(lado==='eu'?'time dele':'adversário de '+dados.jogador.nick)+')';desenha();document.getElementById('inimigo').scrollIntoView({behavior:'smooth'});return}time=[];
  for(const p of t){const e=await especie(p.id<=1025?p.id:p.nome);if(e)time.push({...e,nome:p.nome,shiny:!!p.shiny,nivel:p.nivel})}desenha();scrollTo({top:document.getElementById('time').offsetTop-80,behavior:'smooth'})}
 desenha();
 const q=new URLSearchParams(location.search).get('nick');if(q){nick.value=q;puxar()}
