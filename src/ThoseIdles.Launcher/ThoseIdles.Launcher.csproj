@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ThoseIdlesLauncher</AssemblyName>
     <RootNamespace>ThoseIdles.Launcher</RootNamespace>
-    <Version>2.0.13</Version>
+    <Version>2.0.14</Version>
     <Product>ThoseIdles Launcher</Product>
     <Description>Launcher oficial e atualizador automático do ThoseIdles para PokeIdle.io</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>

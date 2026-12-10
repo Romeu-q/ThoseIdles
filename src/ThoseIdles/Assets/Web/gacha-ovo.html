@@ -80,6 +80,14 @@ async function info(id){if(cache[id])return cache[id];
   return cache[id]={nome:j.name.replace(/-.*/,'').replace(/^./,c=>c.toUpperCase()),tipos:j.types.map(t=>t.type.name),base:Object.fromEntries(j.stats.map(x=>[x.stat.name,x.base_stat])),anc:await ancestrais(id)}}
  catch{return cache[id]={nome:'#'+id,tipos:[],base:null}}}
 async function basesDe(id){const j=await (await fetch('https://pokeapi.co/api/v2/pokemon/'+id)).json();return Object.fromEntries(j.stats.map(x=>[x.stat.name,x.base_stat]))}
+const cadeias={};
+async function cadeia(id){if(cadeias[id])return cadeias[id];try{
+ const sp=await (await fetch('https://pokeapi.co/api/v2/pokemon-species/'+id)).json();const ch=await (await fetch(sp.evolution_chain.url)).json();
+ const num=u=>+u.match(/(\d+)\/?$/)[1];const est=[];
+ (function anda(n,d){(est[d]=est[d]||[]).push({id:num(n.species.url),nome:n.species.name.replace(/^./,c=>c.toUpperCase())});n.evolves_to.forEach(f=>anda(f,d+1))})(ch.chain,0);
+ return cadeias[id]=est}catch{return cadeias[id]=[]}}
+function htmlCadeia(est,atual){if(!est||est.length<2&&(est[0]||[]).length<2)return '<div class="mini" style="color:#a89aa0">Não evolui.</div>';
+ return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">`+est.map((fase,i)=>(i?'<span style="font-size:20px;color:#a89aa0">➜</span>':'')+`<div style="display:flex;flex-direction:column;gap:4px">${fase.map(e=>`<div style="text-align:center;padding:4px 6px;border-radius:10px;background:${e.id===atual?'#3a2a55':'#1e1016'};outline:${e.id===atual?'2px solid var(--luz)':'none'}"><img src="${sprite(e.id)}" style="width:56px;height:56px;image-rendering:pixelated"><div style="font-size:11px;font-weight:700">${e.nome}${e.id===atual?' ✨':''}</div><div style="font-size:10px;color:#a89aa0">${i===0?'base':i+'ª evolução'}</div></div>`).join('')}</div>`).join('')+'</div>'}
 async function ancestrais(id){const out=[];try{let sp=await (await fetch('https://pokeapi.co/api/v2/pokemon-species/'+id)).json(),passos=0;
  while(sp.evolves_from_species){passos++;const aid=+sp.evolves_from_species.url.match(/(\d+)\/?$/)[1];out.push({bases:await basesDe(aid),passos});sp=await (await fetch(sp.evolves_from_species.url)).json()}}catch{}return out}
 let todos=[],ocupado=false,atual=null;
@@ -115,16 +123,17 @@ function rotulo(n){return (FAIXAS.find(f=>n<=f[0])||FAIXAS[9])[1]}
 
 function corQ(q){return q>=1.7?'pc5':q>=1.4?'pc2':q>=1.1?'pc3':'pc1'}
 function corIV(iv){return iv>=170?'pc5':iv>=130?'pc2':iv>=90?'pc3':'pc1'}
-async function mostra(o){atual=o;const i=await info(o.id),l=LUZ[o.pot-1];if(i.base)o.nota=notaComPiso(o,i.base,i.anc);
+async function mostra(o){atual=o;const i=await info(o.id),l=LUZ[o.pot-1];const evoP=cadeia(o.id);if(i.base)o.nota=notaComPiso(o,i.base,i.anc);
  ficha.style.setProperty('--luz',l);
  ficha.innerHTML=`<div><div class="nome">✨ Shiny ${i.nome} <span class="ref">P${o.pot}</span></div>
  <span class="nv">Nv 1</span><br>${i.tipos.map(t=>`<span class="chip" style="background:${TIPO[t]||'#888'}">${t.toUpperCase()}</span>`).join('')}<span class="chip" style="background:#e0b020;color:#4a2a00">⭐ SHINY</span>
  <div class="caixas"><div class="cx pc${o.pot}"><small>POTÊNCIA</small><b>P${o.pot}</b></div>
  <div class="cx ${corQ(o.q)}"><small>QUALIDADE</small><b>${fmt(o.q,3)}</b></div>
  <div class="cx ${corIV(o.iv)}"><small>IV SOMADO</small><b>${o.iv}</b><small style="display:inline">/192</small></div></div>
- ${i.base?calc(o,i.base):''}<div style="margin-top:10px;font-size:13px;color:#d9c3cc">Bônus de nascença: <b>${fmt([1,1.05,1.1,1.25,2][o.pot-1]*3,2)}×</b> nos stats (shiny 3× · potência ${['—','+5%','+10%','+25%','+100%'][o.pot-1]})</div></div>
+ ${i.base?calc(o,i.base):''}<div style="margin-top:10px;background:#2b1520;border-radius:8px;padding:10px"><b style="font-size:12px">🧬 LINHA EVOLUTIVA</b><div id="evo" style="margin-top:6px" class="mini">carregando…</div></div><div style="margin-top:10px;font-size:13px;color:#d9c3cc">Bônus de nascença: <b>${fmt([1,1.05,1.1,1.25,2][o.pot-1]*3,2)}×</b> nos stats (shiny 3× · potência ${['—','+5%','+10%','+25%','+100%'][o.pot-1]})</div></div>
  <div class="palco">${o.pot>=3?'<div class="raios"></div>':''}${o._novo?'<div class="onda"></div>':''}<div class="luz"></div><img class="sprite ${o.pot>=4?'brilha':'pop'}" src="${sprite(o.id)}"><div class="base"></div>
- <div class="nota">${fmt(o.nota,3)} <small>/ 10,0</small></div><div class="rot">${rotulo(o.nota)}</div>${o.piso?`<div style="font-size:11px;color:#a89aa0;margin-top:4px">nota pelo piso de evolução (pré-evolução +${fmt(o.piso*0.1,1)})</div>`:''}</div>`}
+ <div class="nota">${fmt(o.nota,3)} <small>/ 10,0</small></div><div class="rot">${rotulo(o.nota)}</div>${o.piso?`<div style="font-size:11px;color:#a89aa0;margin-top:4px">nota pelo piso de evolução (pré-evolução +${fmt(o.piso*0.1,1)})</div>`:''}</div>`;
+ evoP.then(est=>{if(atual===o&&document.getElementById('evo'))document.getElementById('evo').innerHTML=htmlCadeia(est,o.id)})}
 function calc(o,b){const nv=nivelSel(),s=stats(o,b,nv),mx=Math.max(...s.map(x=>x.v)),tot=s.reduce((a,x)=>a+x.v,0),hpc=Math.round(s[0].v*12);
  const sa=stats(o,b,nivelArena(nv)),pvp=sa.reduce((a,x)=>a+x.v,0);
  return `<div style="margin-top:12px;background:#2b1520;border-radius:8px;padding:10px;font-size:12px">
