@@ -333,5 +333,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 
   // O app chama `cacar`; o autoteste usa o resto.
-  window.__tiHub = { lerFicha, textoDaFicha, hashPrecificador, ehAnuncio, dadosDeXp, cacar, mesclar };
+  /** Pega o prêmio do dia do passe (a mesma mensagem do botão "Resgatar"). O servidor ignora se já foi pego. */
+  function passe() {
+    if (!ws || ws.readyState !== 1 || !campos) return false;
+    if ((Number(campos.level) || 0) < 10) return false;
+    ws.send(JSON.stringify({ t: 'passe.resgatar' }));
+    return true;
+  }
+
+  window.__tiHub = { lerFicha, textoDaFicha, hashPrecificador, ehAnuncio, dadosDeXp, cacar, mesclar, passe };
 })();

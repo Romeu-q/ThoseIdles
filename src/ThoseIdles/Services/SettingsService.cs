@@ -187,6 +187,7 @@ public sealed class AppSettings
 
     /// <summary>Ir sozinho para a melhor hunt de XP quando ela mudar.</summary>
     public bool AutoMelhorHunt { get; set; } = true;
+    public bool AutoPasse { get; set; } = true;
 
     /// <summary>Webhook do Discord para os avisos (vazio = desligado).</summary>
     public string DiscordWebhook { get; set; } = "";

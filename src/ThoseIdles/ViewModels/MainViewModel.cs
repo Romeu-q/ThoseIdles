@@ -515,7 +515,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (_fundoOcupado) return;
             _fundoOcupado = true;
-            try { await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); await MelhorHuntAutomaticaAsync(); }
+            try { await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); await MelhorHuntAutomaticaAsync(); await PasseAutomaticoAsync(); }
             catch (Exception ex) { LoggingService.Log.Info($"Fundo: {ex.Message}"); }
             finally { _fundoOcupado = false; }
         };
@@ -565,6 +565,28 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// Melhor hunt automática: quando o ranking (o mesmo da aba Caçar) aponta uma hunt melhor que a atual, a conta vai
     /// para ela, tentando de novo a cada minuto até chegar.
     /// </summary>
+    private readonly Dictionary<int, DateTime> _passeEm = new();
+    /// <summary>Pega o prêmio do dia do passe de cada conta aberta: ao conectar e de novo a cada 3 h (pega o dia novo).</summary>
+    private async Task PasseAutomaticoAsync()
+    {
+        if (!_settings.AutoPasse) return;
+        foreach (var a in Accounts)
+        {
+            var s = a.Session;
+            if (!s.IsRunning || !s.Game.Recebeu) continue;
+            if (_passeEm.TryGetValue(a.Slot, out var t) && DateTime.UtcNow - t < TimeSpan.FromHours(3)) continue;
+            try
+            {
+                if (await s.ResgatarPasseAsync())
+                {
+                    _passeEm[a.Slot] = DateTime.UtcNow;
+                    LoggingService.Log.Info($"[conta{a.Slot}] Passe: pedi o prêmio do dia.");
+                }
+            }
+            catch (Exception ex) { LoggingService.Log.Info($"[conta{a.Slot}] Passe falhou: {ex.Message}"); }
+        }
+    }
+
     private async Task MelhorHuntAutomaticaAsync()
     {
         if (!_settings.AutoMelhorHunt) return;
@@ -581,6 +603,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public bool AutoPasse { get => _settings.AutoPasse; set { _settings.AutoPasse = value; OnPropertyChanged(); SaveSettings(); } }
     public bool AutoMelhorHunt { get => _settings.AutoMelhorHunt; set { _settings.AutoMelhorHunt = value; OnPropertyChanged(); SaveSettings(); } }
     private DateTime _ultimoShinyAvisado = DateTime.Now;
     private readonly Dictionary<int, string> _alertasAvisados = new();

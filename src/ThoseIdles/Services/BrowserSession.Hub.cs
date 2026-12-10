@@ -106,6 +106,15 @@ public sealed partial class BrowserSession
         if (tem != "true") AvisarHub(false, "O jogo desta conta ainda não carregou.");
     }
 
+    /// <summary>Manda "passe.resgatar" (prêmio do dia do passe). true se a mensagem saiu.</summary>
+    public async Task<bool> ResgatarPasseAsync()
+    {
+        if (_eco is { } eco) return await eco.EnviarAsync(new { t = "passe.resgatar" });
+        if (_core is null) return false;
+        var r = await _core.ExecuteScriptAsync("(window.__tiHub && typeof window.__tiHub.passe === 'function') ? window.__tiHub.passe() : false");
+        return r == "true";
+    }
+
     private void AvisarHub(bool ok, string msg)
     {
         LoggingService.Log.Info($"[conta{Slot}] Ir caçar: {(ok ? "ok" : "não")} — {msg}");

@@ -327,6 +327,8 @@
                                       Tag="O X só esconde o app (ícone perto do relógio). Contas e lives continuam. Para fechar de vez: botão direito no ícone → Sair." />
                             <CheckBox Content="Ir sozinho para a melhor hunt" IsChecked="{Binding AutoMelhorHunt}"
                                       Tag="Quando a melhor hunt de XP mudar (o ranking da aba Caçar), a conta vai para ela, tentando de novo a cada minuto até chegar." />
+                            <CheckBox Content="Pegar o passe sozinho" IsChecked="{Binding AutoPasse}"
+                                      Tag="Pega o prêmio do dia do passe de batalha de cada conta aberta (a partir do Nv 10), ao conectar e de novo a cada 3 h." />
                             <CheckBox Content="Minimizar para a bandeja" IsChecked="{Binding MinimizeToTray}"
                                       Tag="Minimizar esconde o app no ícone perto do relógio (sai da barra de tarefas). Clique duas vezes no ícone para abrir." />
                             <CheckBox Content="Ultra economia fora da tela" IsChecked="{Binding UltraEconomy}"
