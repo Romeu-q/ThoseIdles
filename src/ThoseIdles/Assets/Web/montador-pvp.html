@@ -121,10 +121,13 @@ function inimigo_(){
  ${perigo.length?`🩸 Apanham de 2+ inimigos com super efetivo: <b>${perigo.map(a=>a.nome).join(', ')}</b> — deixe atrás ou troque.`:''}</div>`}
 // ---- jogadores (API pública do Tracker) ----
 const PROXIES=[u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
-async function api(path){const u='https://pokeidle.io'+path;for(const px of PROXIES){try{const r=await fetch(px(u));if(r.ok)return await r.json()}catch{}}throw new Error('sem acesso')}
+let _pedido=0;const _espera={};
+if(window.chrome?.webview)window.chrome.webview.addEventListener('message',e=>{const m=e.data;if(m&&_espera[m.id]){_espera[m.id](m);delete _espera[m.id]}});
+async function api(path){if(window.chrome?.webview){const id=++_pedido;const m=await new Promise((ok,falha)=>{_espera[id]=ok;window.chrome.webview.postMessage({t:'api',id,path});setTimeout(()=>falha(new Error('sem resposta do app')),20000)});if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)}
+const u='https://pokeidle.io'+path;for(const px of PROXIES){try{const r=await fetch(px(u));if(r.ok)return await r.json()}catch{}}throw new Error('sem acesso')}
 let dados=null;
 async function puxar(){const n=nick.value.trim();if(!n)return;st.textContent='buscando...';
- try{dados=await api('/tracker/api/jogador?nick='+encodeURIComponent(n))}catch{st.textContent='não consegui acessar o Tracker agora.';return}
+ try{dados=await api('/tracker/api/jogador?nick='+encodeURIComponent(n))}catch(e){st.textContent='não consegui acessar o Tracker: '+e.message;return}
  if(!dados?.jogador){st.textContent='jogador não encontrado.';return}
  st.textContent='';const j=dados.jogador,rk=dados.rank||{};
  const ps=dados.partidas||[];

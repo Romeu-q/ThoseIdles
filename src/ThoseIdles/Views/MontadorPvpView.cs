@@ -17,7 +17,8 @@ public sealed class MontadorPvpView : PaginaWebView
 public class PaginaWebView : Border
 {
     private const string Host = "https://montador.thoseidles/";
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly HttpClient Http = CriarHttp();
+    private static HttpClient CriarHttp() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(15) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("ThoseIdles"); h.DefaultRequestHeaders.Accept.ParseAdd("application/json"); return h; }
     private readonly WebView2 _web = new();
 
     private readonly string _recurso;
@@ -67,6 +68,30 @@ public class PaginaWebView : Border
                     e.Response = core.Environment.CreateWebResourceResponse(new MemoryStream(), 502, "Erro", "Content-Type: text/plain");
                 }
                 finally { def.Complete(); }
+            };
+            core.WebMessageReceived += async (_, e) =>
+            {
+                int id = 0;
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(e.WebMessageAsJson);
+                    var raiz = doc.RootElement;
+                    if (raiz.GetProperty("t").GetString() != "api") return;
+                    id = raiz.GetProperty("id").GetInt32();
+                    var path = raiz.GetProperty("path").GetString() ?? "";
+                    if (!path.StartsWith("/tracker/api/jogador?nick=")) throw new InvalidOperationException("pedido não permitido");
+                    LoggingService.Log.Info($"Montador PvP: buscando {path}");
+                    using var resp = await Http.GetAsync("https://pokeidle.io" + path);
+                    var corpo = await resp.Content.ReadAsStringAsync();
+                    LoggingService.Log.Info($"Montador PvP: resposta {(int)resp.StatusCode} ({corpo.Length} bytes)");
+                    var ok = resp.IsSuccessStatusCode && corpo.TrimStart().StartsWith("{");
+                    core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok, corpo = ok ? corpo : "", erro = ok ? "" : $"o Tracker respondeu {(int)resp.StatusCode}" }));
+                }
+                catch (Exception ex)
+                {
+                    LoggingService.Log.Info($"Montador PvP: busca falhou — {ex.Message}");
+                    if (id > 0) core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = false, corpo = "", erro = ex.Message }));
+                }
             };
             core.Navigate(Host);
         }
