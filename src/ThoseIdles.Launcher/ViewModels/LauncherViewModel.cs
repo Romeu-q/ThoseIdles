@@ -684,7 +684,7 @@ public sealed class LauncherViewModel : ObservableObject, IDisposable
             var phaseProgress = new Progress<string>(msg =>
             {
                 StatusMessage = msg;
-                if (msg.Contains("Conferindo", StringComparison.OrdinalIgnoreCase) || msg.Contains("Instalando", StringComparison.OrdinalIgnoreCase))
+                if (msg.Contains("Conferindo", StringComparison.OrdinalIgnoreCase) || msg.Contains("Instalando", StringComparison.OrdinalIgnoreCase) || msg.Contains("Procurando", StringComparison.OrdinalIgnoreCase))
                     IsIndeterminate = true;
             });
 

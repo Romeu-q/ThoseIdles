@@ -14,7 +14,7 @@ internal static class DeltaUpdate
 {
     private sealed record Manifesto(int Bloco, long Tamanho, byte[] Sha, uint[] Fraco, ulong[] Forte);
 
-    public static async Task<bool> TryAsync(string atual, string manifestUrl, string assetUrl, string part, IProgress<double>? progress, HttpClient http, CancellationToken ct)
+    public static async Task<bool> TryAsync(string atual, string manifestUrl, string assetUrl, string part, IProgress<(long Feito, long Total, double Vel)>? progress, HttpClient http, CancellationToken ct)
     {
         // atual = o ThoseIdles.exe já instalado
         if (!File.Exists(atual)) return false;
@@ -46,6 +46,8 @@ internal static class DeltaUpdate
         LauncherLog.Info($"Atualização por diferença: {origem.Count(o => o >= 0)}/{n} blocos já estão aqui; baixando {faltam / 1024} KB em {faixas.Count} pedaços.");
         if (faltam > m.Tamanho * 0.7) return false; // mudou quase tudo: o download inteiro é mais simples
 
+        progress?.Report((0, faltam, 0));
+        var relogio = System.Diagnostics.Stopwatch.StartNew();
         var baixado = new Dictionary<int, byte[]>();
         long feitos = 0;
         using var sem = new SemaphoreSlim(4);
@@ -63,7 +65,7 @@ internal static class DeltaUpdate
                 if (bytes.Length != fim - ini + 1) throw new InvalidOperationException("pedaço com tamanho errado");
                 long total;
                 lock (baixado) { baixado[f.Ini] = bytes; feitos += bytes.Length; total = feitos; }
-                progress?.Report(Math.Min(1, (double)total / Math.Max(1, faltam)));
+                progress?.Report((total, faltam, total / Math.Max(0.1, relogio.Elapsed.TotalSeconds)));
             }
             finally { sem.Release(); }
         }));

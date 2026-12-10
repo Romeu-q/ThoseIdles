@@ -153,6 +153,8 @@ function inimigo_(){
  ${perigo.length?`🩸 Apanham de 2+ inimigos com super efetivo: <b>${perigo.map(a=>a.nome).join(', ')}</b> — deixe atrás ou troque.`:''}</div>`}
 
 // ===================== SIMULADOR =====================
+// Calibrado com 18 partidas reais do Tracker (dez/2026): no jogo os Pokémon aguentam ~2,5× mais e a duração bate assim.
+const CAL={hp:2.5,dano:1,cd:1};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const NA_APP=!!window.chrome?.webview, BASE_JOGO='/jogo';
 let CAT=null,carregandoCat=null,MOD600=null;
@@ -188,7 +190,7 @@ function autoPosicionar(lista){const usadas=new Set(),pos=new Map();
 async function montarUnidades(){const c=await catalogo();const out=[];
  for(const [lado,lista] of [['eu',time],['ele',inimigo]]){const pos=autoPosicionar(lista);
   for(const p of lista){const esp=ACH(c,p);if(!esp){simst.textContent='sem dados de '+p.nome;continue}
-   const nvReal=p.nivel||100,nv=p.nivel?p.nivel:nivelArenaPvp(nvReal),st=statsArena(esp,nv,p),hp=Math.max(24,Math.round(st.hp*12));
+   const nvReal=p.nivel||100,nv=p.nivel?p.nivel:nivelArenaPvp(nvReal),st=statsArena(esp,nv,p),hp=Math.max(24,Math.round(st.hp*12*CAL.hp));
    const golpes=(esp.attacks||[]).filter(a=>(a.learnLevel??1)<=nvReal&&a.power>0).map(a=>({...a,pronto:Math.round(Math.random()*1500)}));
    const ps=pos.get(p);const y=lado==='eu'?5+ps.f:4-ps.f; // 10 fileiras: 0-4 inimigo (4 = frente dele), 5-9 seu (5 = sua frente)
    out.push({lado,p,esp,nv,st,hp,hpMax:hp,tipos:[esp.type1,esp.type2].filter(Boolean),alc:alcance(p.b),x:ps.col,y,golpes,basico:0,anda:0,dano:0,abates:0,vivo:true,velMs:Math.max(450,Math.round(1100*80/Math.max(20,esp.baseSpeed)))})}}
@@ -198,8 +200,8 @@ function passo(u,uns,t,ev){if(!u.vivo)return;const inim=uns.filter(v=>v.vivo&&v.
  const alvo=inim.reduce((m,v)=>dist(u,v)<dist(u,m)?v:m);
  if(dist(u,alvo)<=u.alc){ // ataca: golpe pronto que mais dói nesse alvo, senão o básico
   let melhor=null,md=0;for(const g of u.golpes){if(g.pronto>t)continue;const d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);if(d>md){md=d;melhor=g}}
-  let g=melhor,d=md;if(!g){if(u.basico>t)return;g={name:'Investida',power:30,category:'PHYSICAL',type:[...u.tipos,'NORMAL','FIGHTING','GROUND'].find(t=>efJ(t,alvo.tipos)>0)||'NORMAL'};d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);u.basico=t+2000}else g.pronto=t+(g.cooldownMs||10000);
-  d=Math.round(d*(0.85+Math.random()*0.15));alvo.hp-=d;u.dano+=d;
+  let g=melhor,d=md;if(!g){if(u.basico>t)return;g={name:'Investida',power:30,category:'PHYSICAL',type:[...u.tipos,'NORMAL','FIGHTING','GROUND'].find(t=>efJ(t,alvo.tipos)>0)||'NORMAL'};d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);u.basico=t+2000*CAL.cd}else g.pronto=t+(g.cooldownMs||10000)*CAL.cd;
+  d=Math.round(d*CAL.dano*(0.85+Math.random()*0.15));alvo.hp-=d;u.dano+=d;
   const e=efJ(g.type,alvo.tipos);ev&&ev({t:'golpe',u,alvo,d,g,e});
   if(alvo.hp<=0&&alvo.vivo){alvo.vivo=false;u.abates++;ev&&ev({t:'cai',u:alvo})}}
  else if(u.anda<=t){ // anda uma casa na direção do alvo, sem pisar em ninguém

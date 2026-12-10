@@ -166,7 +166,7 @@ public static class ReleaseService
                 {
                     phaseProgress?.Report("Procurando o que mudou desde a sua versão…");
                     var swd = Stopwatch.StartNew();
-                    var prog = new Progress<double>(f => progress?.Report(new DownloadProgress(f, 0, 0, 0)));
+                    var prog = new Progress<(long Feito, long Total, double Vel)>(x => { phaseProgress?.Report($"Baixando só o que mudou ({x.Total / 1048576.0:0.0} MB de {asset.Size / 1048576.0:0} MB)…"); progress?.Report(new DownloadProgress(x.Total > 0 ? (double)x.Feito / x.Total : 0, x.Feito, x.Total, x.Vel)); });
                     if (await DeltaUpdate.TryAsync(destinationPath, asset.DownloadUrl + ".zsync", asset.DownloadUrl, part, prog, http, ct))
                     {
                         await using var f = File.OpenRead(part);
