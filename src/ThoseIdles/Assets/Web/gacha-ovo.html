@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-br"><head><meta charset="utf-8"><title>Gacha de Ovo Shiny</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:"Trebuchet MS",system-ui,sans-serif;background:#4a2a33;color:#f3e9ee;margin:0;min-height:100vh}
+.wrap{max-width:820px;margin:0 auto;padding:18px}
+.topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{margin:0;font-size:22px;letter-spacing:1px;text-transform:uppercase}
+.btn{background:linear-gradient(#8a55b5 0 50%,#6d3a96 50%);color:#fff;border:2px solid #2b1520;border-radius:8px;padding:10px 18px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:inset 0 -3px 0 #0004}
+.btn.ouro{background:linear-gradient(#a8862a 0 50%,#8a6a18 50%)}.btn:disabled{opacity:.5}
+.ficha{display:grid;grid-template-columns:1fr 290px;gap:16px;background:#5a3441;border:3px solid #2b1520;border-radius:12px;padding:16px;min-height:330px}
+.nome{font-size:24px;font-weight:800;display:flex;gap:8px;align-items:center}
+.ref{background:#3a9a4a;border-radius:5px;font-size:13px;padding:1px 6px}
+.chip{display:inline-block;border-radius:5px;padding:2px 7px;font-size:11px;font-weight:800;margin:6px 4px 0 0;color:#fff;text-shadow:0 1px 0 #0006}
+.nv{background:#1e1016;border-radius:12px;padding:3px 10px;font-size:13px;font-weight:700;color:#ffd54a;display:inline-block;margin-top:6px}
+.caixas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.cx{border-radius:8px;padding:8px 10px;border:2px solid #0003}.cx small{display:block;font-size:11px;font-weight:700;opacity:.85}.cx b{font-size:20px}
+.pc1{background:#b5aaae;color:#2a1a20}.pc2{background:#5ec66a}.pc3{background:#2b9bf0}.pc4{background:#b56cf0}.pc5{background:linear-gradient(#ffd54a,#f0a500);color:#4a2a00}
+.palco{background:#1d0f15;border-radius:12px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.luz{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:200px;height:260px;background:radial-gradient(ellipse at top,var(--luz,#4fe0a0)88,transparent 70%);opacity:.55}
+.base{width:150px;height:22px;border-radius:50%;background:radial-gradient(#7a2a3a,#3a1018);margin-top:-14px}
+.sprite{width:170px;height:170px;image-rendering:pixelated;position:relative;z-index:1}
+.nota{font-size:44px;font-weight:900;color:var(--luz,#4fe0a0);text-shadow:0 0 14px var(--luz);margin-top:8px}.nota small{font-size:18px;color:#a89aa0}
+.rot{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--luz)}
+.ovo{width:110px;height:140px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff,#e9f4ff 35%,#9ec9ff 70%,#6a8fd8);box-shadow:0 0 30px #9ec9ff88;position:relative;z-index:1}
+.treme{animation:treme .11s infinite}@keyframes treme{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+.surge{animation:surge .55s ease-out}@keyframes surge{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.brilha{animation:surge .55s ease-out,br 1s infinite}@keyframes br{50%{filter:brightness(1.4) drop-shadow(0 0 12px var(--luz))}}
+.flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+.barra{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.chances{display:flex;gap:6px;justify-content:center;font-size:12px;flex-wrap:wrap}
+.chances div{background:#1e1016;border-radius:8px;padding:5px 10px;text-align:center}
+.painel{background:#3a2028;border-radius:12px;padding:12px;margin-top:12px;font-size:14px}
+#hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#hist img{width:44px;height:44px;image-rendering:pixelated;border-radius:8px;cursor:pointer}
+.t1{color:#c9bcc1}.t2{color:#6fd36f}.t3{color:#36a9ff}.t4{color:#c77dff}.t5{color:#ffd54a}
+
+.ovo{transition:filter .2s}
+.ovo .rach{position:absolute;inset:0;opacity:0;transition:opacity .15s}
+.ovo .rach svg{width:100%;height:100%}
+.metade{position:absolute;z-index:3;width:110px;height:70px;overflow:hidden;left:50%;margin-left:-55px}
+.metade .ovo{position:absolute;left:0}
+.cima{top:calc(50% - 85px)}.baixo{top:calc(50% - 15px)}.baixo .ovo{top:-70px}
+.voa-cima{animation:vc .6s cubic-bezier(.2,.7,.3,1) forwards}.voa-baixo{animation:vb .6s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes vc{to{transform:translate(-40px,-120px) rotate(-55deg);opacity:0}}
+@keyframes vb{to{transform:translate(40px,90px) rotate(40deg);opacity:0}}
+.pop{animation:pop .7s cubic-bezier(.34,1.8,.5,1) both}
+@keyframes pop{0%{transform:translateY(40px) scale(.1,.1)}35%{transform:translateY(-18px) scale(.8,1.35)}60%{transform:translateY(0) scale(1.25,.8)}80%{transform:scale(.95,1.06)}100%{transform:scale(1)}}
+.brilha{animation:pop .7s cubic-bezier(.34,1.8,.5,1) both,br 1.1s .7s infinite}
+.raios{position:absolute;width:520px;height:520px;left:50%;top:42%;margin:-260px 0 0 -260px;background:repeating-conic-gradient(var(--luz) 0 6deg,transparent 6deg 20deg);opacity:0;mask:radial-gradient(circle,#000 10%,transparent 60%);-webkit-mask:radial-gradient(circle,#000 10%,transparent 60%);animation:raios 8s linear infinite,aparece .5s .2s forwards}
+@keyframes raios{to{transform:rotate(360deg)}}@keyframes aparece{to{opacity:.35}}
+.onda{position:absolute;left:50%;top:42%;width:20px;height:20px;margin:-10px;border-radius:50%;border:4px solid var(--luz);animation:onda .7s ease-out forwards;z-index:2}
+@keyframes onda{to{transform:scale(18);opacity:0;border-width:1px}}
+.nota,.rot{animation:sobe .5s .55s both}@keyframes sobe{from{opacity:0;transform:translateY(12px)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+.caixas .cx{animation:sobe .4s both}.caixas .cx:nth-child(2){animation-delay:.1s}.caixas .cx:nth-child(3){animation-delay:.2s}
+</style></head><body><div class="wrap">
+<div class="topo"><h1>🥚 Ovo Shiny</h1><span style="font-size:13px;color:#d9c3cc" id="conta"></span></div>
+<div class="ficha" id="ficha"></div>
+<div class="barra">
+<button class="btn" id="b1" onclick="chocar(1)">🥚 Chocar 1</button>
+<button class="btn" id="b10" onclick="chocar(10)">🥚 Chocar 10</button>
+<button class="btn ouro" onclick="zerar()">Zerar</button></div>
+<div class="chances"><div class="t1">P1 · 74,5%</div><div class="t2">P2 · 20%</div><div class="t3">P3 · 5%</div><div class="t4">P4 · 0,5%</div><div class="t5">P5 · 0,005%</div></div>
+<div class="painel"><div id="resumo"></div><div id="hist"></div></div>
+</div><div class="flash" id="flash"></div><canvas id="fx"></canvas>
+<script>
+const LEND=new Set([144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,772,773,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,805,806,807,808,809,888,889,890,891,892,893,894,895,896,897,898,905,1001,1002,1003,1004,1007,1008,1009,1010,1014,1015,1016,1017,1020,1021,1022,1023,1024,1025]);
+const POOL=[];for(let i=1;i<=1025;i++)if(!LEND.has(i))POOL.push(i);
+const POT=[74.5,20,5,0.5,0.005],LUZ=['#c9bcc1','#5ee08a','#36a9ff','#c77dff','#ffd54a'];
+const BANDAS=[[0.8,0.9,5],[0.9,1,5],[1,1.1,34.03846],[1.1,1.2,20],[1.2,1.3,10],[1.3,1.4,10],[1.4,1.5,10],[1.5,1.6,5],[1.7,1.8,0.67308],[1.8,1.8,0.28846]];
+const TIPO={normal:'#a8a878',fire:'#f08030',water:'#6890f0',grass:'#78c850',electric:'#e8c020',ice:'#58c8d8',fighting:'#c03028',poison:'#a040a0',ground:'#c8a048',flying:'#a890f0',psychic:'#f85888',bug:'#a8b820',rock:'#b8a038',ghost:'#705898',dragon:'#7038f8',dark:'#705848',steel:'#b8b8d0',fairy:'#ee99ac'};
+const sprite=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${id}.png`;
+const SPR2=id=>`https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/shiny/${id}.png`;
+document.addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;const id=(im.src.match(/(\d+)\.png/)||[])[1];
+ if(id&&!im.dataset.f){im.dataset.f=1;im.src=SPR2(id)}else if(im.dataset.f!=='x'){im.dataset.f='x';im.removeAttribute('src');im.alt='sem internet';}},true);
+const cache={};
+async function info(id){if(cache[id])return cache[id];
+ try{const r=await fetch('https://pokeapi.co/api/v2/pokemon/'+id);const j=await r.json();
+  return cache[id]={nome:j.name.replace(/-.*/,'').replace(/^./,c=>c.toUpperCase()),tipos:j.types.map(t=>t.type.name),base:Object.fromEntries(j.stats.map(x=>[x.stat.name,x.base_stat])),anc:await ancestrais(id)}}
+ catch{return cache[id]={nome:'#'+id,tipos:[],base:null}}}
+async function basesDe(id){const j=await (await fetch('https://pokeapi.co/api/v2/pokemon/'+id)).json();return Object.fromEntries(j.stats.map(x=>[x.stat.name,x.base_stat]))}
+async function ancestrais(id){const out=[];try{let sp=await (await fetch('https://pokeapi.co/api/v2/pokemon-species/'+id)).json(),passos=0;
+ while(sp.evolves_from_species){passos++;const aid=+sp.evolves_from_species.url.match(/(\d+)\/?$/)[1];out.push({bases:await basesDe(aid),passos});sp=await (await fetch(sp.evolves_from_species.url)).json()}}catch{}return out}
+let todos=[],ocupado=false,atual=null;
+const sorteia=p=>{let r=Math.random()*p.reduce((a,b)=>a+b,0);for(let i=0;i<p.length;i++){if(r<p[i])return i;r-=p[i]}return 0};
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+const ST=[['hp','HP','hp',0.95],['attack','ATK','atk',0.8],['defense','DEF','def',0.8],['special-attack','SP.ATK','spAtk',0.8],['special-defense','SP.DEF','spDef',0.8],['speed','SPD','speed',0.95]];
+const MULT=[1,1.05,1.1,1.25,2];
+function nivelArena(n){return n<=150?n:Math.max(150,Math.round(150*(n/150)**0.5))}
+function stats(o,base,nv){const m=MULT[o.pot-1]*3;return ST.map(([k,r,_,e],i)=>({r,base:base[k],iv:o.ivs[i],v:Math.round((base[k]+2*o.ivs[i])*(nv/100)*Math.pow(o.q,e)*m)}))}
+function alcance(b){const f=b['special-attack']-Math.max(b.attack,b.hp);return f<=0?'🗡️ corpo a corpo':f<25?'2🏹':f<50?'3🏹':'4🏹'}
+const nivelSel=()=>Math.max(1,+document.getElementById('nivel')?.value||100);
+const fmt=(n,d)=>n.toFixed(d).replace('.',',');
+function novo(){const pot=sorteia(POT)+1,b=BANDAS[sorteia(BANDAS.map(x=>x[2]))];
+ const q=b[0]+Math.random()*(b[1]-b[0]),ivs=Array.from({length:6},()=>1+Math.floor(Math.random()*32)),iv=ivs.reduce((a,c)=>a+c,0);
+ const nota=Math.min(10,(pot-1)*1.6+(q-0.8)*3+(iv-6)/186*3+0.5);
+ return{id:POOL[Math.floor(Math.random()*POOL.length)],pot,q,iv,ivs,nota}}
+
+// ---- nota oficial (shared/nota-pokemon.mjs do jogo) ----
+const NK=['hp','atk','def','spAtk','spDef','speed'],NEX={hp:.95,atk:.8,def:.8,spAtk:.8,spDef:.8,speed:.95},REF={hp:80,atk:80,def:80,spAtk:80,spDef:80,speed:80};
+const lim=(v,a,b)=>Math.min(b,Math.max(a,v));
+function ivsDeSoma(sm){const med=Math.floor(sm/6),r=sm-med*6,o={};NK.forEach(k=>o[k]=med);for(let i=0;i<r;i++)o[NK[i%6]]++;return o}
+function somaNasc({ivs,iv,q,pot,shiny,b}){ivs=ivs||ivsDeSoma(iv);const m=MULT[pot-1]*(shiny?3:1);let s=0;for(const k of NK)s+=Math.round((b[k]+2*ivs[k])*q**NEX[k]*m);return s}
+function limF(b){const mn=somaNasc({iv:6,q:.8,pot:1,shiny:false,b}),mx=somaNasc({iv:192,q:1.8,pot:5,shiny:true,b});return{min:Math.max(1,mn),max:Math.max(mn+1,mx)}}
+function notaForca(sm,{min,max}){const x=lim(sm,min,max);return Math.round(lim(10*(Math.log(Math.max(1,x))-Math.log(min))/(Math.log(max)-Math.log(min)),0,10)*1000)/1000}
+const score=a=>lim(notaForca(somaNasc(a),limF(REF))/10,0,1);
+function notaOficial(o,base){const b={hp:base.hp,atk:base.attack,def:base.defense,spAtk:base['special-attack'],spDef:base['special-defense'],speed:base.speed};
+ const ivs=Object.fromEntries(NK.map((k,i)=>[k,o.ivs[i]]));
+ const mn=score({iv:6,q:.8,pot:1,shiny:false,b}),mx=Math.max(mn,score({iv:192,q:1.8,pot:5,shiny:true,b}));
+ const sc=lim(score({ivs,q:o.q,pot:o.pot,shiny:true,b}),mn,mx);return Math.round(10*(sc-mn)/(mx-mn)*1000)/1000}
+function notaComPiso(o,base,anc){let n=notaOficial(o,base);o.piso=null;for(const a of anc||[]){const p=Math.min(10,notaOficial(o,a.bases)+a.passos*0.1);if(p>n){n=p;o.piso=a.passos}}return Math.round(n*1000)/1000}
+const FAIXAS=[[1,'EXTREMAMENTE FRACO'],[2,'FRACO'],[3,'MEDIANO'],[4,'RAZOÁVEL'],[5,'BOM'],[6,'FORTE'],[7,'PODEROSO'],[8,'MÍTICO'],[9,'LEGENDÁRIO'],[10,'DIVINO']];
+function rotulo(n){return (FAIXAS.find(f=>n<=f[0])||FAIXAS[9])[1]}
+
+function corQ(q){return q>=1.7?'pc5':q>=1.4?'pc2':q>=1.1?'pc3':'pc1'}
+function corIV(iv){return iv>=170?'pc5':iv>=130?'pc2':iv>=90?'pc3':'pc1'}
+async function mostra(o){atual=o;const i=await info(o.id),l=LUZ[o.pot-1];if(i.base)o.nota=notaComPiso(o,i.base,i.anc);
+ ficha.style.setProperty('--luz',l);
+ ficha.innerHTML=`<div><div class="nome">✨ Shiny ${i.nome} <span class="ref">P${o.pot}</span></div>
+ <span class="nv">Nv 1</span><br>${i.tipos.map(t=>`<span class="chip" style="background:${TIPO[t]||'#888'}">${t.toUpperCase()}</span>`).join('')}<span class="chip" style="background:#e0b020;color:#4a2a00">⭐ SHINY</span>
+ <div class="caixas"><div class="cx pc${o.pot}"><small>POTÊNCIA</small><b>P${o.pot}</b></div>
+ <div class="cx ${corQ(o.q)}"><small>QUALIDADE</small><b>${fmt(o.q,3)}</b></div>
+ <div class="cx ${corIV(o.iv)}"><small>IV SOMADO</small><b>${o.iv}</b><small style="display:inline">/192</small></div></div>
+ ${i.base?calc(o,i.base):''}<div style="margin-top:10px;font-size:13px;color:#d9c3cc">Bônus de nascença: <b>${fmt([1,1.05,1.1,1.25,2][o.pot-1]*3,2)}×</b> nos stats (shiny 3× · potência ${['—','+5%','+10%','+25%','+100%'][o.pot-1]})</div></div>
+ <div class="palco">${o.pot>=3?'<div class="raios"></div>':''}${o._novo?'<div class="onda"></div>':''}<div class="luz"></div><img class="sprite ${o.pot>=4?'brilha':'pop'}" src="${sprite(o.id)}"><div class="base"></div>
+ <div class="nota">${fmt(o.nota,3)} <small>/ 10,0</small></div><div class="rot">${rotulo(o.nota)}</div>${o.piso?`<div style="font-size:11px;color:#a89aa0;margin-top:4px">nota pelo piso de evolução (pré-evolução +${fmt(o.piso*0.1,1)})</div>`:''}</div>`}
+function calc(o,b){const nv=nivelSel(),s=stats(o,b,nv),mx=Math.max(...s.map(x=>x.v)),tot=s.reduce((a,x)=>a+x.v,0),hpc=Math.round(s[0].v*12);
+ const sa=stats(o,b,nivelArena(nv)),pvp=sa.reduce((a,x)=>a+x.v,0);
+ return `<div style="margin-top:12px;background:#2b1520;border-radius:8px;padding:10px;font-size:12px">
+ <div style="display:flex;justify-content:space-between;margin-bottom:6px"><b>STATS NO NÍVEL <input id="nivel" type="number" value="${nv}" style="width:70px;background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radius:5px" onchange="mostra(atual)"></b><span>Alcance no PvP: <b>${alcance(b)}</b></span></div>
+ ${s.map(x=>`<div style="display:grid;grid-template-columns:50px 1fr 70px 80px;gap:6px;align-items:center;margin:3px 0"><span>${x.r}</span><div style="background:#1e1016;border-radius:4px;height:9px"><div style="width:${x.v/mx*100}%;height:9px;background:#4fbf6a;border-radius:4px"></div></div><b style="text-align:right">${x.v.toLocaleString('pt-BR')}</b><span style="color:${x.iv>=28?'#ffd54a':x.iv>=16?'#6fd36f':'#e07a5a'}">IV ${x.iv} · base ${x.base}</span></div>`).join('')}
+ <div style="margin-top:6px;display:flex;gap:14px;flex-wrap:wrap">Soma dos stats: <b>${tot.toLocaleString('pt-BR')}</b> · HP de combate: <b>${hpc.toLocaleString('pt-BR')}</b> · No PvP conta como Nv ${nivelArena(nv)} (soma ${pvp.toLocaleString('pt-BR')})</div>
+ <div style="margin-top:4px;color:#a89aa0">Fórmula do jogo: (base + 2×IV) × nível/100 × qualidade^(0,95 HP/SPD · 0,8 resto) × ${fmt(MULT[o.pot-1]*3,2)}</div></div>`}
+function chocando(){ficha.style.setProperty('--luz','#9ec9ff');
+ ficha.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">Chocando...</div><div class="palco"><div class="luz"></div><div class="ovo" id="ovoA"><div class="rach" id="rach"><svg viewBox="0 0 110 140"><path d="M20 70 L35 60 L45 75 L58 58 L70 74 L82 60 L92 70" stroke="#3a2a55" stroke-width="3" fill="none"/><path d="M45 75 L42 90 M70 74 L74 88" stroke="#3a2a55" stroke-width="2" fill="none"/></svg></div></div><div class="base"></div></div>`}
+// --- juice ---
+let trauma=0,tt=0;
+function tremor(a){trauma=Math.min(1,trauma+a)}
+(function loop(){trauma=Math.max(0,trauma-0.025);tt+=0.5;const k=trauma*trauma;
+ ficha.style.transform=k?`translate(${14*k*Math.sin(tt*1.7)}px,${9*k*Math.sin(tt*2.3)}px) rotate(${1.5*k*Math.sin(tt*1.1)}deg)`:'';requestAnimationFrame(loop)})();
+const cv=fx,cx2=cv.getContext('2d');let parts=[];
+function resize(){cv.width=innerWidth;cv.height=innerHeight}resize();addEventListener('resize',resize);
+function explode(cor,n,forca){const pal=document.querySelector('.palco');if(!pal)return;const r=pal.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height*.42;
+ for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(2+Math.random()*6)*forca;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,vida:1,cor:Math.random()<.3?'#fff':cor,t:2+Math.random()*4,est:Math.random()<.4})}}
+(function draw(){cx2.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.vida>0);
+ for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.vx*=0.985;p.vida-=0.014;cx2.globalAlpha=Math.max(0,p.vida);cx2.fillStyle=p.cor;
+  if(p.est){cx2.font=`${p.t*4}px serif`;cx2.fillText('✦',p.x,p.y)}else{cx2.beginPath();cx2.arc(p.x,p.y,p.t,0,7);cx2.fill()}}
+ cx2.globalAlpha=1;requestAnimationFrame(draw)})();
+async function balanca(ms,max){const ovo=document.getElementById('ovoA');const t0=performance.now();
+ while(performance.now()-t0<ms){const f=(performance.now()-t0)/ms,ang=Math.sin(f*f*60)*(4+max*f);ovo.style.transform=`rotate(${ang}deg) scale(${1+0.06*f},${1-0.04*f})`;
+  ovo.style.filter=`brightness(${1+f*0.6}) drop-shadow(0 0 ${f*25}px var(--luz))`;if(f>.55)document.getElementById('rach').style.opacity=1;await espera(16)}
+ // pausa dramática (hit-stop)
+ ovo.style.transform='scale(1.15,.88)';await espera(max>14?260:120)}
+async function chocar(n){if(ocupado)return;ocupado=b1.disabled=b10.disabled=true;
+ const res=Array.from({length:n},novo),melhor=res.reduce((m,o)=>o.pot>m.pot||(o.pot==m.pot&&o.nota>m.nota)?o:m);
+ res.forEach(o=>info(o.id));chocando();
+ const tier=melhor.pot;
+ // dica de raridade: a cor da luz muda durante o suspense nos raros
+ if(tier>=3)setTimeout(()=>ficha.style.setProperty('--luz',LUZ[tier-1]),700);
+ await balanca(tier>=4?2300:tier==3?1600:1000,[6,8,14,22,30][tier-1]);
+ flash.style.transition='none';flash.style.background=tier>=3?LUZ[tier-1]:'#fff';flash.style.opacity=[.35,.45,.75,.9,1][tier-1];
+ requestAnimationFrame(()=>{flash.style.transition='opacity .45s';flash.style.opacity=0});
+ tremor([.35,.45,.65,.85,1][tier-1]);
+ melhor._novo=true;todos.push(...res);await mostra(melhor);melhor._novo=false;
+ explode(LUZ[tier-1],[25,40,70,130,220][tier-1],[1,1.1,1.3,1.6,2][tier-1]);
+ if(tier>=4)setTimeout(()=>{explode(LUZ[tier-1],100,1.4);tremor(.5)},350);
+ if(tier==5)setTimeout(()=>{explode('#fff',150,2.2);tremor(.7)},750);
+ resumo_();ocupado=b1.disabled=b10.disabled=false}
+function zerar(){todos=[];ficha.innerHTML='<div style="display:flex;align-items:center;justify-content:center;color:#d9c3cc">Clique em Chocar para abrir um ovo shiny.</div><div class="palco"><div class="luz"></div><div class="ovo"></div><div class="base"></div></div>';resumo_()}
+function resumo_(){const n=todos.length;conta.textContent=n?`${n} ovos · ${n*10} fragmentos · ${n*48}h`:'';
+ resumo.innerHTML=n?[1,2,3,4,5].map(p=>{const c=todos.filter(o=>o.pot==p).length;return `<span class="t${p}"><b>P${p}</b> ${c} (${fmt(c/n*100,1)}%)</span>`}).join(' · ')+` · Q≥1,7: <b>${todos.filter(o=>o.q>=1.7).length}</b> · IV≥160: <b>${todos.filter(o=>o.iv>=160).length}</b>`:'Nenhum ovo aberto ainda.';
+ hist.innerHTML=todos.slice(-60).reverse().map((o,i)=>`<img src="${sprite(o.id)}" title="P${o.pot} · Q ${fmt(o.q,3)} · IV ${o.iv}" style="background:${LUZ[o.pot-1]}33;outline:2px solid ${LUZ[o.pot-1]}" onclick="mostra(todos[${todos.length-1-i}])">`).join('')}
+zerar();
+</script></body></html>

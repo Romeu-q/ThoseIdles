@@ -9,7 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>ThoseIdles</AssemblyName>
     <RootNamespace>ThoseIdles</RootNamespace>
-    <Version>2.0.8</Version>
+    <Version>2.0.9</Version>
     <Product>ThoseIdles</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Ícone do .exe (Explorer, atalhos, barra de tarefas). Gerado por tools/make-icon.ps1. -->
@@ -44,6 +44,8 @@
     <Resource Include="Assets\Fonts\PixelifySans.ttf" />
     <!-- Exportar shinies: o MESMO script da extensão do Chrome (extensions/shiny-export). -->
     <EmbeddedResource Include="..\..\extensions\shiny-export\shiny-export.js" LogicalName="ShinyExport.js" />
+    <EmbeddedResource Include="Assets\Web\montador-pvp.html" LogicalName="MontadorPvp.html" />
+    <EmbeddedResource Include="Assets\Web\gacha-ovo.html" LogicalName="GachaOvo.html" />
     <EmbeddedResource Include="..\..\extensions\shared\ti-ui.js" LogicalName="TiUi.js" />
     <!-- PokéIdle Hub: botões na ficha que abrem pokeidleguide.io numa janela do app (só do app). -->
     <EmbeddedResource Include="..\..\extensions\pokeidle-hub\pokeidle-hub.js" LogicalName="PokeIdleHub.js" />

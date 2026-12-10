@@ -233,6 +233,12 @@
                     <Button Command="{Binding AbrirObjetivosCommand}" ToolTip="Diárias e semanais do jogo">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73A;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Objetivos" /></StackPanel>
                     </Button>
+                    <Button Command="{Binding AbrirPvpCommand}" ToolTip="Monte times do PvP e puxe os times de qualquer jogador pelo nick">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Montador PvP" /></StackPanel>
+                    </Button>
+                    <Button Command="{Binding AbrirOvoCommand}" ToolTip="Simulador de chocar ovo shiny com a nota oficial">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE734;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Gacha de ovo" /></StackPanel>
+                    </Button>
                     <DockPanel Margin="10,4,10,4">
                         <TextBlock DockPanel.Dock="Right" Text="{Binding TwitchLivesText}" FontSize="11.5" Foreground="#71717A" VerticalAlignment="Center" />
                         <Ellipse Width="8" Height="8" Fill="#9146FF" Margin="0,0,10,0" VerticalAlignment="Center" />

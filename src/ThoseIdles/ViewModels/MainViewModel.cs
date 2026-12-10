@@ -623,7 +623,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public event Action<string?>? AbrirPagina;
     public ICommand AbrirCanaisCommand => _abrirCanais ??= new RelayCommand(_ => AbrirPagina?.Invoke("canais"));
     public ICommand AbrirObjetivosCommand => _abrirObj ??= new RelayCommand(_ => AbrirPagina?.Invoke("objetivos"));
-    private ICommand? _abrirCanais, _abrirObj;
+    public ICommand AbrirPvpCommand => _abrirPvp ??= new RelayCommand(_ => AbrirPagina?.Invoke("pvp"));
+    public ICommand AbrirOvoCommand => _abrirOvo ??= new RelayCommand(_ => AbrirPagina?.Invoke("ovo"));
+    private ICommand? _abrirCanais, _abrirObj, _abrirPvp, _abrirOvo;
     public bool RunInBackground { get => _settings.RunInBackground; set { _settings.RunInBackground = value; OnPropertyChanged(); SaveSettings(); } }
     public bool UltraEconomy { get => _settings.UltraEconomy; set { _settings.UltraEconomy = value; OnPropertyChanged(); SaveSettings(); } }
     public int[] FpsOptions { get; } = { 15, 30, 60, 0 };

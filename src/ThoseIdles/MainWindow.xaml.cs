@@ -35,9 +35,11 @@ public partial class MainWindow : Window
             {
                 "canais" => new ThoseIdles.Views.CanaisView(vm),
                 "objetivos" => new ThoseIdles.Views.ObjetivosView(vm.Settings, vm.SalvarConfig),
+                "pvp" => new ThoseIdles.Views.MontadorPvpView(),
+                "ovo" => new ThoseIdles.Views.PaginaWebView("GachaOvo.html"),
                 _ => null,
             };
-            PaginaTitulo.Text = qual == "canais" ? "Canais e metas" : "Objetivos";
+            PaginaTitulo.Text = qual switch { "canais" => "Canais e metas", "pvp" => "Montador de time PvP", "ovo" => "Gacha de ovo shiny", _ => "Objetivos" };
             PaginaPainel.Visibility = PaginaConteudo.Content is null ? Visibility.Collapsed : Visibility.Visible;
         };
         // "Minimizar para a bandeja": minimizar esconde no ícone perto do relógio.

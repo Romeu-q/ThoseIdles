@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Montador de Time PvP · PokeIdle</title>
+<style>
+*{box-sizing:border-box}body{font-family:"Trebuchet MS",system-ui,sans-serif;background:#4a2a33;color:#f3e9ee;margin:0}
+.wrap{max-width:1150px;margin:0 auto;padding:18px}h1{margin:0 0 4px;font-size:24px}.sub{color:#d9c3cc;font-size:13px;margin-bottom:14px}
+.card{background:#5a3441;border:3px solid #2b1520;border-radius:12px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:1px}
+input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radius:7px;padding:8px;font-size:14px}
+.btn{background:linear-gradient(#8a55b5 0 50%,#6d3a96 50%);color:#fff;border:2px solid #2b1520;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.btn.peq{padding:4px 9px;font-size:12px}.btn.ouro{background:linear-gradient(#a8862a 0 50%,#8a6a18 50%)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.time{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slot{background:#1e1016;border-radius:10px;padding:8px;text-align:center;min-height:150px;position:relative}
+.slot img{width:72px;height:72px;image-rendering:pixelated}.slot .n{font-weight:800;font-size:13px}.slot .x{position:absolute;top:4px;right:6px;cursor:pointer;color:#c99}
+.chip{display:inline-block;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;margin:2px 1px;color:#fff;text-shadow:0 1px 0 #0006}
+.alc{font-size:12px;margin-top:3px}
+.tab{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;font-size:11px}
+.tab div{border-radius:5px;padding:4px 2px;text-align:center}
+.tabuleiro{display:grid;grid-template-columns:repeat(6,46px);gap:4px;justify-content:center;background:#2b6fb8;padding:10px;border-radius:12px}
+.casa{width:46px;height:46px;background:#c98a4f;border-radius:5px;display:flex;align-items:center;justify-content:center}
+.casa.vazia{background:transparent}.casa img{width:44px;height:44px;image-rendering:pixelated}
+.partida{background:#1e1016;border-radius:10px;padding:8px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.partida img{width:40px;height:40px;image-rendering:pixelated}.v{color:#6fd36f;font-weight:800}.d{color:#e07a5a;font-weight:800}
+.lista{max-height:460px;overflow:auto}.mini{font-size:12px;color:#d9c3cc}
+.sug{background:#1e1016;border-radius:8px;padding:8px;margin-top:6px;font-size:13px}
+#busca-res{position:absolute;background:#1e1016;border:1px solid #6b4a5a;border-radius:8px;max-height:260px;overflow:auto;z-index:5;width:260px}
+#busca-res div{padding:6px 8px;cursor:pointer}#busca-res div:hover{background:#3a2028}
+</style></head><body><div class="wrap">
+<h1>⚔️ Montador de Time PvP</h1>
+<div class="sub">Monte seu time, veja alcance, fraquezas e posição no tabuleiro — e puxe os times de qualquer jogador pelo nick (dados do Tracker oficial).</div>
+
+<div class="card"><h2>🔎 Puxar times de um jogador</h2>
+<input id="nick" placeholder="nick do jogador" onkeydown="if(event.key==='Enter')puxar()"> <button class="btn" onclick="puxar()">Buscar</button>
+<span id="st" class="mini"></span>
+<div id="jog"></div></div>
+
+<div class="grid2">
+<div class="card"><h2>🧩 Seu time (até 5)</h2>
+<div style="position:relative;margin-bottom:10px"><input id="busca" placeholder="adicionar Pokémon (nome)" oninput="buscar()" style="width:260px"><div id="busca-res"></div></div>
+<div class="time" id="time"></div>
+<h2 style="margin-top:14px">🛡️ Fraquezas e resistências do time</h2><div class="mini" style="margin-bottom:6px">Para cada tipo de ataque: quantos do time levam dano dobrado (vermelho) e quantos resistem (verde).</div>
+<div class="tab" id="defesa"></div>
+<div id="conselho"></div></div>
+
+<div class="card"><h2>📍 Posição sugerida</h2>
+<div class="mini" style="margin-bottom:8px">Regra do Auto-posicionar: corpo a corpo na frente, cada atirador na fileira do seu alcance (2🏹 na 2ª, 3🏹 na 3ª, 4🏹 na 4ª). O mais forte protege o atirador de 4 casas.</div>
+<div class="tabuleiro" id="tabuleiro"></div>
+<h2 style="margin-top:14px">⚔️ Contra quem você bate bem</h2><div class="tab" id="ataque"></div></div>
+</div>
+</div>
+<script>
+const TIPOS=['normal','fire','water','grass','electric','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
+const COR={normal:'#a8a878',fire:'#f08030',water:'#6890f0',grass:'#78c850',electric:'#e8c020',ice:'#58c8d8',fighting:'#c03028',poison:'#a040a0',ground:'#c8a048',flying:'#a890f0',psychic:'#f85888',bug:'#a8b820',rock:'#b8a038',ghost:'#705898',dragon:'#7038f8',dark:'#705848',steel:'#b8b8d0',fairy:'#ee99ac'};
+// tabela de efetividade (atacante -> defensor)
+const E={normal:{rock:.5,ghost:0,steel:.5},fire:{fire:.5,water:.5,grass:2,ice:2,bug:2,rock:.5,dragon:.5,steel:2},water:{fire:2,water:.5,grass:.5,ground:2,rock:2,dragon:.5},grass:{fire:.5,water:2,grass:.5,poison:.5,ground:2,flying:.5,bug:.5,rock:2,dragon:.5,steel:.5},electric:{water:2,grass:.5,electric:.5,ground:0,flying:2,dragon:.5},ice:{fire:.5,water:.5,grass:2,ice:.5,ground:2,flying:2,dragon:2,steel:.5},fighting:{normal:2,ice:2,poison:.5,flying:.5,psychic:.5,bug:.5,rock:2,ghost:0,dark:2,steel:2,fairy:.5},poison:{grass:2,poison:.5,ground:.5,rock:.5,ghost:.5,steel:0,fairy:2},ground:{fire:2,grass:.5,electric:2,poison:2,flying:0,bug:.5,rock:2,steel:2},flying:{grass:2,electric:.5,fighting:2,bug:2,rock:.5,steel:.5},psychic:{fighting:2,poison:2,psychic:.5,dark:0,steel:.5},bug:{fire:.5,grass:2,fighting:.5,poison:.5,flying:.5,psychic:2,ghost:.5,dark:2,steel:.5,fairy:.5},rock:{fire:2,ice:2,fighting:.5,ground:.5,flying:2,bug:2,steel:.5},ghost:{normal:0,psychic:2,ghost:2,dark:.5},dragon:{dragon:2,steel:.5,fairy:0},dark:{fighting:.5,psychic:2,ghost:2,dark:.5,fairy:.5},steel:{fire:.5,water:.5,electric:.5,ice:2,rock:2,steel:.5,fairy:2},fairy:{fire:.5,fighting:2,poison:.5,dragon:2,dark:2,steel:.5}};
+const ef=(a,ds)=>ds.reduce((m,d)=>m*((E[a]||{})[d]??1),1);
+const PT={normal:'NORMAL',fire:'FIRE',water:'WATER',grass:'GRASS',electric:'ELECTRIC',ice:'ICE',fighting:'FIGHTING',poison:'POISON',ground:'GROUND',flying:'FLYING',psychic:'PSYCHIC',bug:'BUG',rock:'ROCK',ghost:'GHOST',dragon:'DRAGON',dark:'DARK',steel:'STEEL',fairy:'FAIRY'};
+const sprite=(id,sh)=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${sh?'shiny/':''}${id}.png`;
+let NOMES=[];fetch('https://pokeapi.co/api/v2/pokemon-species?limit=1025').then(r=>r.json()).then(j=>NOMES=j.results.map((x,i)=>({id:i+1,nome:x.name})));
+const cache={};
+async function especie(chave){ // chave: id nacional ou nome
+ const k=String(chave).toLowerCase().replace(/^(mega|hard|brave|furious|psy|alolan|galarian)\s+/,'').replace(/\s+/g,'-');
+ if(cache[k])return cache[k];
+ try{const j=await (await fetch('https://pokeapi.co/api/v2/pokemon/'+k)).json();const b=Object.fromEntries(j.stats.map(x=>[x.stat.name,x.base_stat]));
+  return cache[k]={id:j.id,nome:j.name.replace(/^./,c=>c.toUpperCase()),tipos:j.types.map(t=>t.type.name),b}}catch{return cache[k]=null}}
+function alcance(b){const f=b['special-attack']-Math.max(b.attack,b.hp);return f<=0?1:f<25?2:f<50?3:4}
+const ALC=['','🗡️','2🏹','3🏹','4🏹'];
+let time=[];
+async function add(chave,extra={}){if(time.length>=5)return alert('Time cheio (5).');const e=await especie(chave);if(!e)return alert('Não achei: '+chave);time.push({...e,...extra});desenha()}
+function rem(i){time.splice(i,1);desenha()}
+function buscar(){const q=busca.value.toLowerCase().trim();const r=document.getElementById('busca-res');if(q.length<2){r.innerHTML='';return}
+ r.innerHTML=NOMES.filter(n=>n.nome.includes(q)).slice(0,12).map(n=>`<div onclick="add(${n.id});busca.value='';document.getElementById('busca-res').innerHTML=''"><img src="${sprite(n.id)}" style="width:28px;vertical-align:middle">${n.nome}</div>`).join('')}
+const chip=t=>`<span class="chip" style="background:${COR[t]}">${PT[t]}</span>`;
+function desenha(){
+ document.getElementById('time').innerHTML=Array.from({length:5},(_,i)=>{const p=time[i];if(!p)return '<div class="slot" style="opacity:.4;display:flex;align-items:center;justify-content:center">vazio</div>';
+  return `<div class="slot"><span class="x" onclick="rem(${i})">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.shiny?'✨ ':''}${p.nome}</div>${p.nivel?`<div class="mini">Nv ${p.nivel}</div>`:''}${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
+ // defesa
+ let fracos=[];
+ document.getElementById('defesa').innerHTML=TIPOS.map(a=>{const ms=time.map(p=>ef(a,p.tipos)),w=ms.filter(m=>m>1).length,r=ms.filter(m=>m<1).length,quatro=ms.filter(m=>m>=4).length;
+  if(w>=3||(w-r>=2))fracos.push(a);
+  const bg=w>r?`rgba(224,90,70,${.25+.15*(w-r)})`:r>w?`rgba(80,200,110,${.2+.12*(r-w)})`:'#1e1016';
+  return `<div style="background:${bg}">${chip(a)}<br>${w?`<b style="color:#ff9a8a">${w}× fraco</b>${quatro?' (4×)':''}`:''}${r?`<br><b style="color:#8fe0a0">${r} resiste</b>`:''}</div>`}).join('');
+ // ataque (STAB)
+ const at=TIPOS.map(d=>{const best=Math.max(0,...time.map(p=>Math.max(...p.tipos.map(t=>ef(t,[d])))));return{d,best}});
+ document.getElementById('ataque').innerHTML=at.map(({d,best})=>`<div style="background:${best>=2?'rgba(80,200,110,.35)':best<1?'rgba(224,90,70,.35)':'#1e1016'}">${chip(d)}<br>${time.length?(best>=2?'<b style="color:#8fe0a0">super efetivo</b>':best<1?'<b style="color:#ff9a8a">ninguém bate bem</b>':'normal'):''}</div>`).join('');
+ const semCobertura=at.filter(x=>x.best<2).map(x=>x.d);
+ document.getElementById('conselho').innerHTML=time.length?`<div class="sug">${fracos.length?`⚠️ Time fraco contra: ${fracos.map(chip).join('')} — considere trocar alguém por um Pokémon que resista a isso.`:'✅ Nenhuma fraqueza grande no time.'}<br>${semCobertura.length?`🎯 Ninguém do time bate super efetivo em: ${semCobertura.map(chip).join('')}`:'🎯 Cobertura completa de tipos!'}</div>`:'';
+ tabuleiro_()}
+function tabuleiro_(){ // 5 fileiras x 6 colunas; fileira 0 = frente
+ const g=Array.from({length:5},()=>Array(6).fill(null));const centro=[2,3,1,4,0,5];
+ const ord=[...time].sort((a,b)=>alcance(a.b)-alcance(b.b));
+ for(const p of ord){let f=alcance(p.b)-1;for(let tent=0;tent<5;tent++){const r=Math.min(4,f+tent);const c=centro.find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
+ document.getElementById('tabuleiro').innerHTML=g.map(l=>l.map(p=>`<div class="casa">${p?`<img src="${sprite(p.id,p.shiny)}" title="${p.nome} ${ALC[alcance(p.b)]}">`:''}</div>`).join('')).join('')}
+// ---- jogadores (API pública do Tracker) ----
+const PROXIES=[u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
+async function api(path){if(location.host==='montador.thoseidles'){const r=await fetch('/api'+path.replace('/tracker/api',''));if(!r.ok)throw new Error(r.status);return await r.json()}const u='https://pokeidle.io'+path;for(const px of PROXIES){try{const r=await fetch(px(u));if(r.ok)return await r.json()}catch{}}throw new Error('sem acesso')}
+let dados=null;
+async function puxar(){const n=nick.value.trim();if(!n)return;st.textContent='buscando...';
+ try{dados=await api('/tracker/api/jogador?nick='+encodeURIComponent(n))}catch{st.textContent='não consegui acessar o Tracker agora.';return}
+ if(!dados?.jogador){st.textContent='jogador não encontrado.';return}
+ st.textContent='';const j=dados.jogador,rk=dados.rank||{};
+ const ps=dados.partidas||[];
+ const linha=(t,nomeTime)=>t.pks.map(p=>`<img title="${p.nome} Nv ${p.nivel}" src="${p.id<=1025?sprite(p.id,p.shiny):''}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${p.nome}',className:'mini'}))">`).join('');
+ const usar=(i,lado)=>`<button class="btn peq" onclick="usarTime(${i},'${lado}')">usar</button>`;
+ document.getElementById('jog').innerHTML=`<div style="margin:10px 0"><b style="font-size:18px">${j.nick}</b> · Nv ${j.nivel}${j.guild?' · '+j.guild.nome:''} · <b>${rk.rotulo||''}</b> ${rk.pontos?'· '+rk.pontos+' PR':''} ${rk.winrate!=null?'· '+(rk.winrate*100).toFixed(0)+'% vitórias':''}</div>
+ <div class="lista">${ps.map((p,i)=>`<div class="partida"><span class="${p.venci?'v':'d'}">${p.venci?'Vitória':'Derrota'}</span><span class="mini">vs ${p.oponente?.nick||'?'}</span>
+  <span>${linha(p.eu)}</span>${usar(i,'eu')}<span class="mini">×</span><span>${linha(p.ele)}</span>${usar(i,'ele')}</div>`).join('')||'<div class="mini">Sem partidas recentes.</div>'}</div>`}
+async function usarTime(i,lado){const t=dados.partidas[i][lado].pks;time=[];
+ for(const p of t){const e=await especie(p.id<=1025?p.id:p.nome);if(e)time.push({...e,nome:p.nome,shiny:!!p.shiny,nivel:p.nivel})}desenha();scrollTo({top:document.getElementById('time').offsetTop-80,behavior:'smooth'})}
+desenha();
+const q=new URLSearchParams(location.search).get('nick');if(q){nick.value=q;puxar()}
+</script></body></html>
