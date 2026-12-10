@@ -18,6 +18,7 @@ public class PaginaWebView : Border
 {
     private const string Host = "https://montador.thoseidles/";
     private static readonly HttpClient Http = CriarHttp();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> Cache = new();
     private static HttpClient CriarHttp() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(15) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("ThoseIdles"); h.DefaultRequestHeaders.Accept.ParseAdd("application/json"); return h; }
     private readonly WebView2 _web = new();
 
@@ -44,7 +45,22 @@ public class PaginaWebView : Border
                 try
                 {
                     var uri = new Uri(e.Request.Uri);
-                    if (uri.AbsolutePath.StartsWith("/api/jogador"))
+                    if (System.Text.RegularExpressions.Regex.IsMatch(uri.AbsolutePath, @"^/jogo/(assets/creatures[\w-]*\.json|shared/[\w-]+\.mjs)$"))
+                    {
+                        // Catálogo de espécies/golpes e módulos do jogo (para o simulador de luta), pelo mesmo endereço da página.
+                        var caminho = uri.AbsolutePath["/jogo".Length..];
+                        if (!Cache.TryGetValue(caminho, out var dados))
+                        {
+                            using var r = await Http.GetAsync("https://pokeidle.io" + caminho);
+                            r.EnsureSuccessStatusCode();
+                            dados = await r.Content.ReadAsByteArrayAsync();
+                            Cache[caminho] = dados;
+                            LoggingService.Log.Info($"Montador PvP: baixou {caminho} ({dados.Length / 1024} KB)");
+                        }
+                        var tipo = caminho.EndsWith(".mjs") ? "text/javascript" : "application/json";
+                        e.Response = core.Environment.CreateWebResourceResponse(new MemoryStream(dados), 200, "OK", $"Content-Type: {tipo}; charset=utf-8");
+                    }
+                    else if (uri.AbsolutePath.StartsWith("/api/jogador"))
                     {
                         var nick = System.Web.HttpUtility.ParseQueryString(uri.Query)["nick"] ?? "";
                         var url = "https://pokeidle.io/tracker/api/jogador?nick=" + Uri.EscapeDataString(nick.Trim());

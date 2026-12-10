@@ -27,6 +27,23 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 #busca-res div{padding:6px 8px;cursor:pointer}#busca-res div:hover{background:#3a2028}
 .topo-arena{position:absolute;top:0;left:50%;width:150px;height:26px;margin-left:-75px;background:#e9edf2;border-radius:0 0 80px 80px}
 .bola-arena{position:absolute;bottom:6px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#4aa3ff;border:2px solid #fff}
+
+#sim{position:relative;margin:0 auto;background:linear-gradient(#b8402b 0 50%,#2b6fb8 50%);border-radius:14px;padding:8px;width:max-content}
+#sim .grade{display:grid;grid-template-columns:repeat(8,46px);grid-auto-rows:46px;gap:3px}
+#sim .c{background:#c98a4f55;border-radius:5px}#sim .c.fora{background:transparent}
+.un{position:absolute;width:46px;height:46px;transition:left .35s linear,top .35s linear;z-index:2}
+.un img{width:46px;height:46px;image-rendering:pixelated}.un.ini img{transform:scaleY(-1) scaleX(-1)}
+.un .hp{position:absolute;left:3px;right:3px;top:-5px;height:5px;background:#000a;border-radius:3px;overflow:hidden}
+.un .hp i{display:block;height:100%;background:#4fdc6a;transition:width .2s}.un.ini .hp i{background:#ff6a5a}
+.un.morto{opacity:0;transition:opacity .6s}
+.un.bate{animation:bump .22s ease-out}
+.un.leva img{animation:leva .25s}
+@keyframes leva{0%,100%{filter:none}40%{filter:brightness(3) saturate(0)}}
+.dmg{position:absolute;font-weight:900;font-size:14px;color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000;z-index:5;pointer-events:none;animation:sobeDmg .9s ease-out forwards}
+.dmg.forte{color:#ffd54a;font-size:18px}.dmg.fraco{color:#bbb;font-size:12px}
+@keyframes sobeDmg{0%{transform:translate(-50%,0) scale(.6);opacity:0}20%{transform:translate(-50%,-10px) scale(1.2);opacity:1}100%{transform:translate(-50%,-38px) scale(1);opacity:0}}
+.golpe{position:absolute;padding:2px 8px;border-radius:8px;background:#000c;font-size:11px;font-weight:800;color:#ffd54a;z-index:6;animation:sobeDmg 1.4s ease-out forwards;white-space:nowrap}
+.proj{position:absolute;width:10px;height:10px;border-radius:50%;z-index:4;pointer-events:none;transition:left .18s linear,top .18s linear;box-shadow:0 0 10px currentColor}
 </style></head><body><div class="wrap">
 <h1>⚔️ Montador de Time PvP</h1>
 <div class="sub">Monte seu time, veja alcance, fraquezas e posição no tabuleiro — e puxe os times de qualquer jogador pelo nick (dados do Tracker oficial).</div>
@@ -56,6 +73,11 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 <h2 style="margin-top:14px">⚔️ Duelo de tipos (seu time × inimigo)</h2>
 <div class="mini" style="margin-bottom:6px">Cada célula: o melhor golpe de tipo do seu Pokémon contra o inimigo (verde = super efetivo) / o melhor dele contra você (vermelho = você leva super efetivo).</div>
 <div id="duelo"></div><div id="duelo-dica"></div></div>
+<div class="card" id="simcard"><h2>🎮 Simulador de luta</h2>
+<div class="mini">Usa os golpes reais de cada espécie (catálogo do jogo), a fórmula de dano do jogo, o nível da arena e o HP de combate. Quem anda, quem mira e as passivas rodam no servidor: aqui é uma aproximação. IV/qualidade/potência que o Tracker não mostra: <b>IV 16 em cada stat, qualidade 1,2, P1</b>.</div>
+<div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="simular(true)">▶ Assistir a luta</button><button class="btn ouro" onclick="simularVarias(200)">🎲 Simular 200 lutas</button>
+<label class="mini">velocidade <select id="vel"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label><span id="simst" class="mini"></span></div>
+<div id="sim"></div><div id="simres"></div></div>
 </div>
 <script>
 const TIPOS=['normal','fire','water','grass','electric','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
@@ -96,7 +118,7 @@ function desenha(){
  document.getElementById('conselho').innerHTML=time.length?`<div class="sug">${fracos.length?`⚠️ Time fraco contra: ${fracos.map(chip).join('')} — considere trocar alguém por um Pokémon que resista a isso.`:'✅ Nenhuma fraqueza grande no time.'}<br>${semCobertura.length?`🎯 Ninguém do time bate super efetivo em: ${semCobertura.map(chip).join('')}`:'🎯 Cobertura completa de tipos!'}</div>`:'';
  tabuleiro_();inimigo_()}
 const FORMA=[[1,6],[0,8],[0,8],[2,4],[2,4]]; // fileira 0 = frente; [primeira coluna, casas] em 8 colunas
-function posicionar(lista){const g=FORMA.map(()=>Array(8).fill(null));
+function posicionar(lista){const g=FORMA.map(()=>Array(8).fill(null));if(typeof autoPosicionar==='function'){for(const [p,c] of autoPosicionar(lista))g[c.f][c.col]=p;return g}
  const ordemCentro=(ini,n)=>Array.from({length:n},(_,k)=>ini+k).sort((a,b)=>Math.abs(a-3.5)-Math.abs(b-3.5));
  for(const p of [...lista].sort((a,b)=>alcance(a.b)-alcance(b.b))){const f=alcance(p.b)-1;for(let t=0;t<5;t++){const r=Math.min(4,f+t);const c=ordemCentro(...FORMA[r]).find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
  return g}
@@ -129,6 +151,97 @@ function inimigo_(){
  🏆 Seu melhor contra esse time: <b>${meu[0].a.nome}</b>${meu.length>1?` · pior: <b>${meu[meu.length-1].a.nome}</b>`:''}<br>
  ${semResp.length?`⚠️ Ninguém seu bate super efetivo em: <b>${semResp.map(b=>b.nome).join(', ')}</b>`:'✅ Você tem resposta super efetiva para todos do time inimigo.'}<br>
  ${perigo.length?`🩸 Apanham de 2+ inimigos com super efetivo: <b>${perigo.map(a=>a.nome).join(', ')}</b> — deixe atrás ou troque.`:''}</div>`}
+
+// ===================== SIMULADOR =====================
+const NA_APP=!!window.chrome?.webview, BASE_JOGO='/jogo';
+let CAT=null,carregandoCat=null,MOD600=null;
+async function catalogo(){if(CAT)return CAT;if(carregandoCat)return carregandoCat;
+ carregandoCat=(async()=>{simst.textContent='baixando golpes do jogo…';
+  const pega=async f=>{try{const r=await fetch(`${BASE_JOGO}/assets/${f}.json`);return r.ok?await r.json():null}catch{return null}};
+  const [cr,novos,formas,outl,ov]=await Promise.all(['creatures','creatures-novos','creatures-formas','creatures-outland-novos','creatures-audit-overrides'].map(pega));
+  if(!cr)throw new Error('não consegui baixar o catálogo do jogo');
+  const lista=[...cr.creatures,...(novos?.creatures||[]),...(formas?.creatures||[]),...(outl?.creatures||[])];
+  for(const o of ov?.overrides||[]){const c=lista.find(x=>x.pokeId===o.pokeId);if(!c)continue;for(const k of ['baseHp','baseAtk','baseDef','baseSpAtk','baseSpDef','baseSpeed'])if(typeof o[k]==='number')c[k]=o[k];if(Array.isArray(o.attacks))c.attacks=o.attacks.map(a=>({...a}))}
+  try{MOD600=await import(`${BASE_JOGO}/shared/golpes-especiais.mjs`)}catch(e){console.warn('sem golpes especiais',e)}
+  const m=new Map(),porNome=new Map();for(const c of lista){try{MOD600?.injetarGolpesEspeciais?.(c)}catch{}m.set(c.pokeId,c);porNome.set(String(c.name).toLowerCase(),c)}
+  simst.textContent='';return CAT={m,porNome}})();
+ return carregandoCat}
+const ACH=(c,p)=>c.m.get(p.pid)||c.m.get(p.id)||c.porNome.get(String(p.nome).toLowerCase())||c.porNome.get(String(p.nome).toLowerCase().replace(/^(mega|hard|brave|furious|psy|alolan|galarian|shiny)\s+/,''));
+const nivelArenaPvp=n=>n<=150?n:Math.max(150,Math.round(150*(n/150)**0.45));
+const EXPQ={hp:.95,atk:.8,def:.8,spAtk:.8,spDef:.8,speed:.95},MULTP=[1,1.05,1.1,1.25,2];
+function statsArena(esp,nv,pk){const m=MULTP[(pk.pot||1)-1]*(pk.shiny?3:1),q=pk.q||1.2,iv=pk.iv||16;
+ const b={hp:esp.baseHp,atk:esp.baseAtk,def:esp.baseDef,spAtk:esp.baseSpAtk,spDef:esp.baseSpDef,speed:esp.baseSpeed};
+ const o={};for(const k in b)o[k]=Math.round((b[k]+2*iv)*(nv/100)*Math.pow(q,EXPQ[k])*m);return o}
+const TIPO_UP=t=>String(t||'').toLowerCase();
+function efJ(atq,defs){return ef(TIPO_UP(atq),defs.map(TIPO_UP))}
+function danoDe(g,nv,A,D,tiposA,tiposD){const e=efJ(g.type||tiposA[0],tiposD);if(e===0)return 0;
+ const stab=tiposA.map(TIPO_UP).includes(TIPO_UP(g.type))?1.5:1;const atk=g.category==='SPECIAL'?A.spAtk:A.atk,def=g.category==='SPECIAL'?D.spDef:D.def;
+ return ((2*nv/5+2)*(g.power||0)*(atk/Math.max(1,def))/50+2)*stab*e}
+// casas reais do tabuleiro (fileira 0 = frente) e a ordem do Auto-posicionar do jogo
+const FILEIRAS_J=[[12,17],[11,18],[11,18],[13,16],[13,16]];
+const CASAS_J=[];FILEIRAS_J.forEach(([de,ate],f)=>{for(let cx=de;cx<=ate;cx++)CASAS_J.push({f,col:cx-11})});
+const F0=[2,3,1,4,0,5],F1=[9,10,8,11,7,12,6,13],F2=[17,18,16,19,15,20,14,21],F3=[23,24,22,25],F4=[27,28,26,29];
+const PRIO={1:[...F0,...F1,...F2,...F3,...F4],2:[...F1,...F2,...F0,...F3,...F4],3:[17,18,16,19,...F3,15,20,...F4,14,21,...F1,...F0],4:[...F3,...F2,...F4,...F1,...F0]};
+function autoPosicionar(lista){const usadas=new Set(),pos=new Map();
+ for(const p of [...lista].sort((a,b)=>alcance(a.b)-alcance(b.b))){const c=PRIO[alcance(p.b)].find(c=>!usadas.has(c));usadas.add(c);pos.set(p,CASAS_J[c])}return pos}
+async function montarUnidades(){const c=await catalogo();const out=[];
+ for(const [lado,lista] of [['eu',time],['ele',inimigo]]){const pos=autoPosicionar(lista);
+  for(const p of lista){const esp=ACH(c,p);if(!esp){simst.textContent='sem dados de '+p.nome;continue}
+   const nvReal=p.nivel||100,nv=p.nivel?p.nivel:nivelArenaPvp(nvReal),st=statsArena(esp,nv,p),hp=Math.max(24,Math.round(st.hp*12));
+   const golpes=(esp.attacks||[]).filter(a=>(a.learnLevel??1)<=nvReal&&a.power>0).map(a=>({...a,pronto:Math.round((a.cooldownMs||10000)*(0.5+Math.random()*0.5))}));
+   const ps=pos.get(p);const y=lado==='eu'?5+ps.f:4-ps.f; // 10 fileiras: 0-4 inimigo (4 = frente dele), 5-9 seu (5 = sua frente)
+   out.push({lado,p,esp,nv,st,hp,hpMax:hp,tipos:[esp.type1,esp.type2].filter(Boolean),alc:alcance(p.b),x:ps.col,y,golpes,basico:0,anda:0,dano:0,abates:0,vivo:true,velMs:Math.max(450,Math.round(1100*80/Math.max(20,esp.baseSpeed)))})}}
+ return out}
+const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+function passo(u,uns,t,ev){if(!u.vivo)return;const inim=uns.filter(v=>v.vivo&&v.lado!==u.lado);if(!inim.length)return;
+ const alvo=inim.reduce((m,v)=>dist(u,v)<dist(u,m)?v:m);
+ if(dist(u,alvo)<=u.alc){ // ataca: golpe pronto que mais dói nesse alvo, senão o básico
+  let melhor=null,md=0;for(const g of u.golpes){if(g.pronto>t)continue;const d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);if(d>md){md=d;melhor=g}}
+  let g=melhor,d=md;if(!g){if(u.basico>t)return;g={name:'Investida',power:30,category:'PHYSICAL',type:u.tipos[0]};d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);u.basico=t+2000}else g.pronto=t+(g.cooldownMs||10000);
+  d=Math.round(d*(0.85+Math.random()*0.15));alvo.hp-=d;u.dano+=d;
+  const e=efJ(g.type,alvo.tipos);ev&&ev({t:'golpe',u,alvo,d,g,e});
+  if(alvo.hp<=0&&alvo.vivo){alvo.vivo=false;u.abates++;ev&&ev({t:'cai',u:alvo})}}
+ else if(u.anda<=t){ // anda uma casa na direção do alvo, sem pisar em ninguém
+  const opc=[[Math.sign(alvo.x-u.x),Math.sign(alvo.y-u.y)],[0,Math.sign(alvo.y-u.y)],[Math.sign(alvo.x-u.x),0]];
+  for(const [dx,dy] of opc){if(!dx&&!dy)continue;const nx=u.x+dx,ny=u.y+dy;if(nx<0||nx>7||ny<0||ny>9)continue;if(uns.some(v=>v.vivo&&v!==u&&v.x===nx&&v.y===ny))continue;u.x=nx;u.y=ny;ev&&ev({t:'anda',u});break}
+  u.anda=t+u.velMs}}
+const embaralha=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function rodar(uns,ev,limite=180000){let t=0;while(t<limite){for(const u of embaralha([...uns]))passo(u,uns,t,ev);const a=uns.some(u=>u.vivo&&u.lado==='eu'),b=uns.some(u=>u.vivo&&u.lado==='ele');if(!a||!b)return{venceu:a?'eu':b?'ele':'empate',t};t+=100}
+ const soma=l=>uns.filter(u=>u.lado===l).reduce((s,u)=>s+Math.max(0,u.hp)/u.hpMax,0);return{venceu:soma('eu')>=soma('ele')?'eu':'ele',t,tempo:true}}
+// ---- animação ----
+const CEL=49;const px=u=>({l:8+u.x*CEL,t:8+u.y*CEL});
+function desenhaArenaSim(uns){const sim=document.getElementById('sim');let g='<div class="grade">';
+ for(let y=0;y<10;y++)for(let x=0;x<8;x++){const f=y<5?4-y:y-5;const [de,ate]=FILEIRAS_J[f];g+=`<div class="c${x>=de-11&&x<=ate-11?'':' fora'}"></div>`}
+ sim.innerHTML=g+'</div>'+uns.map((u,i)=>{const p=px(u);return `<div class="un ${u.lado==='ele'?'ini':''}" id="un${i}" style="left:${p.l}px;top:${p.t}px" title="${u.p.nome} Nv ${u.p.nivel||''} (arena ${u.nv})"><div class="hp"><i style="width:100%"></i></div><img src="${sprite(u.p.id,u.p.shiny)}"></div>`}).join('')}
+function flutua(cls,txt,u){const sim=document.getElementById('sim');const p=px(u);const el=document.createElement('div');el.className=cls;el.textContent=txt;el.style.left=(p.l+23)+'px';el.style.top=(p.t-4)+'px';sim.appendChild(el);setTimeout(()=>el.remove(),1500)}
+const COR_T={NORMAL:'#ddd',FIRE:'#f08030',WATER:'#6890f0',GRASS:'#78c850',ELECTRIC:'#f8d030',ICE:'#98d8d8',FIGHTING:'#c03028',POISON:'#a040a0',GROUND:'#e0c068',FLYING:'#a890f0',PSYCHIC:'#f85888',BUG:'#a8b820',ROCK:'#b8a038',GHOST:'#705898',DRAGON:'#7038f8',DARK:'#705848',STEEL:'#b8b8d0',FAIRY:'#ee99ac'};
+let simRodando=false;
+async function simular(ver){if(simRodando)return;if(!time.length||!inimigo.length){simst.textContent='monte os dois times primeiro.';return}
+ let uns;try{uns=await montarUnidades()}catch(e){simst.textContent=e.message;return}
+ if(!ver)return rodar(uns);
+ simRodando=true;desenhaArenaSim(uns);const fila=[];const r=rodar(uns.map(u=>({...u,golpes:u.golpes.map(g=>({...g}))})),null); // só para garantir que termina
+ // roda de novo, agora tique a tique com animação
+ const vivos=uns;let t=0;const el=i=>document.getElementById('un'+i);
+ const ev=e=>{const iu=vivos.indexOf(e.u),ia=e.alvo?vivos.indexOf(e.alvo):-1;
+  if(e.t==='anda'){const p=px(e.u);const d=el(iu);if(d){d.style.left=p.l+'px';d.style.top=p.t+'px'}}
+  if(e.t==='golpe'){const a=el(iu),b=el(ia);if(a){const dx=(e.alvo.x-e.u.x)*8,dy=(e.alvo.y-e.u.y)*8;a.animate([{transform:'translate(0,0)'},{transform:`translate(${Math.sign(dx)*Math.min(14,Math.abs(dx)+6)}px,${Math.sign(dy)*Math.min(14,Math.abs(dy)+6)}px)`},{transform:'translate(0,0)'}],{duration:220,easing:'ease-out'})}
+   if(e.u.alc>1&&a){const sim=document.getElementById('sim');const pa=px(e.u),pb=px(e.alvo);const pr=document.createElement('div');pr.className='proj';pr.style.color=pr.style.background=COR_T[e.g.type]||'#fff';pr.style.left=(pa.l+18)+'px';pr.style.top=(pa.t+18)+'px';sim.appendChild(pr);requestAnimationFrame(()=>{pr.style.left=(pb.l+18)+'px';pr.style.top=(pb.t+18)+'px'});setTimeout(()=>pr.remove(),220)}
+   setTimeout(()=>{if(b){b.classList.remove('leva');void b.offsetWidth;b.classList.add('leva');b.querySelector('.hp i').style.width=Math.max(0,e.alvo.hp/e.alvo.hpMax*100)+'%'}
+    flutua('dmg'+(e.e>=2?' forte':e.e<1?' fraco':''),(e.d>=1000?(e.d/1000).toFixed(1).replace('.',',')+'k':e.d)+(e.e>=2?'!':''),e.alvo)},e.u.alc>1?180:110);
+   if(e.g.power>=200)flutua('golpe',e.g.name,e.u)}
+  if(e.t==='cai'){setTimeout(()=>el(iu)?.classList.add('morto'),300)}};
+ while(t<180000){const vel=+document.getElementById('vel').value;for(const u of embaralha([...vivos]))passo(u,vivos,t,ev);
+  const a=vivos.some(u=>u.vivo&&u.lado==='eu'),b=vivos.some(u=>u.vivo&&u.lado==='ele');if(!a||!b)break;t+=100;await espera(100/vel)}
+ const venceu=vivos.some(u=>u.vivo&&u.lado==='eu')?'eu':'ele';mostrarResultado(vivos,venceu,t);simRodando=false}
+function mostrarResultado(uns,venceu,t){const linha=u=>`<tr><td><img src="${sprite(u.p.id,u.p.shiny)}" style="width:32px;image-rendering:pixelated;vertical-align:middle"> ${u.p.nome}</td><td>${u.dano.toLocaleString('pt-BR')}</td><td>${u.abates}</td><td>${u.vivo?'de pé':'caiu'}</td></tr>`;
+ document.getElementById('simres').innerHTML=`<div class="sug" style="font-size:16px;text-align:center">${venceu==='eu'?'<b class="v">🏆 VITÓRIA</b>':'<b class="d">💀 DERROTA</b>'} · ${(t/1000).toFixed(0)} s</div>
+ <div class="grid2" style="margin-top:8px"><div><b>🔵 Seu time</b><table class="mini" style="width:100%"><tr><th align=left>Pokémon</th><th>Dano</th><th>Abates</th><th></th></tr>${uns.filter(u=>u.lado==='eu').map(linha).join('')}</table></div>
+ <div><b>🔴 Inimigo</b><table class="mini" style="width:100%"><tr><th align=left>Pokémon</th><th>Dano</th><th>Abates</th><th></th></tr>${uns.filter(u=>u.lado==='ele').map(linha).join('')}</table></div></div>`}
+async function simularVarias(n){if(!time.length||!inimigo.length){simst.textContent='monte os dois times primeiro.';return}
+ let base;try{base=await montarUnidades()}catch(e){simst.textContent=e.message;return}
+ let v=0;const dano=new Map();for(let i=0;i<n;i++){const uns=base.map(u=>({...u,golpes:u.golpes.map(g=>({...g,pronto:Math.round((g.cooldownMs||10000)*(0.5+Math.random()*0.5))}))}));const r=rodar(uns);if(r.venceu==='eu')v++;uns.forEach((u,k)=>dano.set(k,(dano.get(k)||0)+u.dano))}
+ const pct=v/n*100;document.getElementById('simres').innerHTML=`<div class="sug" style="font-size:16px;text-align:center">Chance de vitória: <b class="${pct>=50?'v':'d'}">${pct.toFixed(0)}%</b> em ${n} lutas simuladas</div>
+ <div class="mini" style="margin-top:6px">Dano médio por luta: ${base.map((u,k)=>`${u.lado==='eu'?'🔵':'🔴'} ${u.p.nome} ${Math.round(dano.get(k)/n).toLocaleString('pt-BR')}`).join(' · ')}</div>`}
 // ---- jogadores (API pública do Tracker) ----
 const PROXIES=[u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
 let _pedido=0;const _espera={};
@@ -146,8 +259,8 @@ async function puxar(){const n=nick.value.trim();if(!n)return;st.textContent='bu
  document.getElementById('jog').innerHTML=`<div style="margin:10px 0"><b style="font-size:18px">${j.nick}</b> · Nv ${j.nivel}${j.guild?' · '+j.guild.nome:''} · <b>${rk.rotulo||''}</b> ${rk.pontos?'· '+rk.pontos+' PR':''} ${rk.winrate!=null?'· '+(rk.winrate*100).toFixed(0)+'% vitórias':''}</div>
  <div class="lista">${ps.map((p,i)=>`<div class="partida"><span class="${p.venci?'v':'d'}">${p.venci?'Vitória':'Derrota'}</span><span class="mini">vs ${p.oponente?.nick||'?'}</span>
   <span>${linha(p.eu)}</span>${usar(i,'eu')}<span class="mini">×</span><span>${linha(p.ele)}</span>${usar(i,'ele')}</div>`).join('')||'<div class="mini">Sem partidas recentes.</div>'}</div>`}
-async function usarTime(i,lado,dest='a'){const t=dados.partidas[i][lado].pks;if(dest==='b'){inimigo=[];for(const p of t){const e=await especie(p.id<=1025?p.id:p.nome);if(e)inimigo.push({...e,nome:p.nome,shiny:!!p.shiny,nivel:p.nivel})}inimigoDono=dados.jogador.nick+' ('+(lado==='eu'?'time dele':'adversário de '+dados.jogador.nick)+')';desenha();document.getElementById('inimigo').scrollIntoView({behavior:'smooth'});return}time=[];
- for(const p of t){const e=await especie(p.id<=1025?p.id:p.nome);if(e)time.push({...e,nome:p.nome,shiny:!!p.shiny,nivel:p.nivel})}desenha();scrollTo({top:document.getElementById('time').offsetTop-80,behavior:'smooth'})}
+async function usarTime(i,lado,dest='a'){const t=dados.partidas[i][lado].pks;if(dest==='b'){inimigo=[];for(const p of t){const e=await especie(p.id<=1025?p.id:p.nome);if(e)inimigo.push({...e,pid:p.id,nome:p.nome,shiny:!!p.shiny,nivel:p.nivel})}inimigoDono=dados.jogador.nick+' ('+(lado==='eu'?'time dele':'adversário de '+dados.jogador.nick)+')';desenha();document.getElementById('inimigo').scrollIntoView({behavior:'smooth'});return}time=[];
+ for(const p of t){const e=await especie(p.id<=1025?p.id:p.nome);if(e)time.push({...e,pid:p.id,nome:p.nome,shiny:!!p.shiny,nivel:p.nivel})}desenha();scrollTo({top:document.getElementById('time').offsetTop-80,behavior:'smooth'})}
 desenha();
 const q=new URLSearchParams(location.search).get('nick');if(q){nick.value=q;puxar()}
 </script></body></html>

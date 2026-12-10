@@ -73,6 +73,15 @@ h1{margin:0;font-size:22px;letter-spacing:1px;text-transform:uppercase}
 .lote img{width:48px;height:48px;image-rendering:pixelated}
 @keyframes vira{0%{transform:rotateY(90deg) scale(.6);opacity:0}100%{transform:none;opacity:1}}
 .som{position:fixed;top:12px;right:14px;z-index:20;background:#0006;border:0;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+
+.aura{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none;z-index:0}
+.aura i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,transparent 38%,var(--ac) 52%,transparent 70%);opacity:.55;animation:auraP 1.8s ease-in-out infinite}
+.aura i:nth-child(2){animation-delay:.6s}.aura i:nth-child(3){animation-delay:1.2s}
+@keyframes auraP{0%{transform:scale(.7);opacity:0}40%{opacity:.6}100%{transform:scale(1.25);opacity:0}}
+.aura.a1 i{opacity:.25;animation-duration:2.6s}.aura.a1 i:nth-child(n+2){display:none}
+.aura.a4 i,.aura.a5 i{background:conic-gradient(from 0deg,var(--ac),transparent 25%,var(--ac) 50%,transparent 75%,var(--ac));-webkit-mask:radial-gradient(circle,transparent 40%,#000 50%,transparent 68%);mask:radial-gradient(circle,transparent 40%,#000 50%,transparent 68%);animation:auraP 1.6s ease-in-out infinite,gira 3s linear infinite}
+.aura.a5{filter:drop-shadow(0 0 14px var(--ac)) hue-rotate(0deg);animation:arco 4s linear infinite}
+@keyframes gira{to{rotate:360deg}}@keyframes arco{to{filter:drop-shadow(0 0 14px var(--ac)) hue-rotate(360deg)}}
 </style></head><body><div class="wrap">
 <div class="topo"><h1>🥚 Ovo Shiny</h1><span style="font-size:13px;color:#d9c3cc" id="conta"></span></div>
 <div class="ficha" id="ficha"></div>
@@ -152,7 +161,7 @@ async function mostra(o){atual=o;const i=await info(o.id),l=LUZ[o.pot-1];const e
  <div class="cx ${corQ(o.q)}"><small>QUALIDADE</small><b>${fmt(o.q,3)}</b></div>
  <div class="cx ${corIV(o.iv)}"><small>IV SOMADO</small><b>${o.iv}</b><small style="display:inline">/192</small></div></div>
  ${i.base?calc(o,i.base):''}<div style="margin-top:10px;background:#2b1520;border-radius:8px;padding:10px"><b style="font-size:12px">🧬 LINHA EVOLUTIVA</b><div id="evo" style="margin-top:6px" class="mini">carregando…</div></div><div style="margin-top:10px;font-size:13px;color:#d9c3cc">Bônus de nascença: <b>${fmt([1,1.05,1.1,1.25,2][o.pot-1]*3,2)}×</b> nos stats (shiny 3× · potência ${['—','+5%','+10%','+25%','+100%'][o.pot-1]})</div></div>
- <div class="palco">${o.pot>=3?'<div class="raios"></div>':''}${o._novo?'<div class="onda"></div>':''}<div class="luz"></div><img class="sprite ${o.pot>=4?'brilha':'pop'}" src="${sprite(o.id)}"><div class="base"></div>
+ <div class="palco">${o.pot>=3?'<div class="raios"></div>':''}${o._novo?'<div class="onda"></div>':''}<div class="luz"></div><div class="aura a${o.pot}" style="--ac:${LUZ[o.pot-1]}"><i></i><i></i><i></i></div><img class="sprite ${o.pot>=4?'brilha':'pop'}" src="${sprite(o.id)}"><div class="base"></div>
  <div class="nota">${fmt(o.nota,3)} <small>/ 10,0</small></div><div class="rot">${rotulo(o.nota)}</div>${o.piso?`<div style="font-size:11px;color:#a89aa0;margin-top:4px">nota pelo piso de evolução (pré-evolução +${fmt(o.piso*0.1,1)})</div>`:''}</div>`;
  evoP.then(est=>{if(atual===o&&document.getElementById('evo'))document.getElementById('evo').innerHTML=htmlCadeia(est,o.id)})}
 function calc(o,b){const nv=nivelSel(),s=stats(o,b,nv),mx=Math.max(...s.map(x=>x.v)),tot=s.reduce((a,x)=>a+x.v,0),hpc=Math.round(s[0].v*12);
