@@ -28,9 +28,9 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 .topo-arena{position:absolute;top:0;left:50%;width:150px;height:26px;margin-left:-75px;background:#e9edf2;border-radius:0 0 80px 80px}
 .bola-arena{position:absolute;bottom:6px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#4aa3ff;border:2px solid #fff}
 
-#sim{position:relative;margin:0 auto;background:linear-gradient(#b8402b 0 50%,#2b6fb8 50%);border-radius:14px;padding:8px;width:max-content}
-#sim .grade{display:grid;grid-template-columns:repeat(8,46px);grid-auto-rows:46px;gap:3px}
-#sim .c{background:#c98a4f55;border-radius:5px}#sim .c.fora{background:transparent}
+#arena{position:relative;margin:0 auto;background:linear-gradient(#b8402b 0 50%,#2b6fb8 50%);border-radius:14px;padding:8px;width:max-content}
+#arena .grade{display:grid;grid-template-columns:repeat(8,46px);grid-auto-rows:46px;gap:3px}
+#arena .c{background:#c98a4f55;border-radius:5px}#arena .c.fora{background:transparent}
 .un{position:absolute;width:46px;height:46px;transition:left .35s linear,top .35s linear;z-index:2}
 .un img{width:46px;height:46px;image-rendering:pixelated}.un.ini img{transform:scaleY(-1) scaleX(-1)}
 .un .hp{position:absolute;left:3px;right:3px;top:-5px;height:5px;background:#000a;border-radius:3px;overflow:hidden}
@@ -69,15 +69,13 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 <div class="card" id="inimigo"><h2>🎯 Time inimigo</h2>
 <div class="mini">Busque o nick do adversário lá em cima e clique em <b>inimigo</b> no time que quer enfrentar.</div>
 <div class="time" id="time-b" style="margin-top:8px"></div>
-<h2 style="margin-top:14px">🏟️ Arena</h2><div class="mini">A API do Tracker não traz onde cada Pokémon ficou; a posição do inimigo é a que o Auto-posicionar do jogo usaria.</div><div id="arena" style="margin:8px 0"></div>
+<h2 style="margin-top:14px">🏟️ Arena</h2><div class="mini">A API do Tracker não traz onde cada Pokémon ficou; a posição do inimigo é a que o Auto-posicionar do jogo usaria.</div><div id="arena" style="margin:8px 0;position:relative;width:max-content;margin-inline:auto"></div><div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="simular(true)">▶ Assistir a luta</button><button class="btn ouro" onclick="simularVarias(200)">🎲 Simular 200 lutas</button>
+<label class="mini">velocidade <select id="vel"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></label><span id="simst" class="mini"></span></div>
+<div id="simres"></div><div class="mini">Simulação: golpes reais de cada espécie, fórmula de dano do jogo, nível da arena e HP de combate. Movimento, mira e passivas são aproximados; o que o Tracker não mostra conta como IV 16, qualidade 1,2, P1.</div>
 <h2 style="margin-top:14px">⚔️ Duelo de tipos (seu time × inimigo)</h2>
 <div class="mini" style="margin-bottom:6px">Cada célula: o melhor golpe de tipo do seu Pokémon contra o inimigo (verde = super efetivo) / o melhor dele contra você (vermelho = você leva super efetivo).</div>
 <div id="duelo"></div><div id="duelo-dica"></div></div>
-<div class="card" id="simcard"><h2>🎮 Simulador de luta</h2>
-<div class="mini">Usa os golpes reais de cada espécie (catálogo do jogo), a fórmula de dano do jogo, o nível da arena e o HP de combate. Quem anda, quem mira e as passivas rodam no servidor: aqui é uma aproximação. IV/qualidade/potência que o Tracker não mostra: <b>IV 16 em cada stat, qualidade 1,2, P1</b>.</div>
-<div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="simular(true)">▶ Assistir a luta</button><button class="btn ouro" onclick="simularVarias(200)">🎲 Simular 200 lutas</button>
-<label class="mini">velocidade <select id="vel"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label><span id="simst" class="mini"></span></div>
-<div id="sim"></div><div id="simres"></div></div>
+
 </div>
 <script>
 const TIPOS=['normal','fire','water','grass','electric','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
@@ -129,6 +127,8 @@ function tabuleiro_(){
  const a=document.getElementById('arena');if(!a)return;
  if(!inimigo.length||!time.length){a.innerHTML='<div class="mini">Monte os dois times para ver a arena.</div>';return}
  // inimigo em cima, espelhado (a frente dele encosta na sua frente)
+ if(typeof desenhaArenaSim==='function'&&!simRodando){const us=[];for(const [lado,l] of [['eu',time],['ele',inimigo]])for(const [pk,c] of autoPosicionar(l))us.push({lado,p:pk,x:c.col,y:lado==='eu'?5+c.f:4-c.f,nv:pk.nivel});desenhaArenaSim(us);return}
+ if(simRodando)return;
  a.innerHTML=`<div class="mini" style="text-align:center;margin-bottom:4px">🔴 ${inimigoDono||'Inimigo'} (posição provável)</div>
  <div class="tabuleiro" style="background:#b8402b;padding:10px!important">${casas(posicionar(inimigo),[4,3,2,1,0])}</div>
  <div style="height:6px"></div>
@@ -210,10 +210,10 @@ function rodar(uns,ev,limite=180000){let t=0;while(t<limite){for(const u of emba
  const soma=l=>uns.filter(u=>u.lado===l).reduce((s,u)=>s+Math.max(0,u.hp)/u.hpMax,0);return{venceu:soma('eu')>=soma('ele')?'eu':'ele',t,tempo:true}}
 // ---- animação ----
 const CEL=49;const px=u=>({l:8+u.x*CEL,t:8+u.y*CEL});
-function desenhaArenaSim(uns){const sim=document.getElementById('sim');let g='<div class="grade">';
+function desenhaArenaSim(uns){const sim=document.getElementById('arena');let g='<div class="grade">';
  for(let y=0;y<10;y++)for(let x=0;x<8;x++){const f=y<5?4-y:y-5;const [de,ate]=FILEIRAS_J[f];g+=`<div class="c${x>=de-11&&x<=ate-11?'':' fora'}"></div>`}
  sim.innerHTML=g+'</div>'+uns.map((u,i)=>{const p=px(u);return `<div class="un ${u.lado==='ele'?'ini':''}" id="un${i}" style="left:${p.l}px;top:${p.t}px" title="${u.p.nome} Nv ${u.p.nivel||''} (arena ${u.nv})"><div class="hp"><i style="width:100%"></i></div><img src="${sprite(u.p.id,u.p.shiny)}"></div>`}).join('')}
-function flutua(cls,txt,u){const sim=document.getElementById('sim');const p=px(u);const el=document.createElement('div');el.className=cls;el.textContent=txt;el.style.left=(p.l+23)+'px';el.style.top=(p.t-4)+'px';sim.appendChild(el);setTimeout(()=>el.remove(),1500)}
+function flutua(cls,txt,u){const sim=document.getElementById('arena');const p=px(u);const el=document.createElement('div');el.className=cls;el.textContent=txt;el.style.left=(p.l+23)+'px';el.style.top=(p.t-4)+'px';sim.appendChild(el);setTimeout(()=>el.remove(),1500)}
 const COR_T={NORMAL:'#ddd',FIRE:'#f08030',WATER:'#6890f0',GRASS:'#78c850',ELECTRIC:'#f8d030',ICE:'#98d8d8',FIGHTING:'#c03028',POISON:'#a040a0',GROUND:'#e0c068',FLYING:'#a890f0',PSYCHIC:'#f85888',BUG:'#a8b820',ROCK:'#b8a038',GHOST:'#705898',DRAGON:'#7038f8',DARK:'#705848',STEEL:'#b8b8d0',FAIRY:'#ee99ac'};
 let simRodando=false;
 async function simular(ver){if(simRodando)return;if(!time.length||!inimigo.length){simst.textContent='monte os dois times primeiro.';return}
@@ -224,8 +224,8 @@ async function simular(ver){if(simRodando)return;if(!time.length||!inimigo.lengt
  const vivos=uns;let t=0;const el=i=>document.getElementById('un'+i);
  const ev=e=>{const iu=vivos.indexOf(e.u),ia=e.alvo?vivos.indexOf(e.alvo):-1;
   if(e.t==='anda'){const p=px(e.u);const d=el(iu);if(d){d.style.left=p.l+'px';d.style.top=p.t+'px'}}
-  if(e.t==='golpe'){const a=el(iu),b=el(ia);if(a){const dx=(e.alvo.x-e.u.x)*8,dy=(e.alvo.y-e.u.y)*8;a.animate([{transform:'translate(0,0)'},{transform:`translate(${Math.sign(dx)*Math.min(14,Math.abs(dx)+6)}px,${Math.sign(dy)*Math.min(14,Math.abs(dy)+6)}px)`},{transform:'translate(0,0)'}],{duration:220,easing:'ease-out'})}
-   if(e.u.alc>1&&a){const sim=document.getElementById('sim');const pa=px(e.u),pb=px(e.alvo);const pr=document.createElement('div');pr.className='proj';pr.style.color=pr.style.background=COR_T[e.g.type]||'#fff';pr.style.left=(pa.l+18)+'px';pr.style.top=(pa.t+18)+'px';sim.appendChild(pr);requestAnimationFrame(()=>{pr.style.left=(pb.l+18)+'px';pr.style.top=(pb.t+18)+'px'});setTimeout(()=>pr.remove(),220)}
+  if(e.t==='golpe'){const a=el(iu),b=el(ia);if(a){const dx=(e.alvo.x-e.u.x)*8,dy=(e.alvo.y-e.u.y)*8;a.animate([{transform:'translate(0,0)'},{transform:`translate(${Math.sign(dx)*Math.min(22,Math.abs(dx)+10)}px,${Math.sign(dy)*Math.min(22,Math.abs(dy)+10)}px) scale(1.15)`},{transform:'translate(0,0)'}],{duration:260,easing:'ease-out'})}
+   if(e.u.alc>1&&a){const sim=document.getElementById('arena');const pa=px(e.u),pb=px(e.alvo);const pr=document.createElement('div');pr.className='proj';pr.style.color=pr.style.background=COR_T[e.g.type]||'#fff';pr.style.left=(pa.l+18)+'px';pr.style.top=(pa.t+18)+'px';sim.appendChild(pr);requestAnimationFrame(()=>{pr.style.left=(pb.l+18)+'px';pr.style.top=(pb.t+18)+'px'});setTimeout(()=>pr.remove(),220)}
    setTimeout(()=>{if(b){b.classList.remove('leva');void b.offsetWidth;b.classList.add('leva');b.querySelector('.hp i').style.width=Math.max(0,e.alvo.hp/e.alvo.hpMax*100)+'%'}
     flutua('dmg'+(e.e>=2?' forte':e.e<1?' fraco':''),(e.d>=1000?(e.d/1000).toFixed(1).replace('.',',')+'k':e.d)+(e.e>=2?'!':''),e.alvo)},e.u.alc>1?180:110);
    if(e.g.power>=200)flutua('golpe',e.g.name,e.u)}

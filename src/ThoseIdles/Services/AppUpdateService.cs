@@ -41,7 +41,7 @@ public static class AppUpdateService
 
     /// <param name="AssetUrl">Endereço do .exe da Release (null = Release sem .exe).</param>
     /// <param name="Sha256">Hash publicado pelo GitHub, em hexadecimal (null se não houver).</param>
-    public sealed record Release(Version Version, string Tag, string Url, string? AssetUrl = null, string? Sha256 = null, long Size = 0);
+    public sealed record Release(Version Version, string Tag, string Url, string? AssetUrl = null, string? Sha256 = null, long Size = 0, string? ManifestUrl = null);
 
     /// <summary>A Release mais nova que a versão em uso, ou null (sem novidade ou sem internet).</summary>
     public static async Task<Release?> CheckAsync(CancellationToken ct)
@@ -67,7 +67,7 @@ public static class AppUpdateService
             // Abre só páginas do repositório; qualquer outra coisa cai na lista de Releases.
             if (url is null || !url.StartsWith(ReleasesPage + "/", StringComparison.OrdinalIgnoreCase)) url = ReleasesPage;
 
-            string? assetUrl = null, sha = null;
+            string? assetUrl = null, sha = null, manifest = null;
             long size = 0;
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {
@@ -75,6 +75,8 @@ public static class AppUpdateService
                 {
                     var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                     var dl = a.TryGetProperty("browser_download_url", out var b) ? b.GetString() : null;
+                    if (string.Equals(name, "ThoseIdles.exe.zsync", StringComparison.OrdinalIgnoreCase) && dl is not null
+                        && dl.StartsWith(AllowedAssetPrefix, StringComparison.OrdinalIgnoreCase)) { manifest = dl; continue; }
                     if (!AssetName.IsMatch(name) || dl is null) continue;
                     if (!dl.StartsWith(AllowedAssetPrefix, StringComparison.OrdinalIgnoreCase)) continue;
                     var digest = a.TryGetProperty("digest", out var dg) ? dg.GetString() : null;
@@ -87,11 +89,11 @@ public static class AppUpdateService
                         assetUrl = dl;
                         size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
                         sha = candidateSha;
-                        if (isExact) break;
+                        if (isExact) continue;
                     }
                 }
             }
-            return new Release(Normalize(latest), tag, url, assetUrl, sha, size);
+            return new Release(Normalize(latest), tag, url, assetUrl, sha, size, manifest);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -119,6 +121,23 @@ public static class AppUpdateService
         try
         {
             using var http = NewClient(TimeSpan.FromMinutes(5));
+            var porDiferenca = false;
+            if (r.ManifestUrl is not null)
+            {
+                try { porDiferenca = await DeltaUpdate.TryAsync(r.ManifestUrl, r.AssetUrl, part, progress, http, ct); }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    LoggingService.Log.Info($"Atualização por diferença falhou ({ex.Message}); baixando o arquivo inteiro.");
+                }
+            }
+            string hash;
+            if (porDiferenca)
+            {
+                await using var f = File.OpenRead(part);
+                hash = Convert.ToHexString(await SHA256.HashDataAsync(f, ct)).ToLowerInvariant();
+            }
+            else
+            {
             using var resp = await http.GetAsync(r.AssetUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
             var total = resp.Content.Headers.ContentLength ?? r.Size;
@@ -139,7 +158,8 @@ public static class AppUpdateService
                 sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
             }
 
-            var hash = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
+            hash = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
+            }
             if (r.Sha256 is not null && hash != r.Sha256)
                 return Fail($"o arquivo baixado não confere com o hash publicado (SHA-256 {hash[..12]}… ≠ {r.Sha256[..12]}…)");
 
