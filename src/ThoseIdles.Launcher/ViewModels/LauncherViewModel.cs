@@ -519,7 +519,11 @@ public sealed class LauncherViewModel : ObservableObject, IDisposable
         }
 
         if (shouldAutoPlay)
+        {
+            // O Launcher pode trazer um jogo mais novo dentro dele (depois de se atualizar): instala antes de abrir.
+            if (CanInstallBundledLocally && !await ExtractBundledAppAsync()) return;
             await LaunchInstalledAppAsync();
+        }
     }
 
     private async Task ExecutePrimaryActionAsync()
