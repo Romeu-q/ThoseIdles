@@ -52,6 +52,7 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 <div class="card" id="inimigo"><h2>🎯 Time inimigo</h2>
 <div class="mini">Busque o nick do adversário lá em cima e clique em <b>inimigo</b> no time que quer enfrentar.</div>
 <div class="time" id="time-b" style="margin-top:8px"></div>
+<h2 style="margin-top:14px">🏟️ Arena</h2><div class="mini">A API do Tracker não traz onde cada Pokémon ficou; a posição do inimigo é a que o Auto-posicionar do jogo usaria.</div><div id="arena" style="margin:8px 0"></div>
 <h2 style="margin-top:14px">⚔️ Duelo de tipos (seu time × inimigo)</h2>
 <div class="mini" style="margin-bottom:6px">Cada célula: o melhor golpe de tipo do seu Pokémon contra o inimigo (verde = super efetivo) / o melhor dele contra você (vermelho = você leva super efetivo).</div>
 <div id="duelo"></div><div id="duelo-dica"></div></div>
@@ -94,14 +95,23 @@ function desenha(){
  const semCobertura=at.filter(x=>x.best<2).map(x=>x.d);
  document.getElementById('conselho').innerHTML=time.length?`<div class="sug">${fracos.length?`⚠️ Time fraco contra: ${fracos.map(chip).join('')} — considere trocar alguém por um Pokémon que resista a isso.`:'✅ Nenhuma fraqueza grande no time.'}<br>${semCobertura.length?`🎯 Ninguém do time bate super efetivo em: ${semCobertura.map(chip).join('')}`:'🎯 Cobertura completa de tipos!'}</div>`:'';
  tabuleiro_();inimigo_()}
-function tabuleiro_(){ // formato do jogo: fileira 0 = frente (perto do inimigo)
- const FORMA=[[1,6],[0,8],[0,8],[2,4],[2,4]]; // [primeira coluna, quantas casas] em 8 colunas
- const g=FORMA.map(()=>Array(8).fill(null));
+const FORMA=[[1,6],[0,8],[0,8],[2,4],[2,4]]; // fileira 0 = frente; [primeira coluna, casas] em 8 colunas
+function posicionar(lista){const g=FORMA.map(()=>Array(8).fill(null));
  const ordemCentro=(ini,n)=>Array.from({length:n},(_,k)=>ini+k).sort((a,b)=>Math.abs(a-3.5)-Math.abs(b-3.5));
- const ord=[...time].sort((a,b)=>alcance(a.b)-alcance(b.b));
- for(const p of ord){const f=alcance(p.b)-1;for(let t=0;t<5;t++){const r=Math.min(4,f+t);const c=ordemCentro(...FORMA[r]).find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
- document.getElementById('tabuleiro').innerHTML='<div class="topo-arena"></div>'+g.map((l,r)=>l.map((p,c)=>{const [ini,n]=FORMA[r];const dentro=c>=ini&&c<ini+n;
-  return `<div class="casa${dentro?'':' vazia'}">${p?`<img src="${sprite(p.id,p.shiny)}" title="${p.nome} ${ALC[alcance(p.b)]}">`:''}</div>`}).join('')).join('')+'<div class="bola-arena"></div>'}
+ for(const p of [...lista].sort((a,b)=>alcance(a.b)-alcance(b.b))){const f=alcance(p.b)-1;for(let t=0;t<5;t++){const r=Math.min(4,f+t);const c=ordemCentro(...FORMA[r]).find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
+ return g}
+function casas(g,linhas){return linhas.map(r=>g[r].map((p,c)=>{const [ini,n]=FORMA[r];const dentro=c>=ini&&c<ini+n;
+ return `<div class="casa${dentro?'':' vazia'}">${p?`<img src="${sprite(p.id,p.shiny)}" title="${p.nome} ${ALC[alcance(p.b)]}">`:''}</div>`}).join('')).join('')}
+function tabuleiro_(){
+ document.getElementById('tabuleiro').innerHTML='<div class="topo-arena"></div>'+casas(posicionar(time),[0,1,2,3,4])+'<div class="bola-arena"></div>';
+ const a=document.getElementById('arena');if(!a)return;
+ if(!inimigo.length||!time.length){a.innerHTML='<div class="mini">Monte os dois times para ver a arena.</div>';return}
+ // inimigo em cima, espelhado (a frente dele encosta na sua frente)
+ a.innerHTML=`<div class="mini" style="text-align:center;margin-bottom:4px">🔴 ${inimigoDono||'Inimigo'} (posição provável)</div>
+ <div class="tabuleiro" style="background:#b8402b;padding:10px!important">${casas(posicionar(inimigo),[4,3,2,1,0])}</div>
+ <div style="height:6px"></div>
+ <div class="tabuleiro" style="padding:10px!important">${casas(posicionar(time),[0,1,2,3,4])}</div>
+ <div class="mini" style="text-align:center;margin-top:4px">🔵 Seu time</div>`}
 function inimigo_(){
  document.getElementById('time-b').innerHTML=Array.from({length:5},(_,i)=>{const p=inimigo[i];if(!p)return '<div class="slot" style="opacity:.4;display:flex;align-items:center;justify-content:center">vazio</div>';
   return `<div class="slot"><span class="x" onclick="inimigo.splice(${i},1);desenha()">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.shiny?'✨ ':''}${p.nome}</div>${p.nivel?`<div class="mini">Nv ${p.nivel}</div>`:''}${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
