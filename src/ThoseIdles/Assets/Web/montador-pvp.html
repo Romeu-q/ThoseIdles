@@ -153,6 +153,7 @@ function inimigo_(){
  ${perigo.length?`🩸 Apanham de 2+ inimigos com super efetivo: <b>${perigo.map(a=>a.nome).join(', ')}</b> — deixe atrás ou troque.`:''}</div>`}
 
 // ===================== SIMULADOR =====================
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const NA_APP=!!window.chrome?.webview, BASE_JOGO='/jogo';
 let CAT=null,carregandoCat=null,MOD600=null;
 async function catalogo(){if(CAT)return CAT;if(carregandoCat)return carregandoCat;
@@ -188,7 +189,7 @@ async function montarUnidades(){const c=await catalogo();const out=[];
  for(const [lado,lista] of [['eu',time],['ele',inimigo]]){const pos=autoPosicionar(lista);
   for(const p of lista){const esp=ACH(c,p);if(!esp){simst.textContent='sem dados de '+p.nome;continue}
    const nvReal=p.nivel||100,nv=p.nivel?p.nivel:nivelArenaPvp(nvReal),st=statsArena(esp,nv,p),hp=Math.max(24,Math.round(st.hp*12));
-   const golpes=(esp.attacks||[]).filter(a=>(a.learnLevel??1)<=nvReal&&a.power>0).map(a=>({...a,pronto:Math.round((a.cooldownMs||10000)*(0.5+Math.random()*0.5))}));
+   const golpes=(esp.attacks||[]).filter(a=>(a.learnLevel??1)<=nvReal&&a.power>0).map(a=>({...a,pronto:Math.round(Math.random()*1500)}));
    const ps=pos.get(p);const y=lado==='eu'?5+ps.f:4-ps.f; // 10 fileiras: 0-4 inimigo (4 = frente dele), 5-9 seu (5 = sua frente)
    out.push({lado,p,esp,nv,st,hp,hpMax:hp,tipos:[esp.type1,esp.type2].filter(Boolean),alc:alcance(p.b),x:ps.col,y,golpes,basico:0,anda:0,dano:0,abates:0,vivo:true,velMs:Math.max(450,Math.round(1100*80/Math.max(20,esp.baseSpeed)))})}}
  return out}
@@ -197,7 +198,7 @@ function passo(u,uns,t,ev){if(!u.vivo)return;const inim=uns.filter(v=>v.vivo&&v.
  const alvo=inim.reduce((m,v)=>dist(u,v)<dist(u,m)?v:m);
  if(dist(u,alvo)<=u.alc){ // ataca: golpe pronto que mais dói nesse alvo, senão o básico
   let melhor=null,md=0;for(const g of u.golpes){if(g.pronto>t)continue;const d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);if(d>md){md=d;melhor=g}}
-  let g=melhor,d=md;if(!g){if(u.basico>t)return;g={name:'Investida',power:30,category:'PHYSICAL',type:u.tipos[0]};d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);u.basico=t+2000}else g.pronto=t+(g.cooldownMs||10000);
+  let g=melhor,d=md;if(!g){if(u.basico>t)return;g={name:'Investida',power:30,category:'PHYSICAL',type:[...u.tipos,'NORMAL','FIGHTING','GROUND'].find(t=>efJ(t,alvo.tipos)>0)||'NORMAL'};d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);u.basico=t+2000}else g.pronto=t+(g.cooldownMs||10000);
   d=Math.round(d*(0.85+Math.random()*0.15));alvo.hp-=d;u.dano+=d;
   const e=efJ(g.type,alvo.tipos);ev&&ev({t:'golpe',u,alvo,d,g,e});
   if(alvo.hp<=0&&alvo.vivo){alvo.vivo=false;u.abates++;ev&&ev({t:'cai',u:alvo})}}
@@ -230,7 +231,7 @@ async function simular(ver){if(simRodando)return;if(!time.length||!inimigo.lengt
     flutua('dmg'+(e.e>=2?' forte':e.e<1?' fraco':''),(e.d>=1000?(e.d/1000).toFixed(1).replace('.',',')+'k':e.d)+(e.e>=2?'!':''),e.alvo)},e.u.alc>1?180:110);
    if(e.g.power>=200)flutua('golpe',e.g.name,e.u)}
   if(e.t==='cai'){setTimeout(()=>el(iu)?.classList.add('morto'),300)}};
- while(t<180000){const vel=+document.getElementById('vel').value;for(const u of embaralha([...vivos]))passo(u,vivos,t,ev);
+ while(t<180000){const vel=+document.getElementById('vel').value;for(const u of embaralha([...vivos])){try{passo(u,vivos,t,ev)}catch(err){console.error(err);simst.textContent='erro: '+err.message}}
   const a=vivos.some(u=>u.vivo&&u.lado==='eu'),b=vivos.some(u=>u.vivo&&u.lado==='ele');if(!a||!b)break;t+=100;await espera(100/vel)}
  const venceu=vivos.some(u=>u.vivo&&u.lado==='eu')?'eu':'ele';mostrarResultado(vivos,venceu,t);simRodando=false}
 function mostrarResultado(uns,venceu,t){const linha=u=>`<tr><td><img src="${sprite(u.p.id,u.p.shiny)}" style="width:32px;image-rendering:pixelated;vertical-align:middle"> ${u.p.nome}</td><td>${u.dano.toLocaleString('pt-BR')}</td><td>${u.abates}</td><td>${u.vivo?'de pé':'caiu'}</td></tr>`;
@@ -239,7 +240,7 @@ function mostrarResultado(uns,venceu,t){const linha=u=>`<tr><td><img src="${spri
  <div><b>🔴 Inimigo</b><table class="mini" style="width:100%"><tr><th align=left>Pokémon</th><th>Dano</th><th>Abates</th><th></th></tr>${uns.filter(u=>u.lado==='ele').map(linha).join('')}</table></div></div>`}
 async function simularVarias(n){if(!time.length||!inimigo.length){simst.textContent='monte os dois times primeiro.';return}
  let base;try{base=await montarUnidades()}catch(e){simst.textContent=e.message;return}
- let v=0;const dano=new Map();for(let i=0;i<n;i++){const uns=base.map(u=>({...u,golpes:u.golpes.map(g=>({...g,pronto:Math.round((g.cooldownMs||10000)*(0.5+Math.random()*0.5))}))}));const r=rodar(uns);if(r.venceu==='eu')v++;uns.forEach((u,k)=>dano.set(k,(dano.get(k)||0)+u.dano))}
+ let v=0;const dano=new Map();for(let i=0;i<n;i++){const uns=base.map(u=>({...u,golpes:u.golpes.map(g=>({...g,pronto:Math.round(Math.random()*1500)}))}));const r=rodar(uns);if(r.venceu==='eu')v++;uns.forEach((u,k)=>dano.set(k,(dano.get(k)||0)+u.dano))}
  const pct=v/n*100;document.getElementById('simres').innerHTML=`<div class="sug" style="font-size:16px;text-align:center">Chance de vitória: <b class="${pct>=50?'v':'d'}">${pct.toFixed(0)}%</b> em ${n} lutas simuladas</div>
  <div class="mini" style="margin-top:6px">Dano médio por luta: ${base.map((u,k)=>`${u.lado==='eu'?'🔵':'🔴'} ${u.p.nome} ${Math.round(dano.get(k)/n).toLocaleString('pt-BR')}`).join(' · ')}</div>`}
 // ---- jogadores (API pública do Tracker) ----
