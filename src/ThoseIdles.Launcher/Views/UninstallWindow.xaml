@@ -48,9 +48,9 @@
                     <TextBlock Text="Serão removidos o Launcher, o executável do ThoseIdles, os atalhos (Área de Trabalho e Menu Iniciar) e a entrada em Aplicativos Instalados do Windows."
                                FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
-                    <Border x:Name="RunningWarn" Background="#541E22" BorderBrush="{StaticResource Danger}" BorderThickness="2" CornerRadius="8" Padding="10,8" Margin="0,0,0,10" Visibility="Collapsed">
+                    <Border x:Name="RunningWarn" Background="#27272A" BorderBrush="{StaticResource Danger}" BorderThickness="2" CornerRadius="8" Padding="10,8" Margin="0,0,0,10" Visibility="Collapsed">
                         <TextBlock Text="⚠ O ThoseIdles está aberto agora. Feche o jogo antes de clicar em Desinstalar."
-                                   Foreground="#FFDAD6" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                   Foreground="#FAFAFA" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold" />
                     </Border>
 
                     <CheckBox x:Name="ChkRemoveData" IsChecked="False"

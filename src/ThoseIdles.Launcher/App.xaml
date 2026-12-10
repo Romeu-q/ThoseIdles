@@ -9,69 +9,69 @@
             <DrawingBrush x:Key="WindowBg" TileMode="Tile" Viewport="0,0,64,64" ViewportUnits="Absolute" Stretch="None">
                 <DrawingBrush.Drawing>
                     <DrawingGroup>
-                        <GeometryDrawing Brush="#3357E3" Geometry="M0,0 H64 V64 H0 Z" />
-                        <GeometryDrawing Brush="#4A6CF5" Geometry="M0,0 H32 V32 H0 Z M32,32 H64 V64 H32 Z" />
+                        <GeometryDrawing Brush="#09090B" Geometry="M0,0 H64 V64 H0 Z" />
+                        <GeometryDrawing Brush="#09090B" Geometry="M0,0 H32 V32 H0 Z M32,32 H64 V64 H32 Z" />
                     </DrawingGroup>
                 </DrawingBrush.Drawing>
             </DrawingBrush>
 
             <LinearGradientBrush x:Key="BarBg" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#914850" Offset="0" />
-                <GradientStop Color="#914850" Offset="0.14" />
-                <GradientStop Color="#BD6951" Offset="0.14" />
-                <GradientStop Color="#BD6951" Offset="0.80" />
-                <GradientStop Color="#DF824C" Offset="0.80" />
-                <GradientStop Color="#DF824C" Offset="0.90" />
-                <GradientStop Color="#BD6951" Offset="0.90" />
+                <GradientStop Color="#27272A" Offset="0" />
+                <GradientStop Color="#27272A" Offset="0.14" />
+                <GradientStop Color="#27272A" Offset="0.14" />
+                <GradientStop Color="#27272A" Offset="0.80" />
+                <GradientStop Color="#27272A" Offset="0.80" />
+                <GradientStop Color="#27272A" Offset="0.90" />
+                <GradientStop Color="#27272A" Offset="0.90" />
             </LinearGradientBrush>
 
-            <SolidColorBrush x:Key="PanelBg" Color="#33202B" />
-            <SolidColorBrush x:Key="CardBg" Color="#3B2431" />
-            <SolidColorBrush x:Key="HeaderBg" Color="#462B39" />
-            <SolidColorBrush x:Key="Border" Color="#480E1E" />
-            <SolidColorBrush x:Key="BorderSoft" Color="#5C3948" />
-            <SolidColorBrush x:Key="Madeira" Color="#BD6951" />
-            <SolidColorBrush x:Key="Text" Color="#FFF6EF" />
-            <SolidColorBrush x:Key="Muted" Color="#E3BCAA" />
-            <SolidColorBrush x:Key="Accent" Color="#E2A93F" />
-            <SolidColorBrush x:Key="Good" Color="#6FD08A" />
-            <SolidColorBrush x:Key="Danger" Color="#D8574A" />
-            <SolidColorBrush x:Key="Hover" Color="#5C3948" />
-            <SolidColorBrush x:Key="XpBar" Color="#4A8AB8" />
-            <Color x:Key="SombraPixel">#722C3F</Color>
+            <SolidColorBrush x:Key="PanelBg" Color="#18181B" />
+            <SolidColorBrush x:Key="CardBg" Color="#18181B" />
+            <SolidColorBrush x:Key="HeaderBg" Color="#18181B" />
+            <SolidColorBrush x:Key="Border" Color="#27272A" />
+            <SolidColorBrush x:Key="BorderSoft" Color="#27272A" />
+            <SolidColorBrush x:Key="Madeira" Color="#27272A" />
+            <SolidColorBrush x:Key="Text" Color="#FAFAFA" />
+            <SolidColorBrush x:Key="Muted" Color="#A1A1AA" />
+            <SolidColorBrush x:Key="Accent" Color="#A78BFA" />
+            <SolidColorBrush x:Key="Good" Color="#22C55E" />
+            <SolidColorBrush x:Key="Danger" Color="#EF4444" />
+            <SolidColorBrush x:Key="Hover" Color="#27272A" />
+            <SolidColorBrush x:Key="XpBar" Color="#8B5CF6" />
+            <Color x:Key="SombraPixel">#3F3F46</Color>
 
             <LinearGradientBrush x:Key="RoxoBotao" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#E77AD2" Offset="0" />
-                <GradientStop Color="#E77AD2" Offset="0.16" />
-                <GradientStop Color="#BA5AD1" Offset="0.16" />
-                <GradientStop Color="#BA5AD1" Offset="0.72" />
-                <GradientStop Color="#8D49B8" Offset="0.72" />
+                <GradientStop Color="#8B5CF6" Offset="0" />
+                <GradientStop Color="#8B5CF6" Offset="0.16" />
+                <GradientStop Color="#7C3AED" Offset="0.16" />
+                <GradientStop Color="#7C3AED" Offset="0.72" />
+                <GradientStop Color="#6D28D9" Offset="0.72" />
             </LinearGradientBrush>
 
             <LinearGradientBrush x:Key="OuroBotao" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#FFE07A" Offset="0" />
-                <GradientStop Color="#FFE07A" Offset="0.2" />
-                <GradientStop Color="#FCCB0F" Offset="0.2" />
-                <GradientStop Color="#FCCB0F" Offset="0.62" />
-                <GradientStop Color="#E8A800" Offset="0.62" />
+                <GradientStop Color="#A78BFA" Offset="0" />
+                <GradientStop Color="#A78BFA" Offset="0.2" />
+                <GradientStop Color="#8B5CF6" Offset="0.2" />
+                <GradientStop Color="#8B5CF6" Offset="0.62" />
+                <GradientStop Color="#7C3AED" Offset="0.62" />
             </LinearGradientBrush>
 
             <LinearGradientBrush x:Key="VermelhoBotao" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#EF7B62" Offset="0" />
-                <GradientStop Color="#EF7B62" Offset="0.18" />
-                <GradientStop Color="#D8574A" Offset="0.18" />
-                <GradientStop Color="#D8574A" Offset="0.7" />
-                <GradientStop Color="#9C3229" Offset="0.7" />
+                <GradientStop Color="#F87171" Offset="0" />
+                <GradientStop Color="#F87171" Offset="0.18" />
+                <GradientStop Color="#EF4444" Offset="0.18" />
+                <GradientStop Color="#EF4444" Offset="0.7" />
+                <GradientStop Color="#7F1D1D" Offset="0.7" />
             </LinearGradientBrush>
 
             <LinearGradientBrush x:Key="ProgressFill" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#77C3F2" Offset="0" />
-                <GradientStop Color="#4A8AB8" Offset="0.45" />
-                <GradientStop Color="#356C96" Offset="1" />
+                <GradientStop Color="#A78BFA" Offset="0" />
+                <GradientStop Color="#8B5CF6" Offset="0.45" />
+                <GradientStop Color="#6D28D9" Offset="1" />
             </LinearGradientBrush>
 
-            <FontFamily x:Key="TituloFont">Tahoma, Segoe UI</FontFamily>
-            <FontFamily x:Key="BodyFont">Segoe UI, Tahoma</FontFamily>
+            <FontFamily x:Key="TituloFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+            <FontFamily x:Key="BodyFont">Segoe UI Variable Text, Segoe UI</FontFamily>
             <FontFamily x:Key="Icons">Segoe MDL2 Assets</FontFamily>
 
             <DropShadowEffect x:Key="CardShadow" Color="{StaticResource SombraPixel}" ShadowDepth="4" Direction="270" BlurRadius="0" Opacity="0.95" />
@@ -80,7 +80,7 @@
             <v:StringToVisibilityConverter x:Key="StrToVis" />
 
             <Style TargetType="ToolTip">
-                <Setter Property="Background" Value="#462B39" />
+                <Setter Property="Background" Value="#18181B" />
                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                 <Setter Property="BorderBrush" Value="{StaticResource Border}" />
                 <Setter Property="FontSize" Value="12.5" />
@@ -88,7 +88,7 @@
 
             <!-- Botão de controle da barra de título (Minimizar / Fechar) -->
             <Style x:Key="TitleIconButton" TargetType="Button">
-                <Setter Property="Foreground" Value="#FFF6EF" />
+                <Setter Property="Foreground" Value="#FAFAFA" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Width" Value="34" />
                 <Setter Property="Height" Value="30" />
@@ -126,10 +126,10 @@
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bg" Property="Background" Value="#C83E32" />
+                                    <Setter TargetName="bg" Property="Background" Value="#DC2626" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="bg" Property="Background" Value="#9C2A21" />
+                                    <Setter TargetName="bg" Property="Background" Value="#7F1D1D" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -154,7 +154,7 @@
                         <ControlTemplate TargetType="Button">
                             <Grid x:Name="root">
                                 <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
-                                <Border CornerRadius="9" Background="#722C3F" Margin="0,3,0,-3" />
+                                <Border CornerRadius="9" Background="#3F3F46" Margin="0,3,0,-3" />
                                 <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="2" CornerRadius="9" Padding="{TemplateBinding Padding}">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -188,7 +188,7 @@
             <!-- Botão dourado principal (JOGAR / INSTALAR) -->
             <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource LauncherButton}">
                 <Setter Property="Background" Value="{StaticResource OuroBotao}" />
-                <Setter Property="Foreground" Value="#3E2B04" />
+                <Setter Property="Foreground" Value="#2E1065" />
                 <Setter Property="FontSize" Value="15.5" />
                 <Setter Property="Padding" Value="24,10" />
                 <Setter Property="MinWidth" Value="216" />
@@ -221,11 +221,11 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bd" Property="Background" Value="#462B39" />
+                                    <Setter TargetName="bd" Property="Background" Value="#18181B" />
                                     <Setter Property="Foreground" Value="{StaticResource Text}" />
                                 </Trigger>
                                 <Trigger Property="Tag" Value="True">
-                                    <Setter TargetName="bd" Property="Background" Value="#5C3948" />
+                                    <Setter TargetName="bd" Property="Background" Value="#27272A" />
                                     <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}" />
                                     <Setter Property="Foreground" Value="{StaticResource Text}" />
                                 </Trigger>
@@ -253,9 +253,9 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Grid Width="40" Height="22" VerticalAlignment="Top" Margin="0,1,12,0">
-                                    <Border Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="11" />
+                                    <Border Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="11" />
                                     <Border x:Name="onTrack" Background="{StaticResource OuroBotao}" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="11" Opacity="0" />
-                                    <Ellipse x:Name="knob" Width="13" Height="13" Fill="#FFF6EF" Stroke="#480E1E" StrokeThickness="1.5" HorizontalAlignment="Left" Margin="4,0">
+                                    <Ellipse x:Name="knob" Width="13" Height="13" Fill="#FAFAFA" Stroke="#27272A" StrokeThickness="1.5" HorizontalAlignment="Left" Margin="4,0">
                                         <Ellipse.RenderTransform><TranslateTransform /></Ellipse.RenderTransform>
                                     </Ellipse>
                                 </Grid>
@@ -291,7 +291,7 @@
             <!-- Barra de progresso no estilo barra de XP do PokeIdle (suporta modo determinado e indeterminado) -->
             <Style x:Key="LauncherProgressBar" TargetType="ProgressBar">
                 <Setter Property="Height" Value="12" />
-                <Setter Property="Background" Value="#24151E" />
+                <Setter Property="Background" Value="#0F0F12" />
                 <Setter Property="BorderBrush" Value="{StaticResource Border}" />
                 <Setter Property="BorderThickness" Value="2" />
                 <Setter Property="Foreground" Value="{StaticResource ProgressFill}" />

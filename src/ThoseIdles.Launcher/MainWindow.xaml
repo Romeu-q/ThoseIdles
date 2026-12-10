@@ -34,12 +34,12 @@
                         <Image Source="pack://application:,,,/Assets/pokeball.ico" Width="24" Height="24" Margin="0,0,10,0"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                         <TextBlock Text="ThoseIdles" FontFamily="{StaticResource TituloFont}" FontWeight="Bold" FontSize="17" VerticalAlignment="Center" />
-                        <Border Background="#462B39" BorderBrush="{StaticResource Border}" BorderThickness="1.5" CornerRadius="6"
+                        <Border Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="1.5" CornerRadius="6"
                                 Padding="7,2" Margin="9,1,0,0" VerticalAlignment="Center">
                             <TextBlock Text="LAUNCHER" FontFamily="{StaticResource TituloFont}" FontSize="10" FontWeight="Bold"
                                        Foreground="{StaticResource Accent}" />
                         </Border>
-                        <TextBlock Text="{Binding LauncherVersionText}" FontSize="11.5" Foreground="#F6DEC9" Opacity="0.88"
+                        <TextBlock Text="{Binding LauncherVersionText}" FontSize="11.5" Foreground="#E4E4E7" Opacity="0.88"
                                    VerticalAlignment="Center" Margin="8,1,0,0" />
                     </StackPanel>
 
@@ -109,7 +109,7 @@
                         <Border Background="{DynamicResource HeaderBg}" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="12" Padding="12" Margin="0,0,0,14">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Border Width="42" Height="42" CornerRadius="10" Background="#24151E" BorderBrush="{StaticResource Accent}" BorderThickness="2" Margin="0,0,10,0">
+                                    <Border Width="42" Height="42" CornerRadius="10" Background="#0F0F12" BorderBrush="{StaticResource Accent}" BorderThickness="2" Margin="0,0,10,0">
                                         <Image Source="pack://application:,,,/Assets/pokeball.ico" Width="28" Height="28"
                                                RenderOptions.BitmapScalingMode="HighQuality" />
                                     </Border>
@@ -119,7 +119,7 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <Border Background="#24151E" BorderBrush="{StaticResource Border}" BorderThickness="1.5" CornerRadius="8" Padding="8,5">
+                                <Border Background="#0F0F12" BorderBrush="{StaticResource Border}" BorderThickness="1.5" CornerRadius="8" Padding="8,5">
                                     <StackPanel Orientation="Horizontal">
                                         <Ellipse Width="9" Height="9" Fill="{Binding StatusPillDotBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
                                         <TextBlock Text="{Binding StatusPillText}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -218,7 +218,7 @@
                                 Visibility="{Binding ShowInstallBanner, Converter={StaticResource BoolToVis}}">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <Button Style="{StaticResource LauncherButton}" Background="{StaticResource OuroBotao}" Foreground="#3E2B04"
+                                    <Button Style="{StaticResource LauncherButton}" Background="{StaticResource OuroBotao}" Foreground="#2E1065"
                                             Command="{Binding InstallInWindowsCommand}" Content="Instalar no Windows" MinHeight="30" Padding="12,4" Margin="0,0,6,0" />
                                     <Button Style="{StaticResource SubtleButton}" Command="{Binding DismissInstallBannerCommand}"
                                             Content="Agora não" MinHeight="30" Padding="10,4" />
@@ -243,7 +243,7 @@
                         </Border>
 
                         <!-- Banner de erro -->
-                        <Border Background="#541E22" BorderBrush="{StaticResource Danger}" BorderThickness="2" CornerRadius="10"
+                        <Border Background="#27272A" BorderBrush="{StaticResource Danger}" BorderThickness="2" CornerRadius="10"
                                 Padding="12,9" Margin="0,0,0,10"
                                 Visibility="{Binding ErrorMessage, Converter={StaticResource StrToVis}}">
                             <DockPanel>
@@ -251,12 +251,12 @@
                                     <Button Style="{StaticResource SubtleButton}" Command="{Binding OpenReleasesPageCommand}" Content="Abrir GitHub" MinHeight="26" Padding="9,2" FontSize="11.5" Margin="0,0,6,0" />
                                     <Button Style="{StaticResource SubtleButton}" Command="{Binding ClearErrorCommand}" Content="✕" MinHeight="26" Padding="8,2" FontSize="11.5" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding ErrorMessage}" Foreground="#FFDAD6" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ErrorMessage}" Foreground="#FAFAFA" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
 
                         <!-- Banner de aviso positivo -->
-                        <Border Background="#1E4432" BorderBrush="{StaticResource Good}" BorderThickness="2" CornerRadius="10"
+                        <Border Background="#14532D" BorderBrush="{StaticResource Good}" BorderThickness="2" CornerRadius="10"
                                 Padding="12,8" Margin="0,0,0,10"
                                 Visibility="{Binding NoticeMessage, Converter={StaticResource StrToVis}}">
                             <TextBlock Text="{Binding NoticeMessage}" Foreground="#D7FBE2" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" />

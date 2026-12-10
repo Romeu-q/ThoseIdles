@@ -31,7 +31,7 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 #arena{position:relative;margin:0 auto;background:linear-gradient(#b8402b 0 50%,#2b6fb8 50%);border-radius:14px;padding:8px;width:max-content}
 #arena .grade{display:grid;grid-template-columns:repeat(8,46px);grid-auto-rows:46px;gap:3px}
 #arena .c{background:#c98a4f55;border-radius:5px}#arena .c.fora{background:transparent}
-.un{position:absolute;width:46px;height:46px;transition:left .35s linear,top .35s linear;z-index:2}
+.un{position:absolute;cursor:grab;touch-action:none;width:46px;height:46px;transition:left .35s linear,top .35s linear;z-index:2}
 .un img{width:46px;height:46px;image-rendering:pixelated}.un.ini img{transform:scaleY(-1) scaleX(-1)}
 .un .hp{position:absolute;left:3px;right:3px;top:-5px;height:5px;background:#000a;border-radius:3px;overflow:hidden}
 .un .hp i{display:block;height:100%;background:#4fdc6a;transition:width .2s}.un.ini .hp i{background:#ff6a5a}
@@ -69,7 +69,7 @@ input,select{background:#1e1016;color:#fff;border:1px solid #6b4a5a;border-radiu
 <div class="card" id="inimigo"><h2>🎯 Time inimigo</h2>
 <div class="mini">Busque o nick do adversário lá em cima e clique em <b>inimigo</b> no time que quer enfrentar.</div>
 <div class="time" id="time-b" style="margin-top:8px"></div>
-<h2 style="margin-top:14px">🏟️ Arena</h2><div class="mini">A API do Tracker não traz onde cada Pokémon ficou; a posição do inimigo é a que o Auto-posicionar do jogo usaria.</div><div id="arena" style="margin:8px 0;position:relative;width:max-content;margin-inline:auto"></div><div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="simular(true)">▶ Assistir a luta</button><button class="btn ouro" onclick="simularVarias(200)">🎲 Simular 200 lutas</button>
+<h2 style="margin-top:14px">🏟️ Arena</h2><div class="mini">A API do Tracker não traz onde cada Pokémon ficou; a posição do inimigo é a que o Auto-posicionar do jogo usaria.</div><div id="arena" style="margin:8px 0;position:relative;width:max-content;margin-inline:auto"></div><div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="simular(true)">▶ Assistir a luta</button><button class="btn peq" onclick="autoArena()" title="Volta para a posição do Auto-posicionar do jogo">↺ Auto-posicionar</button><button class="btn ouro" onclick="simularVarias(200)">🎲 Simular 200 lutas</button>
 <label class="mini">velocidade <select id="vel"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></label><span id="simst" class="mini"></span></div>
 <div id="simres"></div><div class="mini">Simulação: golpes reais de cada espécie, fórmula de dano do jogo, nível da arena e HP de combate. Movimento, mira e passivas são aproximados; o que o Tracker não mostra conta como IV 16, qualidade 1,2, P1.</div>
 <h2 style="margin-top:14px">⚔️ Duelo de tipos (seu time × inimigo)</h2>
@@ -186,7 +186,8 @@ const CASAS_J=[];FILEIRAS_J.forEach(([de,ate],f)=>{for(let cx=de;cx<=ate;cx++)CA
 const F0=[2,3,1,4,0,5],F1=[9,10,8,11,7,12,6,13],F2=[17,18,16,19,15,20,14,21],F3=[23,24,22,25],F4=[27,28,26,29];
 const PRIO={1:[...F0,...F1,...F2,...F3,...F4],2:[...F1,...F2,...F0,...F3,...F4],3:[17,18,16,19,...F3,15,20,...F4,14,21,...F1,...F0],4:[...F3,...F2,...F4,...F1,...F0]};
 function autoPosicionar(lista){const usadas=new Set(),pos=new Map();
- for(const p of [...lista].sort((a,b)=>alcance(a.b)-alcance(b.b))){const c=PRIO[alcance(p.b)].find(c=>!usadas.has(c));usadas.add(c);pos.set(p,CASAS_J[c])}return pos}
+ for(const p of lista)if(p.casa!=null&&CASAS_J[p.casa]&&!usadas.has(p.casa)){usadas.add(p.casa);pos.set(p,CASAS_J[p.casa])} // posição escolhida à mão
+ for(const p of [...lista].filter(p=>!pos.has(p)).sort((a,b)=>alcance(a.b)-alcance(b.b))){const c=PRIO[alcance(p.b)].find(c=>!usadas.has(c));usadas.add(c);pos.set(p,CASAS_J[c])}return pos}
 async function montarUnidades(){const c=await catalogo();const out=[];
  for(const [lado,lista] of [['eu',time],['ele',inimigo]]){const pos=autoPosicionar(lista);
   for(const p of lista){const esp=ACH(c,p);if(!esp){simst.textContent='sem dados de '+p.nome;continue}
@@ -213,9 +214,25 @@ function rodar(uns,ev,limite=180000){let t=0;while(t<limite){for(const u of emba
  const soma=l=>uns.filter(u=>u.lado===l).reduce((s,u)=>s+Math.max(0,u.hp)/u.hpMax,0);return{venceu:soma('eu')>=soma('ele')?'eu':'ele',t,tempo:true}}
 // ---- animação ----
 const CEL=49;const px=u=>({l:8+u.x*CEL,t:8+u.y*CEL});
-function desenhaArenaSim(uns){const sim=document.getElementById('arena');let g='<div class="grade">';
+let arenaUns=[];
+function desenhaArenaSim(uns){arenaUns=uns;const sim=document.getElementById('arena');let g='<div class="grade">';
  for(let y=0;y<10;y++)for(let x=0;x<8;x++){const f=y<5?4-y:y-5;const [de,ate]=FILEIRAS_J[f];g+=`<div class="c${x>=de-11&&x<=ate-11?'':' fora'}"></div>`}
- sim.innerHTML=g+'</div>'+uns.map((u,i)=>{const p=px(u);return `<div class="un ${u.lado==='ele'?'ini':''}" id="un${i}" style="left:${p.l}px;top:${p.t}px" title="${u.p.nome} Nv ${u.p.nivel||''} (arena ${u.nv})"><div class="hp"><i style="width:100%"></i></div><img src="${sprite(u.p.id,u.p.shiny)}"></div>`}).join('')}
+ sim.innerHTML=g+'</div>'+uns.map((u,i)=>{const p=px(u);return `<div class="un ${u.lado==='ele'?'ini':''}" id="un${i}" style="left:${p.l}px;top:${p.t}px" title="${u.p.nome} Nv ${u.p.nivel||''} (arena ${u.nv})"><div class="hp"><i style="width:100%"></i></div><img src="${sprite(u.p.id,u.p.shiny)}" draggable="false"></div>`}).join('')}
+// arrastar os Pokémon na arena (cada um só no próprio lado)
+(function(){let arr=null;
+ document.addEventListener('pointerdown',e=>{const el=e.target.closest('#arena .un');if(!el||simRodando)return;const u=arenaUns[+el.id.slice(2)];if(!u)return;
+  const r=el.getBoundingClientRect();arr={el,u,dx:e.clientX-r.left,dy:e.clientY-r.top};el.style.transition='none';el.style.zIndex=9;el.style.cursor='grabbing';e.preventDefault()});
+ document.addEventListener('pointermove',e=>{if(!arr)return;const a=document.getElementById('arena').getBoundingClientRect();arr.el.style.left=(e.clientX-a.left-arr.dx)+'px';arr.el.style.top=(e.clientY-a.top-arr.dy)+'px'});
+ document.addEventListener('pointerup',e=>{if(!arr)return;const {u}=arr;arr=null;const a=document.getElementById('arena').getBoundingClientRect();
+  const x=Math.floor((e.clientX-a.left-8)/CEL),y=Math.floor((e.clientY-a.top-8)/CEL);
+  const meu=u.lado==='eu',f=meu?y-5:4-y,c=CASAS_J.findIndex(k=>k.f===f&&k.col===x);
+  if(c>=0){const lista=meu?time:inimigo;const atual=autoPosicionar(lista);
+   for(const [pk,k] of atual)pk.casa=CASAS_J.indexOf(k); // congela o resto onde está
+   const outro=lista.find(pk=>pk!==u.p&&pk.casa===c);if(outro)outro.casa=u.p.casa; // troca de lugar
+   u.p.casa=c}
+  desenha()});
+})();
+function autoArena(){for(const p of [...time,...inimigo])delete p.casa;desenha()}
 function flutua(cls,txt,u){const sim=document.getElementById('arena');const p=px(u);const el=document.createElement('div');el.className=cls;el.textContent=txt;el.style.left=(p.l+23)+'px';el.style.top=(p.t-4)+'px';sim.appendChild(el);setTimeout(()=>el.remove(),1500)}
 const COR_T={NORMAL:'#ddd',FIRE:'#f08030',WATER:'#6890f0',GRASS:'#78c850',ELECTRIC:'#f8d030',ICE:'#98d8d8',FIGHTING:'#c03028',POISON:'#a040a0',GROUND:'#e0c068',FLYING:'#a890f0',PSYCHIC:'#f85888',BUG:'#a8b820',ROCK:'#b8a038',GHOST:'#705898',DRAGON:'#7038f8',DARK:'#705848',STEEL:'#b8b8d0',FAIRY:'#ee99ac'};
 let simRodando=false;

@@ -10,19 +10,19 @@ public static class LauncherTheme
 {
     private static readonly (string Key, Color Light, Color Dark)[] Solids =
     {
-        ("Madeira", (Color)ColorConverter.ConvertFromString("#BD6951"), (Color)ColorConverter.ConvertFromString("#5C3948")),
-        ("HeaderBg", (Color)ColorConverter.ConvertFromString("#462B39"), (Color)ColorConverter.ConvertFromString("#2A1A22")),
-        ("CardBg", (Color)ColorConverter.ConvertFromString("#3B2431"), (Color)ColorConverter.ConvertFromString("#24151E")),
-        ("PanelBg", (Color)ColorConverter.ConvertFromString("#33202B"), (Color)ColorConverter.ConvertFromString("#1D1118")),
+        ("Madeira", (Color)ColorConverter.ConvertFromString("#27272A"), (Color)ColorConverter.ConvertFromString("#27272A")),
+        ("HeaderBg", (Color)ColorConverter.ConvertFromString("#18181B"), (Color)ColorConverter.ConvertFromString("#18181B")),
+        ("CardBg", (Color)ColorConverter.ConvertFromString("#18181B"), (Color)ColorConverter.ConvertFromString("#0F0F12")),
+        ("PanelBg", (Color)ColorConverter.ConvertFromString("#18181B"), (Color)ColorConverter.ConvertFromString("#09090B")),
     };
 
     private static readonly (Color A, Color B) CheckerLight =
-        ((Color)ColorConverter.ConvertFromString("#3357E3"), (Color)ColorConverter.ConvertFromString("#4A6CF5"));
+        ((Color)ColorConverter.ConvertFromString("#09090B"), (Color)ColorConverter.ConvertFromString("#09090B"));
     private static readonly (Color A, Color B) CheckerDark =
-        ((Color)ColorConverter.ConvertFromString("#120B10"), (Color)ColorConverter.ConvertFromString("#170E14"));
+        ((Color)ColorConverter.ConvertFromString("#09090B"), (Color)ColorConverter.ConvertFromString("#09090B"));
 
-    private static readonly string[] WoodLight = { "#914850", "#914850", "#BD6951", "#BD6951", "#DF824C", "#DF824C", "#BD6951" };
-    private static readonly string[] WoodDark = { "#1E1219", "#1E1219", "#2E1C25", "#2E1C25", "#3A2330", "#3A2330", "#2E1C25" };
+    private static readonly string[] WoodLight = { "#27272A", "#27272A", "#27272A", "#27272A", "#27272A", "#27272A", "#27272A" };
+    private static readonly string[] WoodDark = { "#0F0F12", "#0F0F12", "#18181B", "#18181B", "#18181B", "#18181B", "#18181B" };
 
     public static void Apply(bool dark)
     {
