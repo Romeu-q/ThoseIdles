@@ -412,11 +412,13 @@ public sealed class EconomySessionStats
             var qtd = (int)(Num(d, "qtd") ?? 1);
             {
                 var chave = nome ?? $"item #{id}";
-                var raro = Raros.Any(r => (r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)));
+                var raro = Raros.Any(r => (r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)))
+                    || ItemIcones.EhRaroDaOutland(nome);
                 var q = Math.Max(1, qtd);
                 _dropsSessao[chave] = (_dropsSessao.GetValueOrDefault(chave).Qtd + q, raro);
                 if (EmOutland()) _dropsOutland[chave] = (_dropsOutland.GetValueOrDefault(chave).Qtd + q, raro);
             }
+            if (ItemIcones.EhRaroDaOutland(nome)) _raros[nome!] = _raros.GetValueOrDefault(nome!) + Math.Max(1, qtd);
             foreach (var r in Raros)
                 if ((r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)))
                 {
