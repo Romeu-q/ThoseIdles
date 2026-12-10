@@ -153,8 +153,8 @@ function inimigo_(){
  ${perigo.length?`🩸 Apanham de 2+ inimigos com super efetivo: <b>${perigo.map(a=>a.nome).join(', ')}</b> — deixe atrás ou troque.`:''}</div>`}
 
 // ===================== SIMULADOR =====================
-// Calibrado com 18 partidas reais do Tracker (dez/2026): no jogo os Pokémon aguentam ~2,5× mais e a duração bate assim.
-const CAL={hp:2.5,dano:1,cd:1};
+// Calibrado com 18 partidas reais do Tracker (dez/2026): só golpes batem (sem básico) e com vida ~1,8× a duração e o dano por golpe batem com o jogo.
+const CAL={hp:1.8,dano:1,cd:1};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const NA_APP=!!window.chrome?.webview, BASE_JOGO='/jogo';
 let CAT=null,carregandoCat=null,MOD600=null;
@@ -201,7 +201,8 @@ function passo(u,uns,t,ev){if(!u.vivo)return;const inim=uns.filter(v=>v.vivo&&v.
  const alvo=inim.reduce((m,v)=>dist(u,v)<dist(u,m)?v:m);
  if(dist(u,alvo)<=u.alc){ // ataca: golpe pronto que mais dói nesse alvo, senão o básico
   let melhor=null,md=0;for(const g of u.golpes){if(g.pronto>t)continue;const d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);if(d>md){md=d;melhor=g}}
-  let g=melhor,d=md;if(!g){if(u.basico>t)return;g={name:'Investida',power:30,category:'PHYSICAL',type:[...u.tipos,'NORMAL','FIGHTING','GROUND'].find(t=>efJ(t,alvo.tipos)>0)||'NORMAL'};d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);u.basico=t+2000*CAL.cd}else g.pronto=t+(g.cooldownMs||10000)*CAL.cd;
+  let g=melhor,d=md;if(!g){if(u.golpes.length||u.basico>t)return; // no jogo só os golpes batem; o básico é só para quem não tem golpe
+ g={name:'Investida',power:30,category:'PHYSICAL',type:[...u.tipos,'NORMAL','FIGHTING','GROUND'].find(t=>efJ(t,alvo.tipos)>0)||'NORMAL'};d=danoDe(g,u.nv,u.st,alvo.st,u.tipos,alvo.tipos);u.basico=t+2000*CAL.cd}else g.pronto=t+(g.cooldownMs||10000)*CAL.cd;
   d=Math.round(d*CAL.dano*(0.85+Math.random()*0.15));alvo.hp-=d;u.dano+=d;
   const e=efJ(g.type,alvo.tipos);ev&&ev({t:'golpe',u,alvo,d,g,e});
   if(alvo.hp<=0&&alvo.vivo){alvo.vivo=false;u.abates++;ev&&ev({t:'cai',u:alvo})}}
