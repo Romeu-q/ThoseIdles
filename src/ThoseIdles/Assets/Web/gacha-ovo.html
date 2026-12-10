@@ -54,16 +54,36 @@ h1{margin:0;font-size:22px;letter-spacing:1px;text-transform:uppercase}
 .nota,.rot{animation:sobe .5s .55s both}@keyframes sobe{from{opacity:0;transform:translateY(12px)}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 .caixas .cx{animation:sobe .4s both}.caixas .cx:nth-child(2){animation-delay:.1s}.caixas .cx:nth-child(3){animation-delay:.2s}
+
+#cine{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,transparent 0,#000c 70%);opacity:0;pointer-events:none;transition:opacity .5s;z-index:4}
+#cine.on{opacity:1}
+.ficha{position:relative;z-index:5}
+.carimbo{position:absolute;left:50%;top:14%;transform:translateX(-50%);font-size:34px;font-weight:900;letter-spacing:2px;color:var(--luz);text-shadow:0 0 18px var(--luz),0 3px 0 #000a;z-index:6;white-space:nowrap;animation:carimbo .55s cubic-bezier(.2,1.6,.4,1) both,somecar 1.6s 1.4s forwards;pointer-events:none}
+@keyframes carimbo{0%{transform:translateX(-50%) scale(3) rotate(-12deg);opacity:0}100%{transform:translateX(-50%) scale(1) rotate(-6deg);opacity:1}}
+@keyframes somecar{to{opacity:0;transform:translateX(-50%) translateY(-20px) rotate(-6deg)}}
+.silhueta{filter:brightness(0) invert(1) drop-shadow(0 0 16px var(--luz))}
+.revela{animation:revela .9s ease-out forwards}
+@keyframes revela{0%{filter:brightness(0) invert(1) drop-shadow(0 0 20px var(--luz))}60%{filter:brightness(2) drop-shadow(0 0 24px var(--luz))}100%{filter:none}}
+.casca{position:absolute;left:50%;top:42%;width:110px;height:70px;margin-left:-55px;overflow:hidden;z-index:4;pointer-events:none}
+.casca .ovo{position:absolute;left:0}.casca.c1{margin-top:-70px}.casca.c2 .ovo{top:-70px}
+.casca.c1{animation:voaC .75s cubic-bezier(.2,.7,.3,1) forwards}.casca.c2{animation:voaB .75s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes voaC{to{transform:translate(-90px,-140px) rotate(-70deg);opacity:0}}@keyframes voaB{to{transform:translate(80px,120px) rotate(50deg);opacity:0}}
+.lote{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.lote div{width:64px;height:74px;border-radius:10px;background:#1e1016;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;animation:vira .45s cubic-bezier(.3,1.5,.5,1) both}
+.lote img{width:48px;height:48px;image-rendering:pixelated}
+@keyframes vira{0%{transform:rotateY(90deg) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.som{position:fixed;top:12px;right:14px;z-index:20;background:#0006;border:0;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
 </style></head><body><div class="wrap">
 <div class="topo"><h1>🥚 Ovo Shiny</h1><span style="font-size:13px;color:#d9c3cc" id="conta"></span></div>
 <div class="ficha" id="ficha"></div>
+<div class="lote" id="lote"></div>
 <div class="barra">
 <button class="btn" id="b1" onclick="chocar(1)">🥚 Chocar 1</button>
 <button class="btn" id="b10" onclick="chocar(10)">🥚 Chocar 10</button>
 <button class="btn ouro" onclick="zerar()">Zerar</button></div>
 <div class="chances"><div class="t1">P1 · 74,5%</div><div class="t2">P2 · 20%</div><div class="t3">P3 · 5%</div><div class="t4">P4 · 0,5%</div><div class="t5">P5 · 0,005%</div></div>
 <div class="painel"><div id="resumo"></div><div id="hist"></div></div>
-</div><div class="flash" id="flash"></div><canvas id="fx"></canvas>
+</div><div id="cine"></div><button class="som" id="som" onclick="somOn=!somOn;this.textContent=somOn?'🔊':'🔇'">🔊</button><div class="flash" id="flash"></div><canvas id="fx"></canvas>
 <script>
 const LEND=new Set([144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,772,773,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,805,806,807,808,809,888,889,890,891,892,893,894,895,896,897,898,905,1001,1002,1003,1004,1007,1008,1009,1010,1014,1015,1016,1017,1020,1021,1022,1023,1024,1025]);
 const POOL=[];for(let i=1;i<=1025;i++)if(!LEND.has(i))POOL.push(i);
@@ -143,6 +163,10 @@ function calc(o,b){const nv=nivelSel(),s=stats(o,b,nv),mx=Math.max(...s.map(x=>x
  <div style="margin-top:4px;color:#a89aa0">Fórmula do jogo: (base + 2×IV) × nível/100 × qualidade^(0,95 HP/SPD · 0,8 resto) × ${fmt(MULT[o.pot-1]*3,2)}</div></div>`}
 function chocando(){ficha.style.setProperty('--luz','#9ec9ff');
  ficha.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">Chocando...</div><div class="palco"><div class="luz"></div><div class="ovo" id="ovoA"><div class="rach" id="rach"><svg viewBox="0 0 110 140"><path d="M20 70 L35 60 L45 75 L58 58 L70 74 L82 60 L92 70" stroke="#3a2a55" stroke-width="3" fill="none"/><path d="M45 75 L42 90 M70 74 L74 88" stroke="#3a2a55" stroke-width="2" fill="none"/></svg></div></div><div class="base"></div></div>`}
+// --- som ---
+let somOn=true,AC=null;
+function tom(f,dur=.12,tipo='sine',vol=.08,quando=0,f2=null){if(!somOn)return;try{AC=AC||new AudioContext();const t=AC.currentTime+quando,o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}catch{}}
+function fanfarra(tier){const base=[523,587,659,784,880][tier-1];const notas=[0,4,7,12,16,19].slice(0,2+tier);notas.forEach((n,i)=>tom(base*2**(n/12),.25+(i==notas.length-1?.5:0),'triangle',.07,i*.09));if(tier>=4)tom(base/2,1.2,'sawtooth',.03,0)}
 // --- juice ---
 let trauma=0,tt=0;
 function tremor(a){trauma=Math.min(1,trauma+a)}
@@ -156,25 +180,39 @@ function explode(cor,n,forca){const pal=document.querySelector('.palco');if(!pal
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.vx*=0.985;p.vida-=0.014;cx2.globalAlpha=Math.max(0,p.vida);cx2.fillStyle=p.cor;
   if(p.est){cx2.font=`${p.t*4}px serif`;cx2.fillText('✦',p.x,p.y)}else{cx2.beginPath();cx2.arc(p.x,p.y,p.t,0,7);cx2.fill()}}
  cx2.globalAlpha=1;requestAnimationFrame(draw)})();
-async function balanca(ms,max){const ovo=document.getElementById('ovoA');const t0=performance.now();
- while(performance.now()-t0<ms){const f=(performance.now()-t0)/ms,ang=Math.sin(f*f*60)*(4+max*f);ovo.style.transform=`rotate(${ang}deg) scale(${1+0.06*f},${1-0.04*f})`;
-  ovo.style.filter=`brightness(${1+f*0.6}) drop-shadow(0 0 ${f*25}px var(--luz))`;if(f>.55)document.getElementById('rach').style.opacity=1;await espera(16)}
- // pausa dramática (hit-stop)
- ovo.style.transform='scale(1.15,.88)';await espera(max>14?260:120)}
-async function chocar(n){if(ocupado)return;ocupado=b1.disabled=b10.disabled=true;
+async function balanca(ms,max,cor){const ovo=document.getElementById('ovoA'),rach=document.getElementById('rach');const t0=performance.now();let ultimoTic=0,fase=0;
+ const paths=rach.querySelectorAll('path');paths.forEach(p=>{const L=p.getTotalLength?.()||200;p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.style.transition='stroke-dashoffset .25s'});rach.style.opacity=1;
+ while(performance.now()-t0<ms){const f=(performance.now()-t0)/ms,ang=Math.sin(f*f*70)*(3+max*f*f);
+  ovo.style.transform=`rotate(${ang}deg) translateY(${-Math.abs(Math.sin(f*f*35))*8*f}px) scale(${1+0.07*f},${1-0.05*f})`;
+  ovo.style.filter=`brightness(${1+f*0.8}) drop-shadow(0 0 ${8+f*30}px ${f>.5?cor:'#9ec9ff'})`;
+  const nf=f>.8?2:f>.5?1:f>.25?0:-1;if(nf>fase||nf==0&&fase<0){fase=nf;if(paths[fase])paths[fase].style.strokeDashoffset=0;if(fase===1&&paths[2])paths[2].style.strokeDashoffset=0;tom(220+fase*90,.08,'square',.05);tremor(.15+fase*.1);explode(f>.5?cor:'#cfe6ff',6+fase*6,.5)}
+  if(performance.now()-ultimoTic>Math.max(60,260*(1-f))){ultimoTic=performance.now();tom(300+f*600,.05,'sine',.04)}
+  await espera(16)}
+ ovo.style.transform='scale(1.2,.82)';tom(140,.25,'sine',.08,0,60);await espera(max>14?320:160)}
+async function abreCasca(){const pal=document.querySelector('.palco');const ovo=document.getElementById('ovoA');if(!pal||!ovo)return;
+ const h=ovo.outerHTML.replace('id="ovoA"','').replace(/<div class="rach"[\s\S]*?<\/svg><\/div>/,'');
+ pal.insertAdjacentHTML('beforeend',`<div class="casca c1">${h}</div><div class="casca c2">${h}</div>`);ovo.style.visibility='hidden'}
+async function contaNota(alvo){const el=document.querySelector('.nota');if(!el)return;const t0=performance.now();
+ while(true){const f=Math.min(1,(performance.now()-t0)/900);const v=alvo*(1-Math.pow(1-f,3));el.firstChild.nodeValue=fmt(v,3)+' ';if(f>=1)break;await espera(16)}}
+const NOME_TIER=['','P2!','P3!!','P4 RARO!!!','✨ P5 LENDÁRIO ✨'];
+async function chocar(n){if(ocupado)return;ocupado=b1.disabled=b10.disabled=true;lote.innerHTML='';
  const res=Array.from({length:n},novo),melhor=res.reduce((m,o)=>o.pot>m.pot||(o.pot==m.pot&&o.nota>m.nota)?o:m);
- res.forEach(o=>info(o.id));chocando();
- const tier=melhor.pot;
- // dica de raridade: a cor da luz muda durante o suspense nos raros
- if(tier>=3)setTimeout(()=>ficha.style.setProperty('--luz',LUZ[tier-1]),700);
- await balanca(tier>=4?2300:tier==3?1600:1000,[6,8,14,22,30][tier-1]);
- flash.style.transition='none';flash.style.background=tier>=3?LUZ[tier-1]:'#fff';flash.style.opacity=[.35,.45,.75,.9,1][tier-1];
- requestAnimationFrame(()=>{flash.style.transition='opacity .45s';flash.style.opacity=0});
- tremor([.35,.45,.65,.85,1][tier-1]);
+ res.forEach(o=>{info(o.id);cadeia(o.id)});chocando();const tier=melhor.pot,cor=LUZ[tier-1];
+ cine.classList.add('on');
+ if(tier>=3)setTimeout(()=>ficha.style.setProperty('--luz',cor),900);
+ await balanca(tier>=4?2600:tier==3?1900:1200,[6,8,14,22,30][tier-1],tier>=3?cor:'#cfe6ff');
+ await abreCasca();
+ flash.style.transition='none';flash.style.background=tier>=3?cor:'#fff';flash.style.opacity=[.4,.5,.8,.95,1][tier-1];
+ requestAnimationFrame(()=>{flash.style.transition='opacity .5s';flash.style.opacity=0});
+ tom(90,.35,'sawtooth',.06,0,40);tremor([.4,.5,.7,.9,1][tier-1]);
  melhor._novo=true;todos.push(...res);await mostra(melhor);melhor._novo=false;
- explode(LUZ[tier-1],[25,40,70,130,220][tier-1],[1,1.1,1.3,1.6,2][tier-1]);
- if(tier>=4)setTimeout(()=>{explode(LUZ[tier-1],100,1.4);tremor(.5)},350);
- if(tier==5)setTimeout(()=>{explode('#fff',150,2.2);tremor(.7)},750);
+ const img=document.querySelector('.palco .sprite');if(img){img.classList.add('silhueta');setTimeout(()=>{img.classList.remove('silhueta');img.classList.add('revela')},tier>=3?650:350)}
+ explode(cor,[25,40,70,130,220][tier-1],[1,1.1,1.3,1.6,2][tier-1]);fanfarra(tier);contaNota(melhor.nota);
+ if(tier>=2){const pal=document.querySelector('.palco');pal?.insertAdjacentHTML('beforeend',`<div class="carimbo">${NOME_TIER[tier-1]}</div>`)}
+ if(tier>=4)setTimeout(()=>{explode(cor,100,1.4);tremor(.5)},350);
+ if(tier==5)setTimeout(()=>{explode('#fff',160,2.2);tremor(.7)},750);
+ setTimeout(()=>cine.classList.remove('on'),900);
+ if(n>1){for(const [k,o] of res.entries()){await espera(110);const id=o.id;lote.insertAdjacentHTML('beforeend',`<div style="outline:2px solid ${LUZ[o.pot-1]};box-shadow:0 0 ${o.pot*5}px ${LUZ[o.pot-1]};animation-delay:0s" title="Q ${fmt(o.q,3)} · IV ${o.iv}" onclick="mostra(todos[${todos.length-n+k}])"><img src="${sprite(id)}"><span style="color:${LUZ[o.pot-1]}">P${o.pot}</span></div>`);tom(500+o.pot*120,.06,'triangle',.04)}}
  resumo_();ocupado=b1.disabled=b10.disabled=false}
 function zerar(){todos=[];ficha.innerHTML='<div style="display:flex;align-items:center;justify-content:center;color:#d9c3cc">Clique em Chocar para abrir um ovo shiny.</div><div class="palco"><div class="luz"></div><div class="ovo"></div><div class="base"></div></div>';resumo_()}
 function resumo_(){const n=todos.length;conta.textContent=n?`${n} ovos · ${n*10} fragmentos · ${n*48}h`:'';
