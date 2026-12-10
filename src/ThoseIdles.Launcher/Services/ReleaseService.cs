@@ -159,6 +159,31 @@ public static class ReleaseService
         {
             phaseProgress?.Report($"Conectando para baixar {asset.Name}…");
             using var http = CreateClient(TimeSpan.FromMinutes(10));
+            string? hashDelta = null;
+            if (File.Exists(destinationPath) && expectedProduct == AppProductName)
+            {
+                try
+                {
+                    phaseProgress?.Report("Procurando o que mudou desde a sua versão…");
+                    var swd = Stopwatch.StartNew();
+                    var prog = new Progress<double>(f => progress?.Report(new DownloadProgress(f, 0, 0, 0)));
+                    if (await DeltaUpdate.TryAsync(destinationPath, asset.DownloadUrl + ".zsync", asset.DownloadUrl, part, prog, http, ct))
+                    {
+                        await using var f = File.OpenRead(part);
+                        hashDelta = Convert.ToHexString(await SHA256.HashDataAsync(f, ct)).ToLowerInvariant();
+                        LauncherLog.Info($"Atualização por diferença concluída em {swd.Elapsed.TotalSeconds:0.0}s.");
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    LauncherLog.Info($"Atualização por diferença indisponível ({ex.Message}); baixando o arquivo inteiro.");
+                    CleanupPart(part);
+                }
+            }
+            string hash;
+            if (hashDelta is not null) hash = hashDelta;
+            else
+            {
             using var resp = await http.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
 
@@ -193,9 +218,9 @@ public static class ReleaseService
                 progress?.Report(new DownloadProgress(1.0, done, total > 0 ? total : done, done / secsFinal));
             }
 
+            hash = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
+            }
             phaseProgress?.Report("Conferindo integridade (SHA-256 e versão)…");
-
-            var hash = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
             if (asset.Sha256 is not null && !string.Equals(hash, asset.Sha256, StringComparison.OrdinalIgnoreCase))
                 return Fail($"SHA-256 não confere ({hash[..12]}… ≠ {asset.Sha256[..12]}…).");
 
