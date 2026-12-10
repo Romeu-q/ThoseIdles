@@ -106,8 +106,9 @@ async function cadeia(id){if(cadeias[id])return cadeias[id];try{
  const num=u=>+u.match(/(\d+)\/?$/)[1];const est=[];
  (function anda(n,d){(est[d]=est[d]||[]).push({id:num(n.species.url),nome:n.species.name.replace(/^./,c=>c.toUpperCase())});n.evolves_to.forEach(f=>anda(f,d+1))})(ch.chain,0);
  return cadeias[id]=est}catch{return cadeias[id]=[]}}
+function verEvo(id){const base=atual.orig||atual;if(id===base.id)return mostra(base);mostra({...base,id,orig:base,_novo:false})}
 function htmlCadeia(est,atual){if(!est||est.length<2&&(est[0]||[]).length<2)return '<div class="mini" style="color:#a89aa0">Não evolui.</div>';
- return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">`+est.map((fase,i)=>(i?'<span style="font-size:20px;color:#a89aa0">➜</span>':'')+`<div style="display:flex;flex-direction:column;gap:4px">${fase.map(e=>`<div style="text-align:center;padding:4px 6px;border-radius:10px;background:${e.id===atual?'#3a2a55':'#1e1016'};outline:${e.id===atual?'2px solid var(--luz)':'none'}"><img src="${sprite(e.id)}" style="width:56px;height:56px;image-rendering:pixelated"><div style="font-size:11px;font-weight:700">${e.nome}${e.id===atual?' ✨':''}</div><div style="font-size:10px;color:#a89aa0">${i===0?'base':i+'ª evolução'}</div></div>`).join('')}</div>`).join('')+'</div>'}
+ return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">`+est.map((fase,i)=>(i?'<span style="font-size:20px;color:#a89aa0">➜</span>':'')+`<div style="display:flex;flex-direction:column;gap:4px">${fase.map(e=>`<div onclick="verEvo(${e.id})" title="Ver como ficaria" style="cursor:pointer;text-align:center;padding:4px 6px;border-radius:10px;background:${e.id===atual?'#3a2a55':'#1e1016'};outline:${e.id===atual?'2px solid var(--luz)':'none'}"><img src="${sprite(e.id)}" style="width:56px;height:56px;image-rendering:pixelated"><div style="font-size:11px;font-weight:700">${e.nome}${e.id===atual?' ✨':''}</div><div style="font-size:10px;color:#a89aa0">${i===0?'base':i+'ª evolução'}</div></div>`).join('')}</div>`).join('')+'</div>'}
 async function ancestrais(id){const out=[];try{let sp=await (await fetch('https://pokeapi.co/api/v2/pokemon-species/'+id)).json(),passos=0;
  while(sp.evolves_from_species){passos++;const aid=+sp.evolves_from_species.url.match(/(\d+)\/?$/)[1];out.push({bases:await basesDe(aid),passos});sp=await (await fetch(sp.evolves_from_species.url)).json()}}catch{}return out}
 let todos=[],ocupado=false,atual=null;
@@ -145,7 +146,7 @@ function corQ(q){return q>=1.7?'pc5':q>=1.4?'pc2':q>=1.1?'pc3':'pc1'}
 function corIV(iv){return iv>=170?'pc5':iv>=130?'pc2':iv>=90?'pc3':'pc1'}
 async function mostra(o){atual=o;const i=await info(o.id),l=LUZ[o.pot-1];const evoP=cadeia(o.id);if(i.base)o.nota=notaComPiso(o,i.base,i.anc);
  ficha.style.setProperty('--luz',l);
- ficha.innerHTML=`<div><div class="nome">✨ Shiny ${i.nome} <span class="ref">P${o.pot}</span></div>
+ ficha.innerHTML=`<div>${o.orig?`<div style="background:#3a2a55;border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:6px">🔮 Simulação: como o seu ovo ficaria evoluído (mesmos IV, qualidade e potência). <a href="#" onclick="verEvo(${o.orig.id});return false" style="color:#ffd54a">voltar ao que nasceu</a></div>`:''}<div class="nome">✨ Shiny ${i.nome} <span class="ref">P${o.pot}</span></div>
  <span class="nv">Nv 1</span><br>${i.tipos.map(t=>`<span class="chip" style="background:${TIPO[t]||'#888'}">${t.toUpperCase()}</span>`).join('')}<span class="chip" style="background:#e0b020;color:#4a2a00">⭐ SHINY</span>
  <div class="caixas"><div class="cx pc${o.pot}"><small>POTÊNCIA</small><b>P${o.pot}</b></div>
  <div class="cx ${corQ(o.q)}"><small>QUALIDADE</small><b>${fmt(o.q,3)}</b></div>
