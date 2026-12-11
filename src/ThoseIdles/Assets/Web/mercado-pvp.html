@@ -20,6 +20,7 @@ label{font-size:13px;color:#a1a1aa}
 .ver{background:#27272a;padding:6px 10px;font-size:12px}.ver:hover{background:#3f3f46}
 .subst{background:#14532d33;border:1px solid #166534;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:15px}
 .rec{font-size:11px;background:#14532d;color:#86efac;border-radius:6px;padding:1px 6px;margin-left:6px}
+.st{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.st span{background:#18181b;border:1px solid #27272a;border-radius:6px;padding:1px 6px;font-size:12px;color:#d4d4d8}.st b{color:#a1a1aa;font-weight:500;margin-right:3px}
 .aviso{background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:12px;color:#d4d4d8;font-size:14px}
 </style></head><body><div class="wrap">
 <p class="sub">Ofertas de Pokémon do mercado do jogo com o <b>Poder no PvP</b> (a mesma conta do jogo) e a <b>nota de tanque</b> contra os tipos que mais aparecem no PvP. Só consulta: para comprar, use o mercado do jogo.</p>
@@ -38,7 +39,7 @@ label{font-size:13px;color:#a1a1aa}
 <div id="lista"></div>
 </div>
 <script type="module">
-import { poderNoGinasio, nivelNoGinasio } from '/jogo/shared/ginasios.mjs';
+import { poderNoGinasio, nivelNoGinasio, statsNoGinasio, hpDeCombateGinasio } from '/jogo/shared/ginasios.mjs';
 const $=id=>document.getElementById(id);
 const C={NORMAL:{ROCK:.5,GHOST:0,STEEL:.5},FIRE:{FIRE:.5,WATER:.5,GRASS:2,ICE:2,BUG:2,ROCK:.5,DRAGON:.5,STEEL:2},WATER:{FIRE:2,WATER:.5,GRASS:.5,GROUND:2,ROCK:2,DRAGON:.5},ELECTRIC:{WATER:2,ELECTRIC:.5,GRASS:.5,GROUND:0,FLYING:2,DRAGON:.5},GRASS:{FIRE:.5,WATER:2,GRASS:.5,POISON:.5,GROUND:2,FLYING:.5,BUG:.5,ROCK:2,DRAGON:.5,STEEL:.5},ICE:{FIRE:.5,WATER:.5,GRASS:2,ICE:.5,GROUND:2,FLYING:2,DRAGON:2,STEEL:.5},FIGHTING:{NORMAL:2,ICE:2,POISON:.5,FLYING:.5,PSYCHIC:.5,BUG:.5,ROCK:2,GHOST:0,DARK:2,STEEL:2,FAIRY:.5},POISON:{GRASS:2,POISON:.5,GROUND:.5,ROCK:.5,GHOST:.5,STEEL:0,FAIRY:2},GROUND:{FIRE:2,ELECTRIC:2,GRASS:.5,POISON:2,FLYING:0,BUG:.5,ROCK:2,STEEL:2},FLYING:{ELECTRIC:.5,GRASS:2,FIGHTING:2,BUG:2,ROCK:.5,STEEL:.5},PSYCHIC:{FIGHTING:2,POISON:2,PSYCHIC:.5,DARK:0,STEEL:.5},BUG:{FIRE:.5,GRASS:2,FIGHTING:.5,POISON:.5,FLYING:.5,PSYCHIC:2,GHOST:.5,DARK:2,STEEL:.5,FAIRY:.5},ROCK:{FIRE:2,ICE:2,FIGHTING:.5,GROUND:.5,FLYING:2,BUG:2,STEEL:.5},GHOST:{NORMAL:0,PSYCHIC:2,GHOST:2,DARK:.5},DRAGON:{DRAGON:2,STEEL:.5,FAIRY:0},DARK:{FIGHTING:.5,PSYCHIC:2,GHOST:2,DARK:.5,FAIRY:.5},STEEL:{FIRE:.5,WATER:.5,ELECTRIC:.5,ICE:2,ROCK:2,STEEL:.5,FAIRY:2},FAIRY:{FIRE:.5,FIGHTING:2,POISON:.5,DRAGON:2,DARK:2,STEEL:.5}};
 const W={WATER:3,FIGHTING:3,GRASS:2.5,FIRE:2.5,ROCK:2,GROUND:2,ICE:2,DARK:1.5,PSYCHIC:1.5,DRAGON:1,FLYING:1.5,POISON:1,STEEL:1};
@@ -55,6 +56,7 @@ function avaliar(a){
   const pk=ficha(a);const e=esp.get(Number(pk.speciesId??pk.especieId??pk.pokeId))??porNome.get(String(pk.nome??pk.name??'').toLowerCase());
   const ts=e?[e.type1,e.type2].filter(Boolean):(pk.tipos??[]);
   let poder=0;const soma=Number(pk.iv??pk.ivTotal);const pkc=(!pk.ivs&&soma>0)?{...pk,ivs:Object.fromEntries(['hp','atk','def','spAtk','spDef','speed'].map(k=>[k,soma/6]))}:pk;try{poder=e?poderNoGinasio(pkc,e):0}catch(err){console.warn(err)}
+  let stats=null;try{stats=e?statsNoGinasio(pkc,e):null}catch{}const ivEstimado=!pk.ivs&&soma>0;
   const nivelConta=pk.level?Math.floor(nivelNoGinasio(Number(pk.level))):null;
   let tanque=0,fracos=[];
   if(e){const dr=Object.entries(W).reduce((s,[t,w])=>s+w*ef(t,ts),0)/Object.values(W).reduce((a,b)=>a+b,0);
@@ -62,7 +64,7 @@ function avaliar(a){
     tanque=Math.round(poder*((e.baseHp+e.baseDef+e.baseSpDef)/tot*2)/dr);
     fracos=Object.keys(W).filter(t=>ef(t,ts)>1).map(t=>PT[t]+(ef(t,ts)>2?' 4×':''));}
   const preco=Number(a.preco)||0;const moeda=a.__moeda??((a.moeda==='gold'||a.moeda==='coins')?'gold':'orb');
-  const r0={a,pk,e,ts,poder,nivelConta,tanque,fracos,preco,moeda,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
+  const r0={a,pk,e,ts,poder,stats,ivEstimado,nivelConta,tanque,fracos,preco,moeda,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
 }
 let todas=[];
 let A=null; // análise do Tracker
@@ -123,6 +125,7 @@ function pintar(){
     return `<div class="lin"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${id>10000?(x.e?.name??'').replace(/^\S+\s/,'').length&&[...esp.values()].find(c=>c.name===(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,''))?.pokeId||id:id}.png" onerror="this.style.visibility='hidden'">
 <div><div class="n">${nome}${x.pk.shiny?'<span class="sh">shiny</span>':''}${top3.has(x)?'<span class="rec">recomendado</span>':''}</div>${top3.has(x)&&A?.fraco?`<div class="mini" style="color:#86efac">Substitua o ${A.fraco.nome} por este</div>`:''}
 <div class="mini">Nv ${x.pk.level??'?'} · P${x.pk.potencia??'?'}${x.pk.nota!=null?' · nota '+Number(x.pk.nota).toFixed(1):''} · ${x.ts.map(t=>PT[t]??t).join('/')}</div>
+${x.stats?`<div class="st" title="Status no PvP (no nível que conta na arena)${x.ivEstimado?' · IVs estimados: o anúncio só traz o total':''}">${[['HP',hpDeCombateGinasio(x.stats.hp),x.pk.ivs?.hp],['Atq',x.stats.atk,x.pk.ivs?.atk],['Def',x.stats.def,x.pk.ivs?.def],['AtqE',x.stats.spAtk,x.pk.ivs?.spAtk],['DefE',x.stats.spDef,x.pk.ivs?.spDef],['Vel',x.stats.speed,x.pk.ivs?.speed]].map(([n,v,iv])=>`<span><b>${n}</b>${fmt.format(v)}${iv!=null?` <i class="r">IV ${iv}</i>`:''}</span>`).join('')}${x.pk.quality!=null?`<span><b>Qual.</b>${Number(x.pk.quality).toFixed(3)}</span>`:''}${x.pk.refino?`<span><b>Refino</b>+${x.pk.refino}</span>`:''}${x.pk.tmElemental?`<span><b>TM</b>${PT[x.pk.tmElemental]??x.pk.tmElemental}</span>`:''}</div>`:''}
 ${x.motivo?`<div class="mini" style="color:#86efac">${x.motivo}</div>`:''}<div class="mini">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div></div>
 <div><div class="v">⚔ ${fmt.format(x.poder)}</div><div class="r">${x.nivelConta?'conta como Nv '+x.nivelConta:''}</div><div class="bar"><i style="width:${Math.round(x.poder/mp*100)}%;background:#a78bfa"></i></div></div>
 <div><div class="v">${fmt.format(x.tanque)}</div><div class="bar"><i style="width:${Math.round(x.tanque/mt*100)}%;background:#34d399"></i></div></div>
