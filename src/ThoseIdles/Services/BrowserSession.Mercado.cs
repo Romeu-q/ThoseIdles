@@ -85,4 +85,21 @@ public sealed partial class BrowserSession
         try { return JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync("(()=>{try{return JSON.parse(localStorage.getItem('sessao')||'{}').nick||null}catch{return null}})()")); }
         catch { return null; }
     }
+
+    /// <summary>Abre o anúncio na tela de Mercado do próprio jogo (o mesmo que clicar num link de anúncio no chat). Não compra.</summary>
+    public async Task<string?> AbrirAnuncioAsync(long id)
+    {
+        if (_core is not { } core) return "A página do jogo desta conta não está aberta.";
+        var r = JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync($$"""
+            (() => {
+              const lista = document.querySelector('#chat-msgs');
+              if (!lista) return 'semchat';
+              const b = document.createElement('button');
+              b.type = 'button'; b.className = 'm-anuncio-link'; b.dataset.anuncio = '{{id}}'; b.style.display = 'none';
+              lista.appendChild(b); b.click(); b.remove();
+              return 'ok';
+            })()
+            """));
+        return r == "ok" ? null : "O jogo desta conta ainda não carregou o chat. Espere a página abrir por completo.";
+    }
 }

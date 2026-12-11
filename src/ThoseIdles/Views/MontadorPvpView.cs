@@ -26,6 +26,7 @@ public class PaginaWebView : Border
     public static Func<int, string, bool, Task<(string? Json, string? Erro)>>? Mercado { get; set; }
 
     public static Func<Task<string?>>? Nick { get; set; }
+    public static Func<long, Task<string?>>? VerAnuncio { get; set; }
 
     private readonly string _recurso;
     public PaginaWebView(string recurso)
@@ -112,6 +113,13 @@ public class PaginaWebView : Border
                         id = raiz.GetProperty("id").GetInt32();
                         var nick = Nick is { } f ? await f() : null;
                         core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = true, corpo = nick ?? "", erro = "" }));
+                        return;
+                    }
+                    if (tipoMsg == "anuncio")
+                    {
+                        id = raiz.GetProperty("id").GetInt32();
+                        var erroAn = VerAnuncio is { } va ? await va(raiz.GetProperty("anuncio").GetInt64()) : "Nenhuma conta disponível.";
+                        core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = erroAn is null, corpo = "", erro = erroAn ?? "" }));
                         return;
                     }
                     if (tipoMsg != "api") return;

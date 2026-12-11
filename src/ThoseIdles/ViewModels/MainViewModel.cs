@@ -72,6 +72,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 if (await System.Windows.Application.Current.Dispatcher.Invoke(() => x.LerNickAsync()) is { Length: > 0 } n) return n;
             return null;
         };
+        ThoseIdles.Views.PaginaWebView.VerAnuncio = async anuncio =>
+        {
+            var s = manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null && x.Status == SessionStatus.Connected)
+                    ?? manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null);
+            if (s is null) return "Abra uma conta com a página do jogo para ver o anúncio.";
+            return await System.Windows.Application.Current.Dispatcher.Invoke(async () =>
+            {
+                var erro = await s.AbrirAnuncioAsync(anuncio);
+                if (erro is null && System.Windows.Application.Current.MainWindow is { } w)
+                {
+                    if (w.WindowState == System.Windows.WindowState.Minimized) w.WindowState = System.Windows.WindowState.Normal;
+                    w.Show(); w.Activate();
+                }
+                return erro;
+            });
+        };
         ThoseIdles.Views.PaginaWebView.Mercado = (pagina, busca, gemas) =>
         {
             var s = manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null && x.Status == SessionStatus.Connected)
