@@ -158,6 +158,13 @@ public sealed partial class BrowserSession
                 AvisarHub(r.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True, Str(r, "msg") ?? "");
                 return;
             }
+            if (Str(r, "ti") == "precificar")
+            {
+                if (sender is CoreWebView2 pc && r.TryGetProperty("id", out var pidr) && pidr.TryGetInt32(out var pedido)
+                    && r.TryGetProperty("sheet", out var sheet) && sheet.ValueKind == JsonValueKind.Object)
+                    _ = PrecificarAsync(pc, pedido, sheet.Clone());
+                return;
+            }
             if (Str(r, "ti") == "tracker")
             {
                 var nick = Str(r, "nick");

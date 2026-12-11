@@ -557,6 +557,9 @@ public sealed partial class BrowserSession : ObservableObject
         // Consulta do mercado (só leitura) para a tela "Mercado PvP".
         await InstalarHookMercadoAsync(core);
 
+        // Preço sugerido (Precificador) na tela "Novo anúncio".
+        await InstalarPrecificadorAsync(core);
+
         // Botão "Exportar TXT" na página Shinies (o mesmo script da extensão do Chrome).
         if (_settings.EnableShinyExport && ShinyExportScript.Value is { Length: > 0 } script)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
@@ -566,7 +569,7 @@ public sealed partial class BrowserSession : ObservableObject
             await core.AddScriptToExecuteOnDocumentCreatedAsync(ui);
 
         // Canal página do jogo → app (Hub e Resumo das contas).
-        if (_settings.EnablePokeIdleHub || _settings.EnableResumo) EnableGameMessages(core);
+        EnableGameMessages(core);
 
         // PokéIdle Hub: botões na ficha do Pokémon e no perfil (abrem o site numa janela do app).
         if (_settings.EnablePokeIdleHub) await EnableHubButtonsAsync(core);
