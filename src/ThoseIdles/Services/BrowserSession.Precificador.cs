@@ -131,12 +131,54 @@ public sealed partial class BrowserSession
             if (!card) return avisar('Este pokémon não aparece na lista de anúncio (ele pode estar travado, ser o ativo ou estar abaixo do mínimo do mercado).');
             card.scrollIntoView({ block: 'center' }); card.click();
           }
+          // Botão "📏 Outro nível" na ficha: stats, HP e poderes deste pokémon em outro nível (fórmulas do jogo).
+          const pedirNivel = (pk, nivel) => new Promise((ok) => {
+            const id = ++seq; pedidos[id] = ok;
+            const limpo = { speciesId: pk.speciesId, level: pk.level, potencia: pk.potencia, quality: pk.quality ?? pk.qualidade, qualidade: pk.qualidade, shiny: !!pk.shiny,
+              ivs: pk.ivs, refino: pk.refino, tmElemental: pk.tmElemental ?? pk.tm_elemental ?? null, tmFisico: pk.tmFisico, zmoveInicial: pk.zmoveInicial, desmoralizado: pk.desmoralizado, moral: pk.moral };
+            try { window.chrome.webview.postMessage({ ti: 'nivel', id, nivel, pk: limpo }); } catch { ok({ erro: 'sem canal' }); }
+            setTimeout(() => { if (pedidos[id]) { delete pedidos[id]; ok({ erro: 'demorou demais' }); } }, 60000);
+          });
+          function painelNivel() {
+            const corpo = document.getElementById('ficha-corpo'); const acoes = corpo?.querySelector('.fi-acoes'); if (!acoes) return;
+            let box = corpo.querySelector('#ti-nivel'); if (box) { box.remove(); return; }
+            const pk = pkDaFicha(); if (!pk) return avisar('Não achei este pokémon entre os seus. Recarregue a página (F5) e tente de novo.');
+            box = document.createElement('div'); box.id = 'ti-nivel';
+            box.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(139,92,246,.13);border:1px solid rgba(167,139,250,.45);font-size:13px';
+            box.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>📏 Como ficaria no nível</b>
+              <input id="ti-nivel-in" type="number" min="1" max="100000" value="${Math.max(1, Number(pk.level) + 100)}" style="width:90px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#18181b;color:#fff">
+              <button type="button" id="ti-nivel-ok" class="fi-calc fi-acao" style="padding:4px 12px"><span>Calcular</span></button></div><div id="ti-nivel-res" style="margin-top:8px"></div>`;
+            acoes.insertAdjacentElement('afterend', box);
+            const calc = async () => {
+              const n = Math.floor(Number(box.querySelector('#ti-nivel-in').value)); const res = box.querySelector('#ti-nivel-res');
+              if (!(n >= 1)) { res.textContent = 'Digite um nível válido.'; return; }
+              res.textContent = 'Calculando…';
+              const r = await pedirNivel(pk, n);
+              if (!res.isConnected) return;
+              if (!r || r.erro) { res.textContent = 'Não deu: ' + (r?.erro || 'sem resposta'); return; }
+              const a = r.atual, b = r.novo;
+              const dif = (x, y) => { const d = y - x; return d === 0 ? '' : ` <span style="color:${d > 0 ? '#22c55e' : '#ef4444'};font-size:11.5px">(${d > 0 ? '+' : ''}${fmt(d)})</span>`; };
+              const lin = (rot, x, y) => `<tr><td style="padding:2px 10px 2px 0;opacity:.8">${rot}</td><td style="padding:2px 10px;text-align:right">${fmt(x)}</td><td style="padding:2px 0 2px 10px;text-align:right"><b>${fmt(y)}</b>${dif(x, y)}</td></tr>`;
+              res.innerHTML = `<table style="border-collapse:collapse;width:100%">
+                <tr style="opacity:.7;font-size:11.5px"><td></td><td style="text-align:right;padding:0 10px">Nv ${fmt(a.nivel)}</td><td style="text-align:right;padding-left:10px">Nv ${fmt(b.nivel)}</td></tr>
+                ${lin('⚔ Poder no PvE', a.pve, b.pve)}${lin('➕ HP de combate', a.hp, b.hp)}${lin('⚔ Poder no PvP', a.pvp, b.pvp)}${lin('PvP conta como Nv', a.nivelPvp, b.nivelPvp)}
+                ${lin('HP', a.st.hp, b.st.hp)}${lin('ATK', a.st.atk, b.st.atk)}${lin('DEF', a.st.def, b.st.def)}${lin('SP.ATK', a.st.spAtk, b.st.spAtk)}${lin('SP.DEF', a.st.spDef, b.st.spDef)}${lin('SPD', a.st.speed, b.st.speed)}
+              </table>`;
+            };
+            box.querySelector('#ti-nivel-ok').onclick = calc;
+            box.querySelector('#ti-nivel-in').onkeydown = (ev) => { if (ev.key === 'Enter') calc(); };
+            calc();
+          }
+
           function botaoNaFicha() {
             const acoes = document.querySelector('#ficha-corpo .fi-acoes'); if (!acoes || acoes.querySelector('#ti-fi-anunciar')) return;
             if ([...acoes.closest('#ficha-corpo').querySelectorAll('button')].some((b) => /^\s*(comprar|buy)\b/i.test(b.textContent || ''))) return; // ficha de anúncio de outro
             const b = document.createElement('button'); b.type = 'button'; b.id = 'ti-fi-anunciar'; b.className = 'fi-calc fi-acao';
             b.title = 'Anunciar este pokémon no Mercado, com o preço sugerido pelo Precificador'; b.innerHTML = '<span>🏷 Anunciar</span>';
             b.onclick = anunciarDaFicha; acoes.prepend(b);
+            const n = document.createElement('button'); n.type = 'button'; n.id = 'ti-fi-nivel'; n.className = 'fi-calc fi-acao';
+            n.title = 'Stats, HP de combate e poderes deste pokémon em outro nível (fórmulas do jogo)'; n.innerHTML = '<span>📏 Outro nível</span>';
+            n.onclick = painelNivel; b.after(n);
           }
 
           new MutationObserver(() => {

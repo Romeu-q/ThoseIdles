@@ -158,6 +158,14 @@ public sealed partial class BrowserSession
                 AvisarHub(r.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True, Str(r, "msg") ?? "");
                 return;
             }
+            if (Str(r, "ti") == "nivel")
+            {
+                if (sender is CoreWebView2 nc && r.TryGetProperty("id", out var nid) && nid.TryGetInt32(out var npedido)
+                    && r.TryGetProperty("nivel", out var nv) && nv.TryGetInt32(out var nivel) && nivel is >= 1 and <= 1_000_000
+                    && r.TryGetProperty("pk", out var npk) && npk.ValueKind == JsonValueKind.Object)
+                    _ = OutroNivelAsync(nc, npedido, npk.Clone(), nivel);
+                return;
+            }
             if (Str(r, "ti") == "precificar")
             {
                 if (sender is CoreWebView2 pc && r.TryGetProperty("id", out var pidr) && pidr.TryGetInt32(out var pedido)
