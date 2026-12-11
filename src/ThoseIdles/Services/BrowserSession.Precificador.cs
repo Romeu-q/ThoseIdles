@@ -118,7 +118,8 @@ public sealed partial class BrowserSession
           async function anunciarDaFicha() {
             const pk = pkDaFicha();
             if (!pk) return avisar('Não achei este pokémon entre os seus. Recarregue a página (F5) e tente de novo.');
-            document.querySelector('#ficha-corpo')?.closest('[role="dialog"], .modal, .dlg, .fi-modal')?.querySelector('[data-fechar], .fechar, .dlg-fechar, button[aria-label="Fechar"]')?.click();
+            document.getElementById('ficha-fechar')?.click();
+            await esperar(() => document.getElementById('ficha')?.classList.contains('hidden'), 1500);
             const abrirMerc = document.querySelector('[data-modal="community"]');
             if (!document.getElementById('cm-anunciar')) abrirMerc?.click();
             const bt = await esperar(() => document.getElementById('cm-anunciar')); if (!bt) return avisar('Não consegui abrir o Mercado.');
