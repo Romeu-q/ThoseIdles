@@ -161,8 +161,8 @@ public sealed partial class BrowserSession
             if (Str(r, "ti") == "precificar")
             {
                 if (sender is CoreWebView2 pc && r.TryGetProperty("id", out var pidr) && pidr.TryGetInt32(out var pedido)
-                    && r.TryGetProperty("sheet", out var sheet) && sheet.ValueKind == JsonValueKind.Object)
-                    _ = PrecificarAsync(pc, pedido, sheet.Clone());
+                    && r.TryGetProperty("cands", out var cands) && cands.ValueKind == JsonValueKind.Array)
+                    _ = PrecificarAsync(pc, pedido, Str(r, "txt") ?? "", cands.Clone());
                 return;
             }
             if (Str(r, "ti") == "tracker")
