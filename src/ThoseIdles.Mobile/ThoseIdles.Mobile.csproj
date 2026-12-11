@@ -8,8 +8,8 @@
     <RootNamespace>ThoseIdles.Mobile</RootNamespace>
     <ApplicationId>io.github.romeuq.thoseidles</ApplicationId>
     <ApplicationTitle>ThoseIdles</ApplicationTitle>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.1</ApplicationDisplayVersion>
     <!-- O código do PC usa System.Text.Json por reflexão: sem cortar tipos no Release. -->
     <TrimMode>partial</TrimMode>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>

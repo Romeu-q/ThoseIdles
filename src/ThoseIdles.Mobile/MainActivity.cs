@@ -80,6 +80,9 @@ public class MainActivity : Activity
         _web.SetWebChromeClient(new WebChromeClient());
         raiz.AddView(_web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
 
+        // Android 15 desenha o app por baixo da barra de status e da de navegação: deixa o espaço delas
+        // (e o do teclado, para o chat do jogo não ficar escondido).
+        raiz.SetOnApplyWindowInsetsListener(new Recuos());
         SetContentView(raiz);
         EcoService.Mudou += () => RunOnUiThread(PintarAbas);
         PintarAbas();
@@ -265,6 +268,28 @@ public class MainActivity : Activity
 
     public int Dp(int v) => (int)(v * Resources!.DisplayMetrics!.Density);
     public static Color Cor(string hex) => Color.ParseColor(hex);
+
+    private sealed class Recuos : Java.Lang.Object, View.IOnApplyWindowInsetsListener
+    {
+        public WindowInsets OnApplyWindowInsets(View v, WindowInsets insets)
+        {
+            int topo, baixo, esq, dir;
+            if (Android.OS.Build.VERSION.SdkInt >= Android.OS.BuildVersionCodes.R)
+            {
+                var barras = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
+                var teclado = insets.GetInsets(WindowInsets.Type.Ime());
+                topo = barras.Top; esq = barras.Left; dir = barras.Right; baixo = Math.Max(barras.Bottom, teclado.Bottom);
+            }
+            else
+            {
+#pragma warning disable CS0618
+                topo = insets.SystemWindowInsetTop; baixo = insets.SystemWindowInsetBottom; esq = insets.SystemWindowInsetLeft; dir = insets.SystemWindowInsetRight;
+#pragma warning restore CS0618
+            }
+            v.SetPadding(esq, topo, dir, baixo);
+            return insets;
+        }
+    }
 
     private sealed class Retorno : Java.Lang.Object, IValueCallback
     {
