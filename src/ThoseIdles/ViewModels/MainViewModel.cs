@@ -66,6 +66,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         Accounts = manager.Sessions.Select(s => new AccountViewModel(s, this, _settings)).ToList();
         // Mercado PvP: consulta pela primeira conta com a página do jogo conectada (a conta 1 primeiro).
+        ThoseIdles.Views.PaginaWebView.Nick = async () =>
+        {
+            foreach (var x in manager.Sessions.OrderBy(x => x.Slot).Where(x => x.Core is not null))
+                if (await System.Windows.Application.Current.Dispatcher.Invoke(() => x.LerNickAsync()) is { Length: > 0 } n) return n;
+            return null;
+        };
         ThoseIdles.Views.PaginaWebView.Mercado = (pagina, busca, gemas) =>
         {
             var s = manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null && x.Status == SessionStatus.Connected)

@@ -77,4 +77,12 @@ public sealed partial class BrowserSession
         catch (Exception ex) { return (null, ex.Message); }
         finally { _mercadoLock.Release(); }
     }
+
+    /// <summary>Nick da conta logada na página do jogo (para puxar o Tracker no Mercado PvP).</summary>
+    public async Task<string?> LerNickAsync()
+    {
+        if (_core is not { } core) return null;
+        try { return JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync("(()=>{try{return JSON.parse(localStorage.getItem('sessao')||'{}').nick||null}catch{return null}})()")); }
+        catch { return null; }
+    }
 }

@@ -15,6 +15,9 @@ label{font-size:13px;color:#a1a1aa}
 .v{font-size:17px;font-weight:600}.r{font-size:11px;color:#71717a}
 .bar{height:5px;background:#27272a;border-radius:3px;margin-top:4px}.bar i{display:block;height:5px;border-radius:3px}
 .cab{font-size:11px;color:#71717a;text-transform:uppercase;letter-spacing:.5px}
+.anl{background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.6}
+.anl b{color:#fff}.tag{display:inline-block;background:#27272a;border-radius:6px;padding:0 7px;margin:2px 3px 2px 0;font-size:12px}
+.rec{font-size:11px;background:#14532d;color:#86efac;border-radius:6px;padding:1px 6px;margin-left:6px}
 .aviso{background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:12px;color:#d4d4d8;font-size:14px}
 </style></head><body><div class="wrap">
 <p class="sub">Ofertas de Pokémon do mercado do jogo com o <b>Poder no PvP</b> (a mesma conta do jogo) e a <b>nota de tanque</b> contra os tipos que mais aparecem no PvP. Só consulta: para comprar, use o mercado do jogo.</p>
@@ -22,10 +25,12 @@ label{font-size:13px;color:#a1a1aa}
 <input id="busca" placeholder="Nome do Pokémon" style="flex:1;min-width:160px">
 <select id="moeda"><option value="orb">Em gemas</option><option value="gold">Em coins</option></select>
 <label>Até <input id="max" type="number" placeholder="sem limite" style="width:110px"></label>
-<select id="ordem"><option value="poder">Ordenar por Poder</option><option value="tanque">Ordenar por tanque</option><option value="custo">Poder por preço</option><option value="preco">Mais barato</option></select>
+<select id="ordem"><option value="rec">Recomendação</option><option value="poder">Ordenar por Poder</option><option value="tanque">Ordenar por tanque</option><option value="custo">Poder por preço</option><option value="preco">Mais barato</option></select>
 <label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
 <button id="ir">Buscar</button>
 </div>
+<div class="barra"><label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:160px"></label><button id="analisar" style="background:#27272a">Analisar</button></div>
+<div id="analise"></div>
 <div id="status" class="mini"></div>
 <div id="lista"></div>
 </div>
@@ -54,20 +59,65 @@ function avaliar(a){
     tanque=Math.round(poder*((e.baseHp+e.baseDef+e.baseSpDef)/tot*2)/dr);
     fracos=Object.keys(W).filter(t=>ef(t,ts)>1).map(t=>PT[t]+(ef(t,ts)>2?' 4×':''));}
   const preco=Number(a.preco)||0;
-  return {a,pk,e,ts,poder,nivelConta,tanque,fracos,preco,custo:preco>0?poder/preco:0};
+  const r0={a,pk,e,ts,poder,nivelConta,tanque,fracos,preco,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
 }
 let todas=[];
+let A=null; // análise do Tracker
+const tiposDe=id=>{const e=esp.get(Number(id));return e?[e.type1,e.type2].filter(Boolean):[]};
+async function analisar(){
+  const nick=$('nick').value.trim();if(!nick){$('analise').innerHTML='';A=null;return}
+  localStorage.setItem('ti-mercado-nick',nick);
+  $('analise').innerHTML='<div class="anl">Lendo o Tracker…</div>';
+  try{
+    if(!esp.size)await carregarEspecies();
+    const d=await api('/tracker/api/jogador?nick='+encodeURIComponent(nick));
+    const ps=d.partidas??[];if(!ps.length)throw new Error('o Tracker não tem partidas recentes desse nick');
+    const time=(ps[0].eu?.pks??[]);const meus={};
+    for(const p of ps)for(const k of p.eu?.pks??[]){const m=meus[k.id]??={id:k.id,nome:k.nome,n:0,dano:0,caiu:0};m.n++;m.dano+=k.dano||0;m.caiu+=k.caiu?1:0}
+    const noTime=time.map(k=>meus[k.id]).filter(Boolean);const maxD=Math.max(1,...noTime.map(m=>m.dano/m.n));
+    const fraco=noTime.map(m=>({...m,dm:m.dano/m.n,cr:m.caiu/m.n,s:(m.caiu/m.n)*(1-(m.dano/m.n)/maxD)})).sort((a,b)=>b.s-a.s)[0];
+    // Tipos que mais te batem: dano dos inimigos nas derrotas + counters do Tracker.
+    const Wt={};const add=(ts,w)=>{for(const t of ts)Wt[t]=(Wt[t]??0)+w/ts.length};
+    const ameacas=[];
+    for(const p of ps.filter(p=>!p.venci))for(const k of p.ele?.pks??[]){const ts=tiposDe(k.id);if(ts.length){add(ts,k.dano||1);ameacas.push({ts,w:k.dano||1})}}
+    const totDano=Object.values(Wt).reduce((a,b)=>a+b,0)||1;
+    for(const c of d.counters??[]){const w=totDano*0.15*(c.partidas||0)*(1-(c.winrate||0))/Math.max(1,...(d.counters??[]).map(x=>x.partidas||1));add(c.tipos??[],w);ameacas.push({ts:c.tipos??[],w})}
+    const tot=Object.values(Wt).reduce((a,b)=>a+b,0)||1;for(const k in Wt)Wt[k]/=tot;
+    const top=Object.entries(Wt).sort((a,b)=>b[1]-a[1]);
+    A={nick,fraco,Wt,ameacas,noTime:new Set(time.map(k=>k.id)),vit:ps.filter(p=>p.venci).length,n:ps.length,counters:(d.counters??[]).slice(0,4)};
+    $('analise').innerHTML=`<div class="anl"><b>Análise de ${d.jogador?.nick??nick}</b> · ${A.vit}/${A.n} vitórias nas últimas partidas${d.rank?.rotulo?' · '+d.rank.rotulo:''}<br>
+Elo mais fraco do time: <b>${fraco?.nome??'?'}</b>${fraco?` (cai em ${Math.round(fraco.cr*100)}% das partidas, ${fmt.format(fraco.dm)} de dano por partida)`:''}<br>
+Tipos que mais te derrubam: ${top.slice(0,6).map(([t,w])=>`<span class="tag">${PT[t]??t} ${Math.round(w*100)}%</span>`).join('')}<br>
+Quem mais te vence: ${A.counters.map(c=>`<span class="tag">${c.nome} ${Math.round((1-c.winrate)*100)}%</span>`).join('')}<br>
+<span class="mini">A recomendação favorece quem resiste a esses tipos e bate forte nesses Pokémon, pesando o Poder no PvP. Ordene por "Recomendação".</span></div>`;
+    todas=todas.map(x=>avaliar(x.a));pintar();
+  }catch(e){A=null;$('analise').innerHTML=`<div class="aviso">Não deu para analisar: ${String(e.message??e)}</div>`}
+}
+async function api(path){const id=++_id;const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'api',id,path});setTimeout(()=>falha(new Error('o app não respondeu')),20000)});if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)}
+async function nickDoApp(){const id=++_id;try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'nick',id});setTimeout(()=>falha(),8000)});return m.corpo||''}catch{return ''}}
+function recomendar(x){
+  if(!A||!x.e)return {rec:0,motivo:''};
+  const W=A.Wt;const dr=Object.entries(W).reduce((s,[t,w])=>s+w*ef(t,x.ts),0)||1;
+  const tot=x.e.baseHp+x.e.baseAtk+x.e.baseDef+x.e.baseSpAtk+x.e.baseSpDef+x.e.baseSpeed;
+  const somaW=A.ameacas.reduce((a,b)=>a+b.w,0)||1;
+  const ataque=A.ameacas.reduce((s,a)=>s+a.w*Math.max(...x.ts.map(t=>ef(t,a.ts))),0)/somaW;
+  const rec=Math.round(x.poder*((x.e.baseHp+x.e.baseDef+x.e.baseSpDef)/tot*2)/dr*(0.6+0.4*ataque)*(A.noTime.has(x.e.pokeId)?0.5:1));
+  const res=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(([t])=>ef(t,x.ts)<1).map(([t])=>PT[t]);
+  const leva=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(([t])=>ef(t,x.ts)>1).map(([t])=>PT[t]);
+  const motivo=(res.length?'Resiste a '+res.join(', '):'')+(leva.length?(res.length?' · ':'')+'leva 2× de '+leva.join(', '):'')+(ataque>1.15?' · bate forte nos seus counters':'');
+  return {rec,motivo};
+}
 function pintar(){
   const max=Number($('max').value)||Infinity,o=$('ordem').value;
-  const L=todas.filter(x=>x.preco<=max).sort((p,q)=>o==='tanque'?q.tanque-p.tanque:o==='custo'?q.custo-p.custo:o==='preco'?p.preco-q.preco:q.poder-p.poder);
-  const mp=Math.max(1,...L.map(x=>x.poder)),mt=Math.max(1,...L.map(x=>x.tanque));
+  const L=todas.filter(x=>x.preco<=max).sort((p,q)=>o==='rec'?q.rec-p.rec:o==='tanque'?q.tanque-p.tanque:o==='custo'?q.custo-p.custo:o==='preco'?p.preco-q.preco:q.poder-p.poder);
+  const mp=Math.max(1,...L.map(x=>x.poder)),mt=Math.max(1,...L.map(x=>x.tanque));const top3=new Set(A?[...L].sort((p,q)=>q.rec-p.rec).slice(0,3):[]);
   const moeda=$('moeda').value==='orb'?'gemas':'coins';
   $('lista').innerHTML=L.length?`<div class="lin" style="border-bottom:1px solid #3f3f46"><div></div><div class="cab">Pokémon</div><div class="cab">Poder no PvP</div><div class="cab">Tanque</div><div class="cab">Preço</div></div>`+L.map(x=>{
     const id=x.e?.pokeId??x.pk.speciesId;const nome=x.e?.name??x.pk.nome??('#'+id);
     return `<div class="lin"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${id>10000?(x.e?.name??'').replace(/^\S+\s/,'').length&&[...esp.values()].find(c=>c.name===(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,''))?.pokeId||id:id}.png" onerror="this.style.visibility='hidden'">
-<div><div class="n">${nome}${x.pk.shiny?'<span class="sh">shiny</span>':''}</div>
+<div><div class="n">${nome}${x.pk.shiny?'<span class="sh">shiny</span>':''}${top3.has(x)?'<span class="rec">recomendado</span>':''}</div>
 <div class="mini">Nv ${x.pk.level??'?'} · P${x.pk.potencia??'?'}${x.pk.nota!=null?' · nota '+Number(x.pk.nota).toFixed(1):''} · ${x.ts.map(t=>PT[t]??t).join('/')}</div>
-<div class="mini">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div></div>
+${x.motivo?`<div class="mini" style="color:#86efac">${x.motivo}</div>`:''}<div class="mini">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div></div>
 <div><div class="v">⚔ ${fmt.format(x.poder)}</div><div class="r">${x.nivelConta?'conta como Nv '+x.nivelConta:''}</div><div class="bar"><i style="width:${Math.round(x.poder/mp*100)}%;background:#a78bfa"></i></div></div>
 <div><div class="v">${fmt.format(x.tanque)}</div><div class="bar"><i style="width:${Math.round(x.tanque/mt*100)}%;background:#34d399"></i></div></div>
 <div><div class="v">${new Intl.NumberFormat('pt-BR').format(x.preco)}</div><div class="r">${moeda}${x.a.qtd>1?' · '+x.a.qtd+' un.':''}</div></div></div>`}).join(''):'<div class="aviso">Nenhuma oferta nesse filtro.</div>';
@@ -89,7 +139,7 @@ async function buscar(){
   }catch(e){$('status').textContent='';$('lista').innerHTML=`<div class="aviso">${String(e.message??e)}</div>`}
   finally{$('ir').disabled=false}
 }
-$('ir').onclick=buscar;$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
+$('ir').onclick=buscar;$('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
 ['max','ordem'].forEach(i=>$(i).addEventListener('input',pintar));$('moeda').onchange=buscar;
-buscar();
+(async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script></body></html>

@@ -25,6 +25,8 @@ public class PaginaWebView : Border
     /// Consulta do mercado do jogo (página, busca, só gemas) → JSON cru ou erro. Ligada pela janela principal.
     public static Func<int, string, bool, Task<(string? Json, string? Erro)>>? Mercado { get; set; }
 
+    public static Func<Task<string?>>? Nick { get; set; }
+
     private readonly string _recurso;
     public PaginaWebView(string recurso)
     {
@@ -103,6 +105,13 @@ public class PaginaWebView : Border
                             ? await m(raiz.GetProperty("pagina").GetInt32(), raiz.GetProperty("busca").GetString() ?? "", raiz.GetProperty("gemas").GetBoolean())
                             : (null, "Nenhuma conta disponível.");
                         core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = json is not null, corpo = json ?? "", erro = erro ?? "" }));
+                        return;
+                    }
+                    if (tipoMsg == "nick")
+                    {
+                        id = raiz.GetProperty("id").GetInt32();
+                        var nick = Nick is { } f ? await f() : null;
+                        core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = true, corpo = nick ?? "", erro = "" }));
                         return;
                     }
                     if (tipoMsg != "api") return;
