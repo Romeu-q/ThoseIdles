@@ -1,45 +1,66 @@
 <!DOCTYPE html>
 <html lang="pt-br"><head><meta charset="utf-8"><title>Mercado PvP</title>
 <style>
-*{box-sizing:border-box}body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:#09090b;color:#f4f4f5;margin:0}
-.wrap{max-width:1100px;margin:0 auto;padding:18px}
-.sub{color:#a1a1aa;font-size:13px;margin:0 0 14px}
-.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-input,select{background:#18181b;color:#fff;border:1px solid #3f3f46;border-radius:8px;padding:8px;font-size:14px}
-button{background:#7c3aed;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
-label{font-size:13px;color:#a1a1aa}
-.lin{display:grid;grid-template-columns:56px 1fr 120px 110px 100px 100px 96px;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #27272a}
-.lin:hover{background:#18181b}.lin img{width:56px;height:56px;image-rendering:pixelated}
-.n{font-weight:600}.mini{font-size:12px;color:#a1a1aa}
-.sh{font-size:11px;background:#422006;color:#fbbf24;border-radius:6px;padding:1px 6px;margin-left:6px}
-.v{font-size:17px;font-weight:600}.r{font-size:11px;color:#71717a}
-.bar{height:5px;background:#27272a;border-radius:3px;margin-top:4px}.bar i{display:block;height:5px;border-radius:3px}
-.cab{font-size:11px;color:#71717a;text-transform:uppercase;letter-spacing:.5px}
-.anl{background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.6}
-.anl b{color:#fff}.tag{display:inline-block;background:#27272a;border-radius:6px;padding:0 7px;margin:2px 3px 2px 0;font-size:12px}
-.ver{background:#27272a;padding:6px 10px;font-size:12px}.ver:hover{background:#3f3f46}
-.subst{background:#14532d33;border:1px solid #166534;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:15px}
-.rec{font-size:11px;background:#14532d;color:#86efac;border-radius:6px;padding:1px 6px;margin-left:6px}
-.st{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.st span{background:#18181b;border:1px solid #27272a;border-radius:6px;padding:1px 6px;font-size:12px;color:#d4d4d8}.st b{color:#a1a1aa;font-weight:500;margin-right:3px}
-.aviso{background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:12px;color:#d4d4d8;font-size:14px}
+*{box-sizing:border-box}html,body{overflow-x:hidden}
+body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:radial-gradient(circle at 30% 0,#3b1a45 0,#1c0d22 45%,#120814 100%) fixed;color:#f4f4f5;margin:0;font-size:14px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 12px 16px}
+.topo{position:sticky;top:0;z-index:5;background:#1c0d22ee;backdrop-filter:blur(6px);padding:10px 0 6px;border-bottom:1px solid #4a2a55;margin-bottom:10px}
+.sub{color:#c4b5cf;font-size:12px;margin:0 0 8px}
+.barra{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+input,select{background:#2a1532;color:#fff;border:1px solid #5b3768;border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
+button{background:linear-gradient(#8b4fd0,#6a32a8);color:#fff;border:1px solid #a878e0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:13px}button:disabled{opacity:.5}
+label{font-size:12px;color:#c4b5cf;display:flex;align-items:center;gap:4px}
+.mini{font-size:12px;color:#c4b5cf}.r{font-size:11px;color:#a08aab}
+.anl,.aviso{background:#2a1532cc;border:1px solid #5b3768;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.55}
+.anl b{color:#fff}.tag{display:inline-block;background:#3b2145;border-radius:6px;padding:0 7px;margin:2px 3px 2px 0;font-size:12px}
+.subst{background:#14532d55;border:1px solid #22c55e88;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.card{background:linear-gradient(#3a1d44,#26122d);border:2px solid #6b3f7a;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px #0006}
+.card.top{border-color:#22c55e}
+.cab{display:flex;gap:10px;align-items:flex-start}
+.cab img{width:64px;height:64px;image-rendering:pixelated;flex:none;background:radial-gradient(#ffffff22,transparent 70%);border-radius:10px}
+.nome{font-weight:800;font-size:17px;letter-spacing:.2px}
+.pill{display:inline-block;background:#1a0b1f;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;color:#facc15;margin-right:4px}
+.tp{display:inline-block;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:800;text-transform:uppercase;margin:3px 3px 0 0;color:#fff;text-shadow:0 1px 1px #0008}
+.sh{background:#facc15;color:#422006;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800;margin-left:4px}
+.rec{background:#16a34a;color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800;margin-left:4px}
+.preco{margin-left:auto;text-align:right;flex:none}
+.preco .v{font-size:18px;font-weight:800}
+.box3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bx{border-radius:8px;padding:5px 8px;background:#1a0b1f;border:1px solid #4a2a55}
+.bx .l{font-size:10px;font-weight:800;text-transform:uppercase;color:#c4b5cf;letter-spacing:.4px}
+.bx .v{font-size:16px;font-weight:800}
+.bx.pot{background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:#fde68a;color:#422006}.bx.pot .l{color:#78350f}
+.bx.qua{background:linear-gradient(135deg,#d4d4d8,#a1a1aa);border-color:#e4e4e7;color:#18181b}.bx.qua .l{color:#3f3f46}
+.bx.ivs{background:linear-gradient(135deg,#4ade80,#16a34a);border-color:#86efac;color:#052e16}.bx.ivs .l{color:#14532d}
+.stats{background:#1a0b1f;border:1px solid #4a2a55;border-radius:8px;padding:6px 8px}
+.st{display:grid;grid-template-columns:44px 1fr 58px 40px;gap:6px;align-items:center;font-size:12px;line-height:18px}
+.st .n{font-weight:800;color:#c4b5cf}.st .num{text-align:right;font-weight:700}.st .iv{font-size:11px;font-weight:800;color:#4ade80;text-align:right}
+.st .b{height:7px;background:#3b2145;border-radius:4px;overflow:hidden}.st .b i{display:block;height:7px;background:linear-gradient(90deg,#4ade80,#86efac);border-radius:4px}
+.st .rf{color:#fbbf24;font-size:10px;margin-left:2px}
+.nota{display:flex;align-items:center;gap:8px}.nota .v{font-size:20px;font-weight:900;color:#4ade80}
+.seg{display:flex;gap:2px;flex:1}.seg i{flex:1;height:6px;border-radius:2px;background:#3b2145}
+.mot{font-size:12px;color:#86efac;line-height:1.4}.fr{font-size:12px;color:#fca5a5;line-height:1.4}
+.ver{width:100%}
 </style></head><body><div class="wrap">
-<p class="sub">Ofertas de Pokémon do mercado do jogo com o <b>Poder no PvP</b> (a mesma conta do jogo) e a <b>nota de tanque</b> contra os tipos que mais aparecem no PvP. Só consulta: para comprar, use o mercado do jogo.</p>
+<div class="topo"><p class="sub">Poder e status no PvP com a mesma conta do jogo. Só consulta: para comprar, use "Ver no jogo".</p>
 <div class="barra">
-<input id="busca" placeholder="Nome do Pokémon" style="flex:1;min-width:160px">
+<input id="busca" placeholder="Nome do Pokémon" style="flex:1;min-width:130px">
 <select id="moeda"><option value="ambos">Gemas e coins</option><option value="orb">Só gemas</option><option value="gold">Só coins</option></select>
-<label>Preço de <input id="min" type="number" placeholder="0" style="width:90px"></label>
-<label>até <input id="max" type="number" placeholder="sem limite" style="width:110px"></label>
+<label>Preço de <input id="min" type="number" placeholder="0" style="width:70px"></label>
+<label>até <input id="max" type="number" placeholder="sem limite" style="width:90px"></label>
 <select id="ordem"><option value="rec">Recomendação</option><option value="poder">Ordenar por Poder</option><option value="tanque">Ordenar por tanque</option><option value="custo">Poder por preço</option><option value="preco">Mais barato</option></select>
 <label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
 <button id="ir">Buscar</button>
 </div>
-<div class="barra"><label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:160px"></label><button id="analisar" style="background:#27272a">Analisar</button></div>
+<div class="barra"><label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:130px"></label><button id="analisar" style="background:#27272a">Analisar</button></div>
+<div id="status" class="mini"></div></div>
 <div id="analise"></div><div id="substitua"></div>
-<div id="status" class="mini"></div>
 <div id="lista"></div>
 </div>
 <script type="module">
 import { poderNoGinasio, nivelNoGinasio, statsNoGinasio, hpDeCombateGinasio } from '/jogo/shared/ginasios.mjs';
+import { normalizarRefino } from '/jogo/shared/refino-stats.mjs';
 const $=id=>document.getElementById(id);
 const C={NORMAL:{ROCK:.5,GHOST:0,STEEL:.5},FIRE:{FIRE:.5,WATER:.5,GRASS:2,ICE:2,BUG:2,ROCK:.5,DRAGON:.5,STEEL:2},WATER:{FIRE:2,WATER:.5,GRASS:.5,GROUND:2,ROCK:2,DRAGON:.5},ELECTRIC:{WATER:2,ELECTRIC:.5,GRASS:.5,GROUND:0,FLYING:2,DRAGON:.5},GRASS:{FIRE:.5,WATER:2,GRASS:.5,POISON:.5,GROUND:2,FLYING:.5,BUG:.5,ROCK:2,DRAGON:.5,STEEL:.5},ICE:{FIRE:.5,WATER:.5,GRASS:2,ICE:.5,GROUND:2,FLYING:2,DRAGON:2,STEEL:.5},FIGHTING:{NORMAL:2,ICE:2,POISON:.5,FLYING:.5,PSYCHIC:.5,BUG:.5,ROCK:2,GHOST:0,DARK:2,STEEL:2,FAIRY:.5},POISON:{GRASS:2,POISON:.5,GROUND:.5,ROCK:.5,GHOST:.5,STEEL:0,FAIRY:2},GROUND:{FIRE:2,ELECTRIC:2,GRASS:.5,POISON:2,FLYING:0,BUG:.5,ROCK:2,STEEL:2},FLYING:{ELECTRIC:.5,GRASS:2,FIGHTING:2,BUG:2,ROCK:.5,STEEL:.5},PSYCHIC:{FIGHTING:2,POISON:2,PSYCHIC:.5,DARK:0,STEEL:.5},BUG:{FIRE:.5,GRASS:2,FIGHTING:.5,POISON:.5,FLYING:.5,PSYCHIC:2,GHOST:.5,DARK:2,STEEL:.5,FAIRY:.5},ROCK:{FIRE:2,ICE:2,FIGHTING:.5,GROUND:.5,FLYING:2,BUG:2,STEEL:.5},GHOST:{NORMAL:0,PSYCHIC:2,GHOST:2,DARK:.5},DRAGON:{DRAGON:2,STEEL:.5,FAIRY:0},DARK:{FIGHTING:.5,PSYCHIC:2,GHOST:2,DARK:.5,FAIRY:.5},STEEL:{FIRE:.5,WATER:.5,ELECTRIC:.5,ICE:2,ROCK:2,STEEL:.5,FAIRY:2},FAIRY:{FIRE:.5,FIGHTING:2,POISON:.5,DRAGON:2,DARK:2,STEEL:.5}};
 const W={WATER:3,FIGHTING:3,GRASS:2.5,FIRE:2.5,ROCK:2,GROUND:2,ICE:2,DARK:1.5,PSYCHIC:1.5,DRAGON:1,FLYING:1.5,POISON:1,STEEL:1};
@@ -53,7 +74,8 @@ function pedir(pagina,busca,gemas){const id=++_id;return new Promise((ok,falha)=
 async function carregarEspecies(){for(const f of ['creatures','creatures-novos','creatures-formas']){try{const j=await (await fetch(`/jogo/assets/${f}.json`)).json();for(const c of j.creatures??[]){if(!esp.has(c.pokeId))esp.set(c.pokeId,c);const k=String(c.name).toLowerCase();if(!porNome.has(k))porNome.set(k,c)}}catch{}}}
 const ficha=a=>a.ficha??a.pokemon??a;
 function avaliar(a){
-  const pk=ficha(a);const e=esp.get(Number(pk.speciesId??pk.especieId??pk.pokeId))??porNome.get(String(pk.nome??pk.name??'').toLowerCase());
+  const pk=ficha(a);const nomeAnc=String(pk.nome??pk.name??'').toLowerCase();let aprox=false;let e=esp.get(Number(pk.speciesId??pk.especieId??pk.pokeId))??porNome.get(nomeAnc);
+  if(!e){const base=nomeAnc.replace(/^(mega|brave|furious|alolan|galarian|hisuian|paldean|shadow|primal)\s+/,'');e=porNome.get(base);aprox=!!e}
   const ts=e?[e.type1,e.type2].filter(Boolean):(pk.tipos??[]);
   let poder=0;const soma=Number(pk.iv??pk.ivTotal);const pkc=(!pk.ivs&&soma>0)?{...pk,ivs:Object.fromEntries(['hp','atk','def','spAtk','spDef','speed'].map(k=>[k,soma/6]))}:pk;try{poder=e?poderNoGinasio(pkc,e):0}catch(err){console.warn(err)}
   let stats=null;try{stats=e?statsNoGinasio(pkc,e):null}catch{}const ivEstimado=!pk.ivs&&soma>0;
@@ -64,7 +86,7 @@ function avaliar(a){
     tanque=Math.round(poder*((e.baseHp+e.baseDef+e.baseSpDef)/tot*2)/dr);
     fracos=Object.keys(W).filter(t=>ef(t,ts)>1).map(t=>PT[t]+(ef(t,ts)>2?' 4×':''));}
   const preco=Number(a.preco)||0;const moeda=a.__moeda??((a.moeda==='gold'||a.moeda==='coins')?'gold':'orb');
-  const r0={a,pk,e,ts,poder,stats,ivEstimado,nivelConta,tanque,fracos,preco,moeda,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
+  const r0={a,pk,e,ts,poder,stats,ivEstimado,aprox,nivelConta,tanque,fracos,preco,moeda,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
 }
 let todas=[];
 let A=null; // análise do Tracker
@@ -120,16 +142,35 @@ function pintar(){
   const L=todas.filter(x=>x.preco>=min&&x.preco<=max).sort((p,q)=>o==='rec'?q.rec-p.rec:o==='tanque'?q.tanque-p.tanque:o==='custo'?(mesma(p,q)||q.custo-p.custo):o==='preco'?(mesma(p,q)||p.preco-q.preco):q.poder-p.poder);
   const mp=Math.max(1,...L.map(x=>x.poder)),mt=Math.max(1,...L.map(x=>x.tanque));const ordRec=A?[...L].filter(x=>x.rec>0).sort((p,q)=>q.rec-p.rec):[];const top3=new Set(ordRec.slice(0,3));
   const m1=ordRec[0];$('substitua').innerHTML=A?.fraco&&m1?`<div class="subst">🔁 <b>Substitua o ${A.fraco.nome} por ${m1.e?.name??m1.pk.nome}${m1.pk.shiny?' ✨':''}</b> (Nv ${m1.pk.level}, ⚔ ${fmt.format(m1.poder)}, ${new Intl.NumberFormat('pt-BR').format(m1.preco)} ${nomeMoeda(m1)}).<div class="mini" style="margin-top:4px">${m1.motivo||''}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')).join(', ')}`:''}</div> <button class="ver" style="margin-top:8px" data-anuncio="${m1.a.id}">Ver no jogo</button></div>`:'';
-    $('lista').innerHTML=L.length?`<div class="lin" style="border-bottom:1px solid #3f3f46"><div></div><div class="cab">Pokémon</div><div class="cab">Poder no PvP</div><div class="cab">Tanque</div><div class="cab">💎 Gemas</div><div class="cab">🪙 Coins</div><div></div></div>`+L.map(x=>{
-    const id=x.e?.pokeId??x.pk.speciesId;const nome=x.e?.name??x.pk.nome??('#'+id);
-    return `<div class="lin"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${id>10000?(x.e?.name??'').replace(/^\S+\s/,'').length&&[...esp.values()].find(c=>c.name===(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,''))?.pokeId||id:id}.png" onerror="this.style.visibility='hidden'">
-<div><div class="n">${nome}${x.pk.shiny?'<span class="sh">shiny</span>':''}${top3.has(x)?'<span class="rec">recomendado</span>':''}</div>${top3.has(x)&&A?.fraco?`<div class="mini" style="color:#86efac">Substitua o ${A.fraco.nome} por este</div>`:''}
-<div class="mini">Nv ${x.pk.level??'?'} · P${x.pk.potencia??'?'}${x.pk.nota!=null?' · nota '+Number(x.pk.nota).toFixed(1):''} · ${x.ts.map(t=>PT[t]??t).join('/')}</div>
-${x.stats?`<div class="st" title="Status no PvP (no nível que conta na arena)${x.ivEstimado?' · IVs estimados: o anúncio só traz o total':''}">${[['HP',hpDeCombateGinasio(x.stats.hp),x.pk.ivs?.hp],['Atq',x.stats.atk,x.pk.ivs?.atk],['Def',x.stats.def,x.pk.ivs?.def],['AtqE',x.stats.spAtk,x.pk.ivs?.spAtk],['DefE',x.stats.spDef,x.pk.ivs?.spDef],['Vel',x.stats.speed,x.pk.ivs?.speed]].map(([n,v,iv])=>`<span><b>${n}</b>${fmt.format(v)}${iv!=null?` <i class="r">IV ${iv}</i>`:''}</span>`).join('')}${x.pk.quality!=null?`<span><b>Qual.</b>${Number(x.pk.quality).toFixed(3)}</span>`:''}${x.pk.refino?`<span><b>Refino</b>+${x.pk.refino}</span>`:''}${x.pk.tmElemental?`<span><b>TM</b>${PT[x.pk.tmElemental]??x.pk.tmElemental}</span>`:''}</div>`:''}
-${x.motivo?`<div class="mini" style="color:#86efac">${x.motivo}</div>`:''}<div class="mini">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div></div>
-<div><div class="v">⚔ ${fmt.format(x.poder)}</div><div class="r">${x.nivelConta?'conta como Nv '+x.nivelConta:''}</div><div class="bar"><i style="width:${Math.round(x.poder/mp*100)}%;background:#a78bfa"></i></div></div>
-<div><div class="v">${fmt.format(x.tanque)}</div><div class="bar"><i style="width:${Math.round(x.tanque/mt*100)}%;background:#34d399"></i></div></div>
-${['orb','gold'].map(m=>x.moeda===m?`<div><div class="v">${new Intl.NumberFormat('pt-BR').format(x.preco)}</div><div class="r">${nomeMoeda(x)}${x.a.qtd>1?' · '+x.a.qtd+' un.':''}</div></div>`:'<div class="r">—</div>').join('')}<div><button class="ver" data-anuncio="${x.a.id}" title="Abre este anúncio no mercado do jogo (só abre, não compra)">Ver no jogo</button></div></div>`}).join(''):'<div class="aviso">Nenhuma oferta nesse filtro.</div>';
+    $('lista').innerHTML=L.length?`<div class="grade">${L.map(x=>cartao(x,top3,nomeMoeda)).join('')}</div>`:'<div class="aviso">Nenhuma oferta nesse filtro.</div>';
+}
+const TC={NORMAL:'#9ca3af',FIRE:'#f97316',WATER:'#3b82f6',ELECTRIC:'#eab308',GRASS:'#22c55e',ICE:'#67e8f9',FIGHTING:'#b91c1c',POISON:'#a855f7',GROUND:'#ca8a04',FLYING:'#818cf8',PSYCHIC:'#ec4899',BUG:'#84cc16',ROCK:'#a16207',GHOST:'#6d28d9',DRAGON:'#4f46e5',DARK:'#44403c',STEEL:'#64748b',FAIRY:'#f9a8d4'};
+const N=n=>new Intl.NumberFormat('pt-BR').format(n);
+function sprite(x){const id=x.e?.pokeId??x.pk.speciesId;let sid=id;if(id>10000){const base=(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,'');sid=[...esp.values()].find(c=>c.name===base)?.pokeId||id}
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${sid}.png`}
+function cartao(x,top3,nomeMoeda){
+  const pk=x.pk,nome=x.e?.name??pk.nome??('#'+(pk.speciesId??'?'));const ehTop=top3.has(x);
+  const ivs=pk.ivs,ivSoma=ivs?Object.values(ivs).reduce((a,b)=>a+(Number(b)||0),0):Number(pk.iv??pk.ivTotal)||null;
+  let rf={};try{rf=normalizarRefino(pk.refino)}catch{}
+  const linhas=x.stats?[['HP','hp'],['ATK','atk'],['DEF','def'],['SP.ATK','spAtk'],['SP.DEF','spDef'],['SPD','speed']].map(([n,k])=>[n,x.stats[k],ivs?.[k]??(x.ivEstimado?Math.round(ivSoma/6):null),rf?.[k]||0]):[];
+  const mx=Math.max(1,...linhas.map(l=>l[1]));
+  const nota=pk.nota!=null?Number(pk.nota):null;
+  return `<div class="card${ehTop?' top':''}">
+<div class="cab"><img src="${sprite(x)}" onerror="this.style.visibility='hidden'">
+<div style="min-width:0"><div class="nome">${nome}${pk.shiny?'<span class="sh">✨ SHINY</span>':''}${ehTop?'<span class="rec">RECOMENDADO</span>':''}</div>
+<div><span class="pill">Nv ${N(pk.level??0)}</span>${x.ts.map(t=>`<span class="tp" style="background:${TC[t]??'#555'}">${PT[t]??t}</span>`).join('')}</div>
+${ehTop&&A?.fraco?`<div class="mot">🔁 Substitua o ${A.fraco.nome} por este</div>`:''}</div>
+<div class="preco"><div class="v">${x.moeda==='gold'?'🪙':'💎'} ${N(x.preco)}</div><div class="r">${nomeMoeda(x)}${x.a.qtd>1?' · '+x.a.qtd+' un.':''}</div></div></div>
+<div class="box3"><div class="bx pot"><div class="l">Potência</div><div class="v">P${pk.potencia??'?'}</div></div>
+<div class="bx qua"><div class="l">Qualidade</div><div class="v">${pk.quality!=null?Number(pk.quality).toFixed(3).replace('.',','):'?'}</div></div>
+<div class="bx ivs"><div class="l">IV somado</div><div class="v">${ivSoma??'?'}<span style="font-size:11px">/192</span></div></div></div>
+<div class="box3"><div class="bx"><div class="l">Poder no PvP</div><div class="v">⚔ ${x.poder?fmt.format(x.poder):'?'}</div><div class="r">${x.nivelConta?'conta como Nv '+x.nivelConta:''}${x.aprox?' · forma estimada':''}</div></div>
+<div class="bx"><div class="l">HP no PvP</div><div class="v" style="color:#f9a8d4">${x.stats?N(hpDeCombateGinasio(x.stats.hp)):'?'}</div></div>
+<div class="bx"><div class="l">Tanque</div><div class="v" style="color:#4ade80">${fmt.format(x.tanque)}</div></div></div>
+${linhas.length?`<div class="stats" title="Status no PvP (no nível que conta na arena)${x.ivEstimado?' · IVs estimados: o anúncio só traz o total':''}">${linhas.map(([n,v,iv,rfv])=>`<div class="st"><span class="n">${n}</span><span class="b"><i style="width:${Math.round(v/mx*100)}%"></i></span><span class="num">${N(v)}</span><span class="iv">${iv!=null?'IV '+iv:''}${rfv?`<span class="rf">+${rfv}</span>`:''}</span></div>`).join('')}</div>`:''}
+${nota!=null?`<div class="nota"><span class="v">${nota.toFixed(2).replace('.',',')}</span><span class="r">/10</span><div class="seg">${Array.from({length:10},(_,i)=>`<i style="background:${i<Math.round(nota)?['#9ca3af','#ef4444','#ef4444','#f97316','#4ade80','#4ade80','#22c55e','#22c55e','#a855f7','#facc15'][i]:'#3b2145'}"></i>`).join('')}</div></div>`:''}
+${x.motivo?`<div class="mot">${x.motivo}</div>`:''}<div class="fr">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div>
+<button class="ver" data-anuncio="${x.a.id}" title="Abre este anúncio no mercado do jogo (só abre, não compra)">Ver no jogo</button></div>`;
 }
 async function buscar(){
   $('ir').disabled=true;todas=[];$('lista').innerHTML='';
