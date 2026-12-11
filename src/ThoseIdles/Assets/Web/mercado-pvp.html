@@ -61,6 +61,7 @@ label{font-size:12px;color:#c4b5cf;display:flex;align-items:center;gap:4px}
 <script type="module">
 import { poderNoGinasio, nivelNoGinasio, statsNoGinasio, hpDeCombateGinasio } from '/jogo/shared/ginasios.mjs';
 import { normalizarRefino } from '/jogo/shared/refino-stats.mjs';
+import { criarEspeciesMega, megaPorPokeId, especieBaseDaMega } from '/jogo/shared/megas.mjs';
 const $=id=>document.getElementById(id);
 const C={NORMAL:{ROCK:.5,GHOST:0,STEEL:.5},FIRE:{FIRE:.5,WATER:.5,GRASS:2,ICE:2,BUG:2,ROCK:.5,DRAGON:.5,STEEL:2},WATER:{FIRE:2,WATER:.5,GRASS:.5,GROUND:2,ROCK:2,DRAGON:.5},ELECTRIC:{WATER:2,ELECTRIC:.5,GRASS:.5,GROUND:0,FLYING:2,DRAGON:.5},GRASS:{FIRE:.5,WATER:2,GRASS:.5,POISON:.5,GROUND:2,FLYING:.5,BUG:.5,ROCK:2,DRAGON:.5,STEEL:.5},ICE:{FIRE:.5,WATER:.5,GRASS:2,ICE:.5,GROUND:2,FLYING:2,DRAGON:2,STEEL:.5},FIGHTING:{NORMAL:2,ICE:2,POISON:.5,FLYING:.5,PSYCHIC:.5,BUG:.5,ROCK:2,GHOST:0,DARK:2,STEEL:2,FAIRY:.5},POISON:{GRASS:2,POISON:.5,GROUND:.5,ROCK:.5,GHOST:.5,STEEL:0,FAIRY:2},GROUND:{FIRE:2,ELECTRIC:2,GRASS:.5,POISON:2,FLYING:0,BUG:.5,ROCK:2,STEEL:2},FLYING:{ELECTRIC:.5,GRASS:2,FIGHTING:2,BUG:2,ROCK:.5,STEEL:.5},PSYCHIC:{FIGHTING:2,POISON:2,PSYCHIC:.5,DARK:0,STEEL:.5},BUG:{FIRE:.5,GRASS:2,FIGHTING:.5,POISON:.5,FLYING:.5,PSYCHIC:2,GHOST:.5,DARK:2,STEEL:.5,FAIRY:.5},ROCK:{FIRE:2,ICE:2,FIGHTING:.5,GROUND:.5,FLYING:2,BUG:2,STEEL:.5},GHOST:{NORMAL:0,PSYCHIC:2,GHOST:2,DARK:.5},DRAGON:{DRAGON:2,STEEL:.5,FAIRY:0},DARK:{FIGHTING:.5,PSYCHIC:2,GHOST:2,DARK:.5,FAIRY:.5},STEEL:{FIRE:.5,WATER:.5,ELECTRIC:.5,ICE:2,ROCK:2,STEEL:.5,FAIRY:2},FAIRY:{FIRE:.5,FIGHTING:2,POISON:.5,DRAGON:2,DARK:2,STEEL:.5}};
 const W={WATER:3,FIGHTING:3,GRASS:2.5,FIRE:2.5,ROCK:2,GROUND:2,ICE:2,DARK:1.5,PSYCHIC:1.5,DRAGON:1,FLYING:1.5,POISON:1,STEEL:1};
@@ -71,10 +72,13 @@ const fmt=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigit
 let _id=0;const _esp={};
 window.chrome?.webview?.addEventListener('message',e=>{const m=e.data;if(m&&_esp[m.id]){_esp[m.id](m);delete _esp[m.id]}});
 function pedir(pagina,busca,gemas){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
-async function carregarEspecies(){for(const f of ['creatures','creatures-novos','creatures-formas']){try{const j=await (await fetch(`/jogo/assets/${f}.json`)).json();for(const c of j.creatures??[]){if(!esp.has(c.pokeId))esp.set(c.pokeId,c);const k=String(c.name).toLowerCase();if(!porNome.has(k))porNome.set(k,c)}}catch{}}}
+async function carregarEspecies(){for(const f of ['creatures','creatures-novos','creatures-formas']){try{const j=await (await fetch(`/jogo/assets/${f}.json`)).json();for(const c of j.creatures??[]){if(!esp.has(c.pokeId))esp.set(c.pokeId,c);const k=String(c.name).toLowerCase();if(!porNome.has(k))porNome.set(k,c)}}catch{}}
+  try{for(const m of criarEspeciesMega([...esp.values()])){if(!esp.has(m.pokeId))esp.set(m.pokeId,m);const k=String(m.name).toLowerCase();if(!porNome.has(k))porNome.set(k,m)}}catch(err){console.warn(err)}}
+function espMega(id){id=Number(id);const m=megaPorPokeId(id);if(!m)return null;const pronta=esp.get(id);if(pronta)return {...pronta,baseId:Number(especieBaseDaMega(m))};const b=esp.get(Number(especieBaseDaMega(m)))??{};
+  return {...b,pokeId:id,name:m.nome,type1:m.tipos[0],type2:m.tipos[1]??null,baseHp:m.bases.hp,baseAtk:m.bases.atk,baseDef:m.bases.def,baseSpAtk:m.bases.spAtk,baseSpDef:m.bases.spDef,baseSpeed:m.bases.speed,baseId:Number(especieBaseDaMega(m))}}
 const ficha=a=>a.ficha??a.pokemon??a;
 function avaliar(a){
-  const pk=ficha(a);const nomeAnc=String(pk.nome??pk.name??'').toLowerCase();let aprox=false;let e=esp.get(Number(pk.speciesId??pk.especieId??pk.pokeId))??porNome.get(nomeAnc);
+  const pk=ficha(a);const nomeAnc=String(pk.nome??pk.name??'').toLowerCase();let aprox=false;let e=espMega(pk.speciesId??pk.especieId??pk.pokeId)??esp.get(Number(pk.speciesId??pk.especieId??pk.pokeId))??espMega(pk.speciesId??pk.especieId??pk.pokeId)??porNome.get(nomeAnc);
   if(!e){const base=nomeAnc.replace(/^(mega|brave|furious|alolan|galarian|hisuian|paldean|shadow|primal)\s+/,'');e=porNome.get(base);aprox=!!e}
   const ts=e?[e.type1,e.type2].filter(Boolean):(pk.tipos??[]);
   let poder=0;const soma=Number(pk.iv??pk.ivTotal);const pkc=(!pk.ivs&&soma>0)?{...pk,ivs:Object.fromEntries(['hp','atk','def','spAtk','spDef','speed'].map(k=>[k,soma/6]))}:pk;try{poder=e?poderNoGinasio(pkc,e):0}catch(err){console.warn(err)}
@@ -99,10 +103,16 @@ async function analisar(){
     if(!esp.size)await carregarEspecies();
     const d=await api('/tracker/api/jogador?nick='+encodeURIComponent(nick));
     const ps=d.partidas??[];if(!ps.length)throw new Error('o Tracker não tem partidas recentes desse nick');
+    // Cair é normal (quase nunca os 5 saem vivos). O elo mais fraco é quem menos CONTRIBUI:
+    // fatia do dano do time, fatia do dano que segurou pelo time e fatia dos abates; derrotas pesam mais.
+    // Tanque que cai segurando muito dano está fazendo o papel dele; só é penalizado quem cai sem atacar e sem segurar quase nada.
     const time=(ps[0].eu?.pks??[]);const meus={};
-    for(const p of ps)for(const k of p.eu?.pks??[]){const m=meus[k.id]??={id:k.id,nome:k.nome,n:0,dano:0,caiu:0};m.n++;m.dano+=k.dano||0;m.caiu+=k.caiu?1:0}
-    const noTime=time.map(k=>meus[k.id]).filter(Boolean);const maxD=Math.max(1,...noTime.map(m=>m.dano/m.n));
-    const fraco=noTime.map(m=>({...m,dm:m.dano/m.n,cr:m.caiu/m.n,s:(m.caiu/m.n)*(1-(m.dano/m.n)/maxD)})).sort((a,b)=>b.s-a.s)[0];
+    for(const p of ps){const pks=p.eu?.pks??[];const soma=c=>pks.reduce((a,k)=>a+(k[c]||0),0)||1;const tD=soma('dano'),tR=soma('recebido'),tA=soma('abates');const w=p.venci?1:1.5;
+      for(const k of pks){const m=meus[k.id]??={id:k.id,nome:k.nome,n:0,w:0,v:0,dano:0,rec:0,ab:0,inuteis:0};
+        const inutil=k.caiu&&!(k.golpes>0)&&(k.recebido||0)/tR<0.15;const v=(k.dano||0)/tD+0.7*(k.recebido||0)/tR+0.5*(k.abates||0)/tA-(inutil?0.3:0);
+        m.n++;m.w+=w;m.v+=w*v;m.dano+=(k.dano||0)/tD;m.rec+=(k.recebido||0)/tR;m.ab+=k.abates||0;m.inuteis+=inutil?1:0}}
+    const noTime=time.map(k=>meus[k.id]).filter(Boolean);
+    const fraco=noTime.map(m=>({...m,s:m.v/m.w,fd:m.dano/m.n,fr:m.rec/m.n,am:m.ab/m.n,pi:m.inuteis/m.n})).sort((a,b)=>a.s-b.s)[0];
     // Tipos que mais te batem: dano dos inimigos nas derrotas + counters do Tracker.
     const Wt={};const add=(ts,w)=>{for(const t of ts)Wt[t]=(Wt[t]??0)+w/ts.length};
     const ameacas=[];
@@ -113,7 +123,7 @@ async function analisar(){
     const top=Object.entries(Wt).sort((a,b)=>b[1]-a[1]);
     A={nick,fraco,Wt,ameacas,noTime:new Set(time.map(k=>k.id)),vit:ps.filter(p=>p.venci).length,n:ps.length,counters:(d.counters??[]).slice(0,4)};
     $('analise').innerHTML=`<div class="anl"><b>Análise de ${d.jogador?.nick??nick}</b> · ${A.vit}/${A.n} vitórias nas últimas partidas${d.rank?.rotulo?' · '+d.rank.rotulo:''}<br>
-Elo mais fraco do time: <b>${fraco?.nome??'?'}</b>${fraco?` (cai em ${Math.round(fraco.cr*100)}% das partidas, ${fmt.format(fraco.dm)} de dano por partida)`:''}<br>
+Elo mais fraco do time: <b>${fraco?.nome??'?'}</b>${fraco?` (menor contribuição: faz ${Math.round(fraco.fd*100)}% do dano do time, segura ${Math.round(fraco.fr*100)}% do dano recebido, ${fraco.am.toFixed(1).replace('.',',')} abates por partida${fraco.pi>0.15?`, cai sem atacar em ${Math.round(fraco.pi*100)}% das partidas`:''})`:''}<br>
 Tipos que mais te derrubam: ${top.slice(0,6).map(([t,w])=>`<span class="tag">${PT[t]??t} ${Math.round(w*100)}%</span>`).join('')}<br>
 Quem mais te vence: ${A.counters.map(c=>`<span class="tag">${c.nome} ${Math.round((1-c.winrate)*100)}%</span>`).join('')}<br>
 <span class="mini">A recomendação favorece quem resiste a esses tipos e bate forte nesses Pokémon, pesando o Poder no PvP. Ordene por "Recomendação".</span></div>`;
@@ -146,7 +156,7 @@ function pintar(){
 }
 const TC={NORMAL:'#9ca3af',FIRE:'#f97316',WATER:'#3b82f6',ELECTRIC:'#eab308',GRASS:'#22c55e',ICE:'#67e8f9',FIGHTING:'#b91c1c',POISON:'#a855f7',GROUND:'#ca8a04',FLYING:'#818cf8',PSYCHIC:'#ec4899',BUG:'#84cc16',ROCK:'#a16207',GHOST:'#6d28d9',DRAGON:'#4f46e5',DARK:'#44403c',STEEL:'#64748b',FAIRY:'#f9a8d4'};
 const N=n=>new Intl.NumberFormat('pt-BR').format(n);
-function sprite(x){const id=x.e?.pokeId??x.pk.speciesId;let sid=id;if(id>10000){const base=(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,'');sid=[...esp.values()].find(c=>c.name===base)?.pokeId||id}
+function sprite(x){const id=x.e?.baseId??x.e?.pokeId??x.pk.speciesId;let sid=id;if(id>10000){const base=(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,'');sid=[...esp.values()].find(c=>c.name===base)?.pokeId||id}
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${sid}.png`}
 function cartao(x,top3,nomeMoeda){
   const pk=x.pk,nome=x.e?.name??pk.nome??('#'+(pk.speciesId??'?'));const ehTop=top3.has(x);

@@ -47,6 +47,7 @@ public sealed partial class BrowserSession
                 ordem.Add(nome);
             }
             await Visitar("ginasios.mjs");
+            try { await Visitar("megas.mjs"); } catch { } // Megas não estão nos creatures*.json
             var sb = new StringBuilder("(() => { const __M = {};\n");
             foreach (var n in ordem) sb.Append(feitos[n]);
             sb.Append("window.__tiGin = __M['ginasios.mjs']; const esp = new Map();\n");
@@ -57,7 +58,9 @@ public sealed partial class BrowserSession
                 catch { continue; }
                 sb.Append("{ const j = ").Append(json).Append("; for (const e of (Array.isArray(j) ? j : (j.creatures || Object.values(j)))) if (e && e.pokeId != null && !esp.has(e.pokeId)) esp.set(e.pokeId, e); }\n");
             }
-            sb.Append("window.__tiEsp = esp; return 'ok'; })()");
+            // Megas não estão nos creatures*.json: o próprio jogo as monta (bases, tipos e golpes da Mega).
+            sb.Append("try { const MM = __M['megas.mjs']; if (MM && MM.criarEspeciesMega) for (const m of MM.criarEspeciesMega([...esp.values()])) if (!esp.has(m.pokeId)) esp.set(m.pokeId, m); } catch (err) { console.warn(err); }\n");
+            sb.Append("window.__tiEsp = esp; window.__tiEspDe = (id) => esp.get(Number(id)) || null; return 'ok'; })()");
             _nivelBundleEm = DateTime.UtcNow;
             return _nivelBundle = sb.ToString();
         }
@@ -69,13 +72,13 @@ public sealed partial class BrowserSession
         string resp;
         try
         {
-            if (await core.ExecuteScriptAsync("!!(window.__tiGin && window.__tiEsp)") != "true")
+            if (await core.ExecuteScriptAsync("!!(window.__tiGin && window.__tiEspDe)") != "true")
                 await core.ExecuteScriptAsync(await NivelBundleAsync());
             var pkJson = pk.GetRawText();
             resp = await core.ExecuteScriptAsync($$"""
                 (() => { try {
                   const G = window.__tiGin, pk = {{pkJson}}, alvo = {{nivel}};
-                  const e = window.__tiEsp.get(pk.speciesId); if (!e) return { erro: 'espécie não encontrada' };
+                  const e = window.__tiEspDe(pk.speciesId); if (!e) return { erro: 'espécie não encontrada' };
                   const um = (n) => { const p = { ...pk, level: n }, st = G.statsNoNivel(p, e, n);
                     return { nivel: n, st, hp: G.hpDeCombateGinasio(st.hp), pve: G.poderNoNivel(p, e, n), pvp: G.poderNoGinasio(p, e), nivelPvp: G.nivelNoGinasio(n) }; };
                   return { atual: um(Number(pk.level)), novo: um(alvo) };
