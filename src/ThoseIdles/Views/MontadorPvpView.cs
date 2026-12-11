@@ -22,6 +22,9 @@ public class PaginaWebView : Border
     private static HttpClient CriarHttp() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(15) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("ThoseIdles"); h.DefaultRequestHeaders.Accept.ParseAdd("application/json"); return h; }
     private readonly WebView2 _web = new();
 
+    /// Consulta do mercado do jogo (página, busca, só gemas) → JSON cru ou erro. Ligada pela janela principal.
+    public static Func<int, string, bool, Task<(string? Json, string? Erro)>>? Mercado { get; set; }
+
     private readonly string _recurso;
     public PaginaWebView(string recurso)
     {
@@ -92,7 +95,17 @@ public class PaginaWebView : Border
                 {
                     using var doc = System.Text.Json.JsonDocument.Parse(e.WebMessageAsJson);
                     var raiz = doc.RootElement;
-                    if (raiz.GetProperty("t").GetString() != "api") return;
+                    var tipoMsg = raiz.GetProperty("t").GetString();
+                    if (tipoMsg == "mercado")
+                    {
+                        id = raiz.GetProperty("id").GetInt32();
+                        var (json, erro) = Mercado is { } m
+                            ? await m(raiz.GetProperty("pagina").GetInt32(), raiz.GetProperty("busca").GetString() ?? "", raiz.GetProperty("gemas").GetBoolean())
+                            : (null, "Nenhuma conta disponível.");
+                        core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = json is not null, corpo = json ?? "", erro = erro ?? "" }));
+                        return;
+                    }
+                    if (tipoMsg != "api") return;
                     id = raiz.GetProperty("id").GetInt32();
                     var path = raiz.GetProperty("path").GetString() ?? "";
                     if (!path.StartsWith("/tracker/api/jogador?nick=")) throw new InvalidOperationException("pedido não permitido");

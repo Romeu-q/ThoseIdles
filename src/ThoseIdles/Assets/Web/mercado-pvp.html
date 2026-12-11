@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-br"><head><meta charset="utf-8"><title>Mercado PvP</title>
+<style>
+*{box-sizing:border-box}body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:#09090b;color:#f4f4f5;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+.sub{color:#a1a1aa;font-size:13px;margin:0 0 14px}
+.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select{background:#18181b;color:#fff;border:1px solid #3f3f46;border-radius:8px;padding:8px;font-size:14px}
+button{background:#7c3aed;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
+label{font-size:13px;color:#a1a1aa}
+.lin{display:grid;grid-template-columns:56px 1fr 120px 120px 110px;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #27272a}
+.lin:hover{background:#18181b}.lin img{width:56px;height:56px;image-rendering:pixelated}
+.n{font-weight:600}.mini{font-size:12px;color:#a1a1aa}
+.sh{font-size:11px;background:#422006;color:#fbbf24;border-radius:6px;padding:1px 6px;margin-left:6px}
+.v{font-size:17px;font-weight:600}.r{font-size:11px;color:#71717a}
+.bar{height:5px;background:#27272a;border-radius:3px;margin-top:4px}.bar i{display:block;height:5px;border-radius:3px}
+.cab{font-size:11px;color:#71717a;text-transform:uppercase;letter-spacing:.5px}
+.aviso{background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:12px;color:#d4d4d8;font-size:14px}
+</style></head><body><div class="wrap">
+<p class="sub">Ofertas de Pokémon do mercado do jogo com o <b>Poder no PvP</b> (a mesma conta do jogo) e a <b>nota de tanque</b> contra os tipos que mais aparecem no PvP. Só consulta: para comprar, use o mercado do jogo.</p>
+<div class="barra">
+<input id="busca" placeholder="Nome do Pokémon" style="flex:1;min-width:160px">
+<select id="moeda"><option value="orb">Em gemas</option><option value="gold">Em coins</option></select>
+<label>Até <input id="max" type="number" placeholder="sem limite" style="width:110px"></label>
+<select id="ordem"><option value="poder">Ordenar por Poder</option><option value="tanque">Ordenar por tanque</option><option value="custo">Poder por preço</option><option value="preco">Mais barato</option></select>
+<label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
+<button id="ir">Buscar</button>
+</div>
+<div id="status" class="mini"></div>
+<div id="lista"></div>
+</div>
+<script type="module">
+import { poderNoGinasio, nivelNoGinasio } from '/jogo/shared/ginasios.mjs';
+const $=id=>document.getElementById(id);
+const C={NORMAL:{ROCK:.5,GHOST:0,STEEL:.5},FIRE:{FIRE:.5,WATER:.5,GRASS:2,ICE:2,BUG:2,ROCK:.5,DRAGON:.5,STEEL:2},WATER:{FIRE:2,WATER:.5,GRASS:.5,GROUND:2,ROCK:2,DRAGON:.5},ELECTRIC:{WATER:2,ELECTRIC:.5,GRASS:.5,GROUND:0,FLYING:2,DRAGON:.5},GRASS:{FIRE:.5,WATER:2,GRASS:.5,POISON:.5,GROUND:2,FLYING:.5,BUG:.5,ROCK:2,DRAGON:.5,STEEL:.5},ICE:{FIRE:.5,WATER:.5,GRASS:2,ICE:.5,GROUND:2,FLYING:2,DRAGON:2,STEEL:.5},FIGHTING:{NORMAL:2,ICE:2,POISON:.5,FLYING:.5,PSYCHIC:.5,BUG:.5,ROCK:2,GHOST:0,DARK:2,STEEL:2,FAIRY:.5},POISON:{GRASS:2,POISON:.5,GROUND:.5,ROCK:.5,GHOST:.5,STEEL:0,FAIRY:2},GROUND:{FIRE:2,ELECTRIC:2,GRASS:.5,POISON:2,FLYING:0,BUG:.5,ROCK:2,STEEL:2},FLYING:{ELECTRIC:.5,GRASS:2,FIGHTING:2,BUG:2,ROCK:.5,STEEL:.5},PSYCHIC:{FIGHTING:2,POISON:2,PSYCHIC:.5,DARK:0,STEEL:.5},BUG:{FIRE:.5,GRASS:2,FIGHTING:.5,POISON:.5,FLYING:.5,PSYCHIC:2,GHOST:.5,DARK:2,STEEL:.5,FAIRY:.5},ROCK:{FIRE:2,ICE:2,FIGHTING:.5,GROUND:.5,FLYING:2,BUG:2,STEEL:.5},GHOST:{NORMAL:0,PSYCHIC:2,GHOST:2,DARK:.5},DRAGON:{DRAGON:2,STEEL:.5,FAIRY:0},DARK:{FIGHTING:.5,PSYCHIC:2,GHOST:2,DARK:.5,FAIRY:.5},STEEL:{FIRE:.5,WATER:.5,ELECTRIC:.5,ICE:2,ROCK:2,STEEL:.5,FAIRY:2},FAIRY:{FIRE:.5,FIGHTING:2,POISON:.5,DRAGON:2,DARK:2,STEEL:.5}};
+const W={WATER:3,FIGHTING:3,GRASS:2.5,FIRE:2.5,ROCK:2,GROUND:2,ICE:2,DARK:1.5,PSYCHIC:1.5,DRAGON:1,FLYING:1.5,POISON:1,STEEL:1};
+const PT={NORMAL:'Normal',FIRE:'Fogo',WATER:'Água',ELECTRIC:'Elétrico',GRASS:'Planta',ICE:'Gelo',FIGHTING:'Lutador',POISON:'Veneno',GROUND:'Terra',FLYING:'Voador',PSYCHIC:'Psíquico',BUG:'Inseto',ROCK:'Pedra',GHOST:'Fantasma',DRAGON:'Dragão',DARK:'Sombrio',STEEL:'Aço',FAIRY:'Fada'};
+const ef=(a,ts)=>ts.reduce((m,t)=>m*(C[a][t]??1),1);
+const esp=new Map(),porNome=new Map();
+const fmt=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1});
+let _id=0;const _esp={};
+window.chrome?.webview?.addEventListener('message',e=>{const m=e.data;if(m&&_esp[m.id]){_esp[m.id](m);delete _esp[m.id]}});
+function pedir(pagina,busca,gemas){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
+async function carregarEspecies(){for(const f of ['creatures','creatures-novos','creatures-formas']){try{const j=await (await fetch(`/jogo/assets/${f}.json`)).json();for(const c of j.creatures??[]){if(!esp.has(c.pokeId))esp.set(c.pokeId,c);const k=String(c.name).toLowerCase();if(!porNome.has(k))porNome.set(k,c)}}catch{}}}
+const ficha=a=>a.ficha??a.pokemon??a;
+function avaliar(a){
+  const pk=ficha(a);const e=esp.get(Number(pk.speciesId??pk.especieId??pk.pokeId))??porNome.get(String(pk.nome??pk.name??'').toLowerCase());
+  const ts=e?[e.type1,e.type2].filter(Boolean):(pk.tipos??[]);
+  let poder=0;const soma=Number(pk.iv??pk.ivTotal);const pkc=(!pk.ivs&&soma>0)?{...pk,ivs:Object.fromEntries(['hp','atk','def','spAtk','spDef','speed'].map(k=>[k,soma/6]))}:pk;try{poder=e?poderNoGinasio(pkc,e):0}catch(err){console.warn(err)}
+  const nivelConta=pk.level?Math.floor(nivelNoGinasio(Number(pk.level))):null;
+  let tanque=0,fracos=[];
+  if(e){const dr=Object.entries(W).reduce((s,[t,w])=>s+w*ef(t,ts),0)/Object.values(W).reduce((a,b)=>a+b,0);
+    const tot=e.baseHp+e.baseAtk+e.baseDef+e.baseSpAtk+e.baseSpDef+e.baseSpeed;
+    tanque=Math.round(poder*((e.baseHp+e.baseDef+e.baseSpDef)/tot*2)/dr);
+    fracos=Object.keys(W).filter(t=>ef(t,ts)>1).map(t=>PT[t]+(ef(t,ts)>2?' 4×':''));}
+  const preco=Number(a.preco)||0;
+  return {a,pk,e,ts,poder,nivelConta,tanque,fracos,preco,custo:preco>0?poder/preco:0};
+}
+let todas=[];
+function pintar(){
+  const max=Number($('max').value)||Infinity,o=$('ordem').value;
+  const L=todas.filter(x=>x.preco<=max).sort((p,q)=>o==='tanque'?q.tanque-p.tanque:o==='custo'?q.custo-p.custo:o==='preco'?p.preco-q.preco:q.poder-p.poder);
+  const mp=Math.max(1,...L.map(x=>x.poder)),mt=Math.max(1,...L.map(x=>x.tanque));
+  const moeda=$('moeda').value==='orb'?'gemas':'coins';
+  $('lista').innerHTML=L.length?`<div class="lin" style="border-bottom:1px solid #3f3f46"><div></div><div class="cab">Pokémon</div><div class="cab">Poder no PvP</div><div class="cab">Tanque</div><div class="cab">Preço</div></div>`+L.map(x=>{
+    const id=x.e?.pokeId??x.pk.speciesId;const nome=x.e?.name??x.pk.nome??('#'+id);
+    return `<div class="lin"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${id>10000?(x.e?.name??'').replace(/^\S+\s/,'').length&&[...esp.values()].find(c=>c.name===(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,''))?.pokeId||id:id}.png" onerror="this.style.visibility='hidden'">
+<div><div class="n">${nome}${x.pk.shiny?'<span class="sh">shiny</span>':''}</div>
+<div class="mini">Nv ${x.pk.level??'?'} · P${x.pk.potencia??'?'}${x.pk.nota!=null?' · nota '+Number(x.pk.nota).toFixed(1):''} · ${x.ts.map(t=>PT[t]??t).join('/')}</div>
+<div class="mini">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div></div>
+<div><div class="v">⚔ ${fmt.format(x.poder)}</div><div class="r">${x.nivelConta?'conta como Nv '+x.nivelConta:''}</div><div class="bar"><i style="width:${Math.round(x.poder/mp*100)}%;background:#a78bfa"></i></div></div>
+<div><div class="v">${fmt.format(x.tanque)}</div><div class="bar"><i style="width:${Math.round(x.tanque/mt*100)}%;background:#34d399"></i></div></div>
+<div><div class="v">${new Intl.NumberFormat('pt-BR').format(x.preco)}</div><div class="r">${moeda}${x.a.qtd>1?' · '+x.a.qtd+' un.':''}</div></div></div>`}).join(''):'<div class="aviso">Nenhuma oferta nesse filtro.</div>';
+}
+async function buscar(){
+  $('ir').disabled=true;todas=[];$('lista').innerHTML='';
+  try{
+    if(!window.chrome?.webview)throw new Error('Esta tela só funciona dentro do ThoseIdles.');
+    if(!esp.size){$('status').textContent='Carregando o catálogo de espécies do jogo…';await carregarEspecies();}
+    const n=Number($('pags').value);
+    for(let p=0;p<n;p++){
+      $('status').textContent=`Consultando o mercado (página ${p+1} de ${n})…`;
+      const r=await pedir(p,$('busca').value,$('moeda').value==='orb');
+      const ls=(r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon');
+      todas.push(...ls.map(avaliar));pintar();
+      if(!(r.linhas?.length))break;
+    }
+    $('status').textContent=`${todas.length} ofertas lidas.`;
+  }catch(e){$('status').textContent='';$('lista').innerHTML=`<div class="aviso">${String(e.message??e)}</div>`}
+  finally{$('ir').disabled=false}
+}
+$('ir').onclick=buscar;$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
+['max','ordem'].forEach(i=>$(i).addEventListener('input',pintar));$('moeda').onchange=buscar;
+buscar();
+</script></body></html>

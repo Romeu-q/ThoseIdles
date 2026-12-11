@@ -554,6 +554,9 @@ public sealed partial class BrowserSession : ObservableObject
         if (_settings.GameFps is > 0 and < 240)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(FpsScript(_settings.GameFps));
 
+        // Consulta do mercado (só leitura) para a tela "Mercado PvP".
+        await InstalarHookMercadoAsync(core);
+
         // Botão "Exportar TXT" na página Shinies (o mesmo script da extensão do Chrome).
         if (_settings.EnableShinyExport && ShinyExportScript.Value is { Length: > 0 } script)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(script);

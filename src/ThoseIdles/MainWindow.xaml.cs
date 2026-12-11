@@ -29,18 +29,37 @@ public partial class MainWindow : Window
         void Grade() => GradeHost.Visibility = PaginaPainel.IsVisible || DeckPainel.IsVisible ? Visibility.Hidden : Visibility.Visible;
         PaginaPainel.IsVisibleChanged += (_, _) => Grade();
         DeckPainel.IsVisibleChanged += (_, _) => Grade();
+        // Canais, Objetivos, Montador PvP, Gacha de ovo e Mercado PvP abrem numa janela flutuante (uma por página),
+        // sem cobrir o jogo. Clicar de novo traz a janela já aberta para a frente.
         vm.AbrirPagina += qual =>
         {
-            PaginaConteudo.Content = qual switch
+            if (qual is null) return;
+            if (_flutuantes.TryGetValue(qual, out var aberta)) { if (aberta.WindowState == WindowState.Minimized) aberta.WindowState = WindowState.Normal; aberta.Activate(); return; }
+            object? conteudo = qual switch
             {
                 "canais" => new ThoseIdles.Views.CanaisView(vm),
                 "objetivos" => new ThoseIdles.Views.ObjetivosView(vm.Settings, vm.SalvarConfig),
                 "pvp" => new ThoseIdles.Views.MontadorPvpView(),
                 "ovo" => new ThoseIdles.Views.PaginaWebView("GachaOvo.html"),
+                "mercado" => new ThoseIdles.Views.PaginaWebView("MercadoPvp.html"),
                 _ => null,
             };
-            PaginaTitulo.Text = qual switch { "canais" => "Canais e metas", "pvp" => "Montador de time PvP", "ovo" => "Gacha de ovo shiny", _ => "Objetivos" };
-            PaginaPainel.Visibility = PaginaConteudo.Content is null ? Visibility.Collapsed : Visibility.Visible;
+            if (conteudo is null) return;
+            var titulo = qual switch { "canais" => "Canais e metas", "pvp" => "Montador de time PvP", "ovo" => "Gacha de ovo shiny", "mercado" => "Mercado PvP (só consulta)", _ => "Objetivos" };
+            var web = qual is "pvp" or "ovo" or "mercado";
+            var janela = new Window
+            {
+                Title = "ThoseIdles — " + titulo,
+                Content = conteudo,
+                Width = web ? 1100 : 760, Height = web ? 760 : 620, MinWidth = 360, MinHeight = 240,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this, ShowInTaskbar = true,
+                Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFrom("#09090B")!,
+                Foreground = System.Windows.Media.Brushes.WhiteSmoke,
+            };
+            janela.Closed += (_, _) => _flutuantes.Remove(qual);
+            _flutuantes[qual] = janela;
+            janela.Show();
         };
         // "Minimizar para a bandeja": minimizar esconde no ícone perto do relógio.
         StateChanged += (_, _) =>
@@ -54,6 +73,7 @@ public partial class MainWindow : Window
     }
 
     private readonly MainViewModel _vm;
+    private readonly Dictionary<string, Window> _flutuantes = new();
     private System.Windows.Forms.NotifyIcon? _tray;
     private bool _avisouBandeja;
 

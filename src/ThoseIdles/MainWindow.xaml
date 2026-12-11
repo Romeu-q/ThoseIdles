@@ -239,6 +239,9 @@
                     <Button Command="{Binding AbrirOvoCommand}" ToolTip="Simulador de chocar ovo shiny com a nota oficial">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE734;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Gacha de ovo" /></StackPanel>
                     </Button>
+                    <Button Command="{Binding AbrirMercadoCommand}" ToolTip="Ofertas de Pokémon do mercado com o Poder no PvP e a nota de tanque (só consulta, não compra)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BF;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Mercado PvP" /></StackPanel>
+                    </Button>
                     <DockPanel Margin="10,4,10,4">
                         <TextBlock DockPanel.Dock="Right" Text="{Binding TwitchLivesText}" FontSize="11.5" Foreground="#71717A" VerticalAlignment="Center" />
                         <Ellipse Width="8" Height="8" Fill="#9146FF" Margin="0,0,10,0" VerticalAlignment="Center" />

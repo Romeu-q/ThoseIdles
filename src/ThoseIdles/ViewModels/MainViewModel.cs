@@ -65,6 +65,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         DownloadHuntCommand = new AsyncCommand(DownloadHuntAsync, () => _hunt is not null && !_huntBusy);
 
         Accounts = manager.Sessions.Select(s => new AccountViewModel(s, this, _settings)).ToList();
+        // Mercado PvP: consulta pela primeira conta com a página do jogo conectada (a conta 1 primeiro).
+        ThoseIdles.Views.PaginaWebView.Mercado = (pagina, busca, gemas) =>
+        {
+            var s = manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null && x.Status == SessionStatus.Connected)
+                    ?? manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null);
+            return s is null ? Task.FromResult<(string?, string?)>((null, "Abra uma conta com a página do jogo (fora do modo econômico) para consultar o mercado."))
+                             : System.Windows.Application.Current.Dispatcher.Invoke(() => s.ListarMercadoAsync(pagina, busca, gemas));
+        };
         _isFocusMode = _settings.FocusMode;
         _isSoloMode = _settings.SoloMode;
         SummaryBuilder.NivelAlvo = _settings.NivelAlvoPokemon;
@@ -648,7 +656,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand AbrirObjetivosCommand => _abrirObj ??= new RelayCommand(_ => AbrirPagina?.Invoke("objetivos"));
     public ICommand AbrirPvpCommand => _abrirPvp ??= new RelayCommand(_ => AbrirPagina?.Invoke("pvp"));
     public ICommand AbrirOvoCommand => _abrirOvo ??= new RelayCommand(_ => AbrirPagina?.Invoke("ovo"));
-    private ICommand? _abrirCanais, _abrirObj, _abrirPvp, _abrirOvo;
+    public ICommand AbrirMercadoCommand => _abrirMercado ??= new RelayCommand(_ => AbrirPagina?.Invoke("mercado"));
+    private ICommand? _abrirCanais, _abrirObj, _abrirPvp, _abrirOvo, _abrirMercado;
     public bool RunInBackground { get => _settings.RunInBackground; set { _settings.RunInBackground = value; OnPropertyChanged(); SaveSettings(); } }
     public bool UltraEconomy { get => _settings.UltraEconomy; set { _settings.UltraEconomy = value; OnPropertyChanged(); SaveSettings(); } }
     public int[] FpsOptions { get; } = { 15, 30, 60, 0 };

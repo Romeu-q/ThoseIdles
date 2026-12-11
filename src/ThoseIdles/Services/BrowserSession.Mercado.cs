@@ -1,0 +1,80 @@
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
+
+namespace ThoseIdles.Services;
+
+/// <summary>
+/// Consulta (só leitura) das ofertas de Pokémon do mercado do jogo, pela conexão que a página da
+/// conta já tem aberta. Manda o mesmo pedido que a aba Mercado do jogo manda ("market.listar") e
+/// devolve a resposta crua. Nunca compra, vende nem anuncia nada.
+/// </summary>
+public sealed partial class BrowserSession
+{
+    /// Guarda o WebSocket do jogo e a última resposta do mercado pedida pelo app.
+    private const string MercadoHookScript = """
+        (() => {
+          if (window.__tiMercadoHook) return; window.__tiMercadoHook = 1;
+          const WS = window.WebSocket;
+          window.WebSocket = new Proxy(WS, { construct(alvo, args) {
+            const ws = new alvo(...args);
+            try {
+              window.__tiWs = ws;
+              ws.addEventListener('message', (ev) => {
+                if (!window.__tiMercadoEspera || typeof ev.data !== 'string' || !ev.data.startsWith('{"t":"market"')) return;
+                try { const m = JSON.parse(ev.data); if (m.aba === 'vitrine') { window.__tiMercadoResp = ev.data; window.__tiMercadoEspera = false; } } catch {}
+              });
+            } catch {}
+            return ws;
+          } });
+        })();
+        """;
+
+    private async Task InstalarHookMercadoAsync(CoreWebView2 core)
+    {
+        try { await core.AddScriptToExecuteOnDocumentCreatedAsync(MercadoHookScript); }
+        catch (Exception ex) { LoggingService.Log.Info($"[conta{Slot}] Mercado: hook não entrou ({ex.Message})"); }
+    }
+
+    private readonly SemaphoreSlim _mercadoLock = new(1, 1);
+
+    /// <summary>Pede uma página das ofertas de Pokémon. Retorna o JSON da resposta do jogo, ou o motivo de não dar.</summary>
+    public async Task<(string? Json, string? Erro)> ListarMercadoAsync(int pagina, string busca, bool soGemas)
+    {
+        var core = _core;
+        if (core is null) return (null, "A página do jogo desta conta não está aberta.");
+        await _mercadoLock.WaitAsync();
+        try
+        {
+            var pedido = JsonSerializer.Serialize(new
+            {
+                t = "market.listar", tipo = "pokemon", moeda = soGemas ? "orb" : "gold", busca = (busca ?? "").Trim(),
+                ordem = "recentes", criterios = Array.Empty<object>(), elementos = Array.Empty<object>(), tiposUnidos = true,
+                categoria = "", soShiny = false, soP5 = false, soMega = false, soLendario = false, soTmElemental = false,
+                soTmAoe = false, semOutland = false, pagina = Math.Max(0, pagina), especieId = 0,
+            });
+            var enviar = $$"""
+                (() => {
+                  const ws = window.__tiWs;
+                  if (!ws || ws.readyState !== 1) return 'semws';
+                  window.__tiMercadoResp = null; window.__tiMercadoEspera = true;
+                  ws.send(JSON.stringify({{pedido}}));
+                  return 'ok';
+                })()
+                """;
+            var r = JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync(enviar));
+            if (r == "semws") return (null, "A conexão do jogo nesta conta ainda não foi vista. Recarregue a conta (F5) e tente de novo.");
+            var limite = DateTime.UtcNow.AddSeconds(10);
+            while (DateTime.UtcNow < limite)
+            {
+                await Task.Delay(200);
+                var raw = await core.ExecuteScriptAsync("window.__tiMercadoResp");
+                if (raw is null or "null") continue;
+                var json = JsonSerializer.Deserialize<string>(raw);
+                if (!string.IsNullOrEmpty(json)) return (json, null);
+            }
+            return (null, "O mercado não respondeu a tempo.");
+        }
+        catch (Exception ex) { return (null, ex.Message); }
+        finally { _mercadoLock.Release(); }
+    }
+}
