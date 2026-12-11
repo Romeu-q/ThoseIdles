@@ -8,7 +8,7 @@
 input,select{background:#18181b;color:#fff;border:1px solid #3f3f46;border-radius:8px;padding:8px;font-size:14px}
 button{background:#7c3aed;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
 label{font-size:13px;color:#a1a1aa}
-.lin{display:grid;grid-template-columns:56px 1fr 120px 120px 110px 96px;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #27272a}
+.lin{display:grid;grid-template-columns:56px 1fr 120px 110px 100px 100px 96px;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #27272a}
 .lin:hover{background:#18181b}.lin img{width:56px;height:56px;image-rendering:pixelated}
 .n{font-weight:600}.mini{font-size:12px;color:#a1a1aa}
 .sh{font-size:11px;background:#422006;color:#fbbf24;border-radius:6px;padding:1px 6px;margin-left:6px}
@@ -25,8 +25,9 @@ label{font-size:13px;color:#a1a1aa}
 <p class="sub">Ofertas de Pokémon do mercado do jogo com o <b>Poder no PvP</b> (a mesma conta do jogo) e a <b>nota de tanque</b> contra os tipos que mais aparecem no PvP. Só consulta: para comprar, use o mercado do jogo.</p>
 <div class="barra">
 <input id="busca" placeholder="Nome do Pokémon" style="flex:1;min-width:160px">
-<select id="moeda"><option value="orb">Em gemas</option><option value="gold">Em coins</option></select>
-<label>Até <input id="max" type="number" placeholder="sem limite" style="width:110px"></label>
+<select id="moeda"><option value="ambos">Gemas e coins</option><option value="orb">Só gemas</option><option value="gold">Só coins</option></select>
+<label>Preço de <input id="min" type="number" placeholder="0" style="width:90px"></label>
+<label>até <input id="max" type="number" placeholder="sem limite" style="width:110px"></label>
 <select id="ordem"><option value="rec">Recomendação</option><option value="poder">Ordenar por Poder</option><option value="tanque">Ordenar por tanque</option><option value="custo">Poder por preço</option><option value="preco">Mais barato</option></select>
 <label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
 <button id="ir">Buscar</button>
@@ -60,8 +61,8 @@ function avaliar(a){
     const tot=e.baseHp+e.baseAtk+e.baseDef+e.baseSpAtk+e.baseSpDef+e.baseSpeed;
     tanque=Math.round(poder*((e.baseHp+e.baseDef+e.baseSpDef)/tot*2)/dr);
     fracos=Object.keys(W).filter(t=>ef(t,ts)>1).map(t=>PT[t]+(ef(t,ts)>2?' 4×':''));}
-  const preco=Number(a.preco)||0;
-  const r0={a,pk,e,ts,poder,nivelConta,tanque,fracos,preco,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
+  const preco=Number(a.preco)||0;const moeda=a.__moeda??((a.moeda==='gold'||a.moeda==='coins')?'gold':'orb');
+  const r0={a,pk,e,ts,poder,nivelConta,tanque,fracos,preco,moeda,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
 }
 let todas=[];
 let A=null; // análise do Tracker
@@ -110,12 +111,14 @@ function recomendar(x){
   return {rec,motivo};
 }
 function pintar(){
-  const moeda=$('moeda').value==='orb'?'gemas':'coins';
-  const max=Number($('max').value)||Infinity,o=$('ordem').value;
-  const L=todas.filter(x=>x.preco<=max).sort((p,q)=>o==='rec'?q.rec-p.rec:o==='tanque'?q.tanque-p.tanque:o==='custo'?q.custo-p.custo:o==='preco'?p.preco-q.preco:q.poder-p.poder);
+  const nomeMoeda=x=>x.moeda==='gold'?'coins':'gemas';
+  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity,o=$('ordem').value;
+  // Preço e poder por preço só se comparam na mesma moeda: gemas primeiro, depois coins.
+  const mesma=(p,q)=>p.moeda===q.moeda?0:p.moeda==='orb'?-1:1;
+  const L=todas.filter(x=>x.preco>=min&&x.preco<=max).sort((p,q)=>o==='rec'?q.rec-p.rec:o==='tanque'?q.tanque-p.tanque:o==='custo'?(mesma(p,q)||q.custo-p.custo):o==='preco'?(mesma(p,q)||p.preco-q.preco):q.poder-p.poder);
   const mp=Math.max(1,...L.map(x=>x.poder)),mt=Math.max(1,...L.map(x=>x.tanque));const ordRec=A?[...L].filter(x=>x.rec>0).sort((p,q)=>q.rec-p.rec):[];const top3=new Set(ordRec.slice(0,3));
-  const m1=ordRec[0];$('substitua').innerHTML=A?.fraco&&m1?`<div class="subst">🔁 <b>Substitua o ${A.fraco.nome} por ${m1.e?.name??m1.pk.nome}${m1.pk.shiny?' ✨':''}</b> (Nv ${m1.pk.level}, ⚔ ${fmt.format(m1.poder)}, ${new Intl.NumberFormat('pt-BR').format(m1.preco)} ${moeda}).<div class="mini" style="margin-top:4px">${m1.motivo||''}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')).join(', ')}`:''}</div> <button class="ver" style="margin-top:8px" data-anuncio="${m1.a.id}">Ver no jogo</button></div>`:'';
-    $('lista').innerHTML=L.length?`<div class="lin" style="border-bottom:1px solid #3f3f46"><div></div><div class="cab">Pokémon</div><div class="cab">Poder no PvP</div><div class="cab">Tanque</div><div class="cab">Preço</div><div></div></div>`+L.map(x=>{
+  const m1=ordRec[0];$('substitua').innerHTML=A?.fraco&&m1?`<div class="subst">🔁 <b>Substitua o ${A.fraco.nome} por ${m1.e?.name??m1.pk.nome}${m1.pk.shiny?' ✨':''}</b> (Nv ${m1.pk.level}, ⚔ ${fmt.format(m1.poder)}, ${new Intl.NumberFormat('pt-BR').format(m1.preco)} ${nomeMoeda(m1)}).<div class="mini" style="margin-top:4px">${m1.motivo||''}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')).join(', ')}`:''}</div> <button class="ver" style="margin-top:8px" data-anuncio="${m1.a.id}">Ver no jogo</button></div>`:'';
+    $('lista').innerHTML=L.length?`<div class="lin" style="border-bottom:1px solid #3f3f46"><div></div><div class="cab">Pokémon</div><div class="cab">Poder no PvP</div><div class="cab">Tanque</div><div class="cab">💎 Gemas</div><div class="cab">🪙 Coins</div><div></div></div>`+L.map(x=>{
     const id=x.e?.pokeId??x.pk.speciesId;const nome=x.e?.name??x.pk.nome??('#'+id);
     return `<div class="lin"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${id>10000?(x.e?.name??'').replace(/^\S+\s/,'').length&&[...esp.values()].find(c=>c.name===(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,''))?.pokeId||id:id}.png" onerror="this.style.visibility='hidden'">
 <div><div class="n">${nome}${x.pk.shiny?'<span class="sh">shiny</span>':''}${top3.has(x)?'<span class="rec">recomendado</span>':''}</div>${top3.has(x)&&A?.fraco?`<div class="mini" style="color:#86efac">Substitua o ${A.fraco.nome} por este</div>`:''}
@@ -123,19 +126,19 @@ function pintar(){
 ${x.motivo?`<div class="mini" style="color:#86efac">${x.motivo}</div>`:''}<div class="mini">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div></div>
 <div><div class="v">⚔ ${fmt.format(x.poder)}</div><div class="r">${x.nivelConta?'conta como Nv '+x.nivelConta:''}</div><div class="bar"><i style="width:${Math.round(x.poder/mp*100)}%;background:#a78bfa"></i></div></div>
 <div><div class="v">${fmt.format(x.tanque)}</div><div class="bar"><i style="width:${Math.round(x.tanque/mt*100)}%;background:#34d399"></i></div></div>
-<div><div class="v">${new Intl.NumberFormat('pt-BR').format(x.preco)}</div><div class="r">${moeda}${x.a.qtd>1?' · '+x.a.qtd+' un.':''}</div></div><div><button class="ver" data-anuncio="${x.a.id}" title="Abre este anúncio no mercado do jogo (só abre, não compra)">Ver no jogo</button></div></div>`}).join(''):'<div class="aviso">Nenhuma oferta nesse filtro.</div>';
+${['orb','gold'].map(m=>x.moeda===m?`<div><div class="v">${new Intl.NumberFormat('pt-BR').format(x.preco)}</div><div class="r">${nomeMoeda(x)}${x.a.qtd>1?' · '+x.a.qtd+' un.':''}</div></div>`:'<div class="r">—</div>').join('')}<div><button class="ver" data-anuncio="${x.a.id}" title="Abre este anúncio no mercado do jogo (só abre, não compra)">Ver no jogo</button></div></div>`}).join(''):'<div class="aviso">Nenhuma oferta nesse filtro.</div>';
 }
 async function buscar(){
   $('ir').disabled=true;todas=[];$('lista').innerHTML='';
   try{
     if(!window.chrome?.webview)throw new Error('Esta tela só funciona dentro do ThoseIdles.');
     if(!esp.size){$('status').textContent='Carregando o catálogo de espécies do jogo…';await carregarEspecies();}
-    const n=Number($('pags').value);
-    for(let p=0;p<n;p++){
-      $('status').textContent=`Consultando o mercado (página ${p+1} de ${n})…`;
-      const r=await pedir(p,$('busca').value,$('moeda').value==='orb');
+    const n=Number($('pags').value),sel=$('moeda').value,moedas=sel==='ambos'?['orb','gold']:[sel];
+    for(const m of moedas)for(let p=0;p<n;p++){
+      $('status').textContent=`Consultando o mercado em ${m==='orb'?'gemas':'coins'} (página ${p+1} de ${n})…`;
+      const r=await pedir(p,$('busca').value,m==='orb');
       const ls=(r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon');
-      todas.push(...ls.map(avaliar));pintar();
+      todas.push(...ls.map(a=>avaliar({...a,__moeda:m})));pintar();
       if(!(r.linhas?.length))break;
     }
     $('status').textContent=`${todas.length} ofertas lidas.`;
@@ -146,6 +149,6 @@ $('ir').onclick=buscar;
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-anuncio]');if(!b)return;const id=++_id;b.disabled=true;const t0=b.textContent;b.textContent='Abrindo…';
   try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'anuncio',id,anuncio:Number(b.dataset.anuncio)});setTimeout(()=>falha(new Error('o app não respondeu')),10000)});b.textContent=m.ok?'Aberto no jogo':'Não abriu';if(!m.ok)b.title=m.erro}
   catch(e){b.textContent='Não abriu';b.title=String(e.message??e)}finally{setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)}});$('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
-['max','ordem'].forEach(i=>$(i).addEventListener('input',pintar));$('moeda').onchange=buscar;
+['min','max','ordem'].forEach(i=>$(i).addEventListener('input',pintar));$('moeda').onchange=buscar;
 (async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script></body></html>
