@@ -1027,10 +1027,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo(launcher) { UseShellExecute = false };
-                psi.ArgumentList.Add("--wait-pid");
-                psi.ArgumentList.Add(Environment.ProcessId.ToString());
-                System.Diagnostics.Process.Start(psi);
+                // FORA do Job Object do app: dentro dele, o Windows matava o Launcher assim que o app fechava.
+                if (!ProcessJob.StartOutsideJob(launcher, new[] { "--wait-pid", Environment.ProcessId.ToString() }, Path.GetDirectoryName(launcher)!))
+                    throw new InvalidOperationException("o Windows não iniciou o Launcher");
                 LoggingService.Log.Info($"Atualizar: abrindo o Launcher para instalar {r.Tag}.");
                 MainWindow.ForceExit = true; System.Windows.Application.Current.MainWindow?.Close();
                 // Fecha o processo de verdade (ícone da bandeja e janelas ocultas seguravam o app vivo, e o Launcher
