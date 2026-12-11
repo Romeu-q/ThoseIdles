@@ -102,7 +102,44 @@ public sealed partial class BrowserSession
             const sp = el.querySelector('#ti-prec-coins'); if (!sp) return;
             if (taxa) sp.innerHTML = ` · 🪙 <b>~${fmt(r.median * taxa)} coins</b> <span style="opacity:.7">(${fmt(r.low * taxa)}–${fmt(r.high * taxa)})</span>`;
           }
+          // Botão "🏷 Anunciar" na ficha: abre Mercado → Anunciar → Um Pokémon e escolhe este pokémon.
+          const esperar = async (f, ms = 6000) => { const fim = Date.now() + ms; while (Date.now() < fim) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 120)); } return null; };
+          const avisar = (m) => { try { window.__tiUI?.toast?.('Anunciar', m, 'erro'); } catch {} if (!window.__tiUI?.toast) alert(m); };
+          function pkDaFicha() {
+            const corpo = document.getElementById('ficha-corpo'); const f = corpo && window.__tiHub?.lerFicha?.(corpo); if (!f) return null;
+            const MAP = { HP: 'hp', ATK: 'atk', DEF: 'def', SPATK: 'spAtk', 'SP.ATK': 'spAtk', SPDEF: 'spDef', 'SP.DEF': 'spDef', SPD: 'speed', SPEED: 'speed', SPE: 'speed' };
+            const ivs = {}; for (const [k, v] of Object.entries(f.stats || {})) { const kk = MAP[k.replace(/\s/g, '')]; if (kk && v.iv) ivs[kk] = v.iv; }
+            let c = [...PKS.values()].filter((pk) => Number(pk.level) === f.nivel && !!pk.shiny === !!f.shiny);
+            const igualIv = c.filter((pk) => Object.keys(ivs).length && Object.entries(ivs).every(([k, v]) => Number(pk.ivs?.[k]) === v));
+            if (igualIv.length) c = igualIv;
+            if (c.length > 1 && f.numero) { const n = c.filter((pk) => Number(pk.speciesId) === f.numero); if (n.length) c = n; }
+            return c.length === 1 ? c[0] : c.length ? c[c.length - 1] : null;
+          }
+          async function anunciarDaFicha() {
+            const pk = pkDaFicha();
+            if (!pk) return avisar('Não achei este pokémon entre os seus. Recarregue a página (F5) e tente de novo.');
+            document.querySelector('#ficha-corpo')?.closest('[role="dialog"], .modal, .dlg, .fi-modal')?.querySelector('[data-fechar], .fechar, .dlg-fechar, button[aria-label="Fechar"]')?.click();
+            const abrirMerc = document.querySelector('[data-modal="community"]');
+            if (!document.getElementById('cm-anunciar')) abrirMerc?.click();
+            const bt = await esperar(() => document.getElementById('cm-anunciar')); if (!bt) return avisar('Não consegui abrir o Mercado.');
+            bt.click();
+            const tp = await esperar(() => document.querySelector('[data-tipo="pokemon"]')); if (!tp) return avisar('Não consegui abrir o anúncio.');
+            tp.click();
+            const grade = await esperar(() => document.getElementById('cm-pks')); if (!grade) return avisar('Este pokémon não pode ser anunciado agora.');
+            const card = await esperar(() => { const c = document.querySelector(`[data-chave="cm-sel${pk.id}"]`); if (!c) grade.scrollTop = grade.scrollHeight; return c; }, 10000);
+            if (!card) return avisar('Este pokémon não aparece na lista de anúncio (ele pode estar travado, ser o ativo ou estar abaixo do mínimo do mercado).');
+            card.scrollIntoView({ block: 'center' }); card.click();
+          }
+          function botaoNaFicha() {
+            const acoes = document.querySelector('#ficha-corpo .fi-acoes'); if (!acoes || acoes.querySelector('#ti-fi-anunciar')) return;
+            if ([...acoes.closest('#ficha-corpo').querySelectorAll('button')].some((b) => /^\s*(comprar|buy)\b/i.test(b.textContent || ''))) return; // ficha de anúncio de outro
+            const b = document.createElement('button'); b.type = 'button'; b.id = 'ti-fi-anunciar'; b.className = 'fi-calc fi-acao';
+            b.title = 'Anunciar este pokémon no Mercado, com o preço sugerido pelo Precificador'; b.innerHTML = '<span>🏷 Anunciar</span>';
+            b.onclick = anunciarDaFicha; acoes.prepend(b);
+          }
+
           new MutationObserver(() => {
+            botaoNaFicha();
             const inp = document.getElementById('cm-preco'); if (!inp) return;
             const caixa = inp.closest('.cm-form')?.parentElement; if (caixa && !caixa.querySelector('#ti-prec')) montar(caixa);
           }).observe(document, { childList: true, subtree: true });
