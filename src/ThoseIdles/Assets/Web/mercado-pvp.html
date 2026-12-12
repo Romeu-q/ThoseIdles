@@ -164,6 +164,7 @@ tr.det td>*{animation:ti-abre .32s var(--ti-suave) both}
 <select id="moeda"><option value="ambos">Gemas e coins</option><option value="orb">Só gemas</option><option value="gold">Só coins</option></select>
 <label>Preço de <input id="min" type="number" placeholder="0" style="width:70px"></label>
 <label>até <input id="max" type="number" placeholder="sem limite" style="width:90px"></label>
+<label title="Mostra só pokémon deste nível para cima">Nível a partir de <input id="nivmin" type="number" min="0" placeholder="0" style="width:75px"></label>
 <label title="Mostra só as ofertas shiny"><input id="shiny" type="checkbox"> Somente shiny</label>
 <label title="Mostra só as ofertas de potência 5"><input id="p5" type="checkbox"> Somente P5</label>
 <label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
@@ -340,8 +341,8 @@ const COLS=[['l','Pokémon','nome'],['','Nv','nivel'],['','⚔ Poder PvP','poder
 const chave={nome:x=>(x.e?.name??x.pk.nome??'').toLowerCase(),nivel:x=>x.pk.level??0,poder:x=>x.poder,hp:x=>x.hp,iv:x=>x.ivSoma??-1,qual:x=>Number(x.pk.quality)||0,pot:x=>Number(x.pk.potencia)||0,nota:x=>x.notaJogo??-1,notaPvp:x=>x.notaPvp??-1,uso:x=>x.uso.pf,rec:x=>x.rec,preco:x=>x.preco};
 function pintar(){
   const nomeMoeda=x=>x.moeda==='gold'?'coins':'gemas';
-  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity,soShiny=$('shiny').checked,soP5=$('p5').checked;
-  const passa=x=>x.preco>=min&&x.preco<=max&&(!soShiny||!!x.pk.shiny)&&(!soP5||Number(x.pk.potencia)===5);
+  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity,soShiny=$('shiny').checked,soP5=$('p5').checked,nivMin=Number($('nivmin').value)||0;
+  const passa=x=>x.preco>=min&&x.preco<=max&&(!soShiny||!!x.pk.shiny)&&(!soP5||Number(x.pk.potencia)===5)&&Number(x.pk.level??0)>=nivMin;
   // Preço só se compara na mesma moeda: gemas primeiro, depois coins.
   const mesma=(p,q)=>p.moeda===q.moeda?0:p.moeda==='orb'?-1:1;
   const k=chave[ordem]??chave.poder;const sinal=desc?-1:1;
@@ -350,7 +351,7 @@ function pintar(){
   const alvo=A?.membros.find(m=>m.id===A.alvo);const m1=ordRec[0];
   $('substitua').innerHTML=alvo&&m1?`<div class="subst">🔁 <b>Para o lugar do ${esc(alvo.nome)}: ${esc(m1.e?.name??m1.pk.nome)}${m1.pk.shiny?' ✨':''}</b> (Nv ${N(m1.pk.level??0)}, ⚔ ${fmt.format(m1.poder)}, ${N(m1.preco)} ${nomeMoeda(m1)}) <button class="ver" data-anuncio="${m1.a.id}">Ver no jogo</button>
 <div class="mini">${esc(m1.motivo)}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>esc(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')+` (${N(x.preco)} ${nomeMoeda(x)})`).join(', ')}`:''}</div></div>`:'';
-  if(!L.length){$('lista').innerHTML=`<div class="aviso">Nenhuma oferta nesse filtro.${($('shiny').checked||$('p5').checked)&&todas.length?' Shiny e P5 são raros: aumente as Páginas ou busque pelo nome.':''}</div>`;return}
+  if(!L.length){$('lista').innerHTML=`<div class="aviso">Nenhuma oferta nesse filtro.${($('shiny').checked||$('p5').checked||Number($('nivmin').value)>0)&&todas.length?' Com filtro de shiny, P5 ou nível, aumente as Páginas ou busque pelo nome.':''}</div>`;return}
   $('lista').innerHTML=`<table class="tab"><thead><tr>${COLS.map(([c,t,o])=>`<th class="${c}${o===ordem?' on':''}"${o?` data-ord="${o}"`:''}>${t}${o===ordem?(desc?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>${L.map(x=>linha(x,top3,mr,nomeMoeda)).join('')}</tbody></table>`;
   document.documentElement.style.setProperty('--topo',$('topo').offsetHeight+'px');
 }
@@ -414,7 +415,7 @@ document.addEventListener('click',async ev=>{
   try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'anuncio',id,anuncio:Number(b.dataset.anuncio)});setTimeout(()=>falha(new Error('o app não respondeu')),10000)});b.textContent=m.ok?'Aberto':'Não abriu';if(!m.ok)b.title=m.erro}
   catch(e){b.textContent='Não abriu';b.title=String(e.message??e)}finally{setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)}});
 $('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
-['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('shiny').onchange=()=>{localStorage.setItem('ti-mercado-shiny',$('shiny').checked?'1':'');pintar()};$('shiny').checked=localStorage.getItem('ti-mercado-shiny')==='1';$('p5').onchange=()=>{localStorage.setItem('ti-mercado-p5',$('p5').checked?'1':'');pintar()};$('p5').checked=localStorage.getItem('ti-mercado-p5')==='1';$('moeda').onchange=buscar;
+['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('nivmin').value=localStorage.getItem('ti-mercado-nivmin')||'';$('nivmin').addEventListener('input',()=>{localStorage.setItem('ti-mercado-nivmin',$('nivmin').value);pintar()});$('shiny').onchange=()=>{localStorage.setItem('ti-mercado-shiny',$('shiny').checked?'1':'');pintar()};$('shiny').checked=localStorage.getItem('ti-mercado-shiny')==='1';$('p5').onchange=()=>{localStorage.setItem('ti-mercado-p5',$('p5').checked?'1':'');pintar()};$('p5').checked=localStorage.getItem('ti-mercado-p5')==='1';$('moeda').onchange=buscar;
 (async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script><!--ti-ui-js-->
 <script>
