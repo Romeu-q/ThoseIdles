@@ -39,6 +39,18 @@ public static class AppUpdateService
 
     private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
 
+    /// <summary>Versão como as pessoas leem: 3.0.0 vira "3", 3.1.0 vira "3.1", 3.0.2 fica "3.0.2".</summary>
+    public static string Curta(Version v) => v.Build > 0 ? $"{v.Major}.{v.Minor}.{v.Build}" : v.Minor > 0 ? $"{v.Major}.{v.Minor}" : $"{v.Major}";
+
+    /// <summary>Lê a tag de uma Release: "v3", "v3.1" ou "v3.0.2".</summary>
+    public static bool TryParseTag(string tag, out Version version)
+    {
+        var s = tag.Trim().TrimStart('v', 'V');
+        if (int.TryParse(s, out var major) && major >= 0) { version = new Version(major, 0, 0); return true; }
+        if (Version.TryParse(s, out var v)) { version = Normalize(v); return true; }
+        version = new Version(0, 0, 0); return false;
+    }
+
     /// <param name="AssetUrl">Endereço do .exe da Release (null = Release sem .exe).</param>
     /// <param name="Sha256">Hash publicado pelo GitHub, em hexadecimal (null se não houver).</param>
     public sealed record Release(Version Version, string Tag, string Url, string? AssetUrl = null, string? Sha256 = null, long Size = 0, string? ManifestUrl = null);
@@ -62,7 +74,7 @@ public static class AppUpdateService
             if (root.TryGetProperty("draft", out var d) && d.GetBoolean()) return null;
             if (root.TryGetProperty("prerelease", out var p) && p.GetBoolean()) return null;
             var tag = root.GetProperty("tag_name").GetString() ?? "";
-            if (!Version.TryParse(tag.TrimStart('v', 'V'), out var latest)) return null;
+            if (!TryParseTag(tag, out var latest)) return null;
             var url = root.TryGetProperty("html_url", out var h) ? h.GetString() : null;
             // Abre só páginas do repositório; qualquer outra coisa cai na lista de Releases.
             if (url is null || !url.StartsWith(ReleasesPage + "/", StringComparison.OrdinalIgnoreCase)) url = ReleasesPage;

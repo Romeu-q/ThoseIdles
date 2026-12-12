@@ -145,7 +145,7 @@
             </Grid>
 
             <!-- TODAS as ações da conta à mostra (antes ficavam escondidas no menu "Mais"); quebram de linha se o painel é estreito -->
-            <Border DockPanel.Dock="Top" Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="6,3,6,3"
+            <Border DockPanel.Dock="Top" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="6,3,6,3"
                     Visibility="{Binding IsCompact, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                 <WrapPanel>
                     <WrapPanel.Resources>
@@ -190,7 +190,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding HuntEnabled}" Value="True">
                                         <Setter Property="Content" Value="✓ Extensão /hunt (ligada)" />
-                                        <Setter Property="Background" Value="#27272A" />
+                                        <Setter Property="Background" Value="#25282D" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -262,11 +262,11 @@
                 </Grid>
 
                 <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                              Background="#27272A" Cursor="SizeNS" ToolTip="Arraste para dividir o espaço entre o jogo e a live"
+                              Background="#25282D" Cursor="SizeNS" ToolTip="Arraste para dividir o espaço entre o jogo e a live"
                               Visibility="{Binding ShowLiveSplitter, Converter={StaticResource BoolToVis}}" />
 
                 <DockPanel Grid.Row="2" Visibility="{Binding ShowLive, Converter={StaticResource BoolToVis}}">
-                    <Grid DockPanel.Dock="Top" Height="24" Background="#18181B">
+                    <Grid DockPanel.Dock="Top" Height="24" Background="#15171A">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -282,7 +282,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="tab" CornerRadius="10" Margin="0,0,3,0" Padding="6,0,2,0" Background="#18181B">
+                                        <Border x:Name="tab" CornerRadius="10" Margin="0,0,3,0" Padding="6,0,2,0" Background="#15171A">
                                             <StackPanel Orientation="Horizontal">
                                                 <!-- Conferência da live (Twitch): verde = logada e com chat; vermelha = o bônus não está contando -->
                                                 <Ellipse x:Name="saude" Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center" Fill="Transparent"
@@ -299,7 +299,7 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                <Setter TargetName="tab" Property="Background" Value="#18181B" />
+                                                <Setter TargetName="tab" Property="Background" Value="#15171A" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Healthy}" Value="True">
                                                 <Setter TargetName="saude" Property="Fill" Value="#3FC46E" />

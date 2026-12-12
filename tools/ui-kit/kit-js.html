@@ -1,0 +1,53 @@
+<script>
+/* Lista suspensa própria do ThoseIdles: troca cada <select> por um botão + lista, mas mantém o <select>
+   escondido como fonte da verdade (value, onchange e addEventListener seguem funcionando).
+   Teclado: Enter/Espaço/setas abrem; setas andam; Enter escolhe; Esc fecha; letra pula para a opção. */
+(()=>{
+  const SETA='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let n=0;
+  function montar(sel){
+    if(sel.__ti)return;sel.__ti=true;
+    const w=document.createElement('span');w.className='ti-sel';sel.parentNode.insertBefore(w,sel);w.appendChild(sel);
+    const id='ti-sel-'+(++n);
+    const bt=document.createElement('button');bt.type='button';bt.className='ti-sel-bt';bt.setAttribute('aria-haspopup','listbox');bt.setAttribute('aria-expanded','false');bt.setAttribute('aria-controls',id);
+    if(sel.title)bt.title=sel.title;const rot=sel.closest('label')?.textContent?.trim();if(rot)bt.setAttribute('aria-label',rot);
+    const ul=document.createElement('ul');ul.className='ti-sel-lista';ul.id=id;ul.setAttribute('role','listbox');ul.tabIndex=-1;
+    w.append(bt,ul);
+    let ativo=-1;
+    const opcoes=()=>[...sel.options];
+    function pintar(){
+      const os=opcoes();bt.innerHTML=`<span>${(os[sel.selectedIndex]?.textContent??'').replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')}</span>${SETA}`;
+      ul.innerHTML='';os.forEach((o,i)=>{const li=document.createElement('li');li.setAttribute('role','option');li.textContent=o.textContent;li.dataset.i=i;li.setAttribute('aria-selected',i===sel.selectedIndex?'true':'false');if(o.disabled)li.style.opacity='.4';ul.appendChild(li)});
+      bt.disabled=sel.disabled;
+    }
+    function marcar(i){ativo=i;[...ul.children].forEach((li,j)=>li.classList.toggle('ativo',j===i));ul.children[i]?.scrollIntoView({block:'nearest'})}
+    function abrir(){if(w.classList.contains('aberto'))return;document.querySelectorAll('.ti-sel.aberto').forEach(x=>x!==w&&x.__fechar?.());
+      const r=bt.getBoundingClientRect();w.classList.toggle('acima',innerHeight-r.bottom<220&&r.top>innerHeight-r.bottom);
+      w.classList.add('aberto');bt.setAttribute('aria-expanded','true');marcar(sel.selectedIndex)}
+    function fechar(){w.classList.remove('aberto');bt.setAttribute('aria-expanded','false')}
+    w.__fechar=fechar;
+    function escolher(i){const o=opcoes()[i];if(!o||o.disabled)return;fechar();bt.focus();if(i===sel.selectedIndex)return;
+      sel.selectedIndex=i;pintar();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
+    bt.addEventListener('click',()=>w.classList.contains('aberto')?fechar():abrir());
+    ul.addEventListener('mousedown',e=>e.preventDefault());
+    ul.addEventListener('click',e=>{const li=e.target.closest('li');if(li)escolher(Number(li.dataset.i))});
+    ul.addEventListener('mousemove',e=>{const li=e.target.closest('li');if(li&&Number(li.dataset.i)!==ativo)marcar(Number(li.dataset.i))});
+    bt.addEventListener('keydown',e=>{const aberto=w.classList.contains('aberto'),max=opcoes().length-1;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!aberto)return abrir();marcar(Math.max(0,Math.min(max,ativo+(e.key==='ArrowDown'?1:-1))))}
+      else if(e.key==='Home'&&aberto){e.preventDefault();marcar(0)}else if(e.key==='End'&&aberto){e.preventDefault();marcar(max)}
+      else if((e.key==='Enter'||e.key===' ')&&aberto){e.preventDefault();escolher(ativo)}
+      else if(e.key==='Escape'&&aberto){e.preventDefault();fechar()}
+      else if(e.key==='Tab'&&aberto)fechar();
+      else if(e.key.length===1&&/\S/.test(e.key)){const os=opcoes(),k=e.key.toLowerCase();const i=os.findIndex((o,j)=>j>ativo&&o.textContent.trim().toLowerCase().startsWith(k));const j=i>=0?i:os.findIndex(o=>o.textContent.trim().toLowerCase().startsWith(k));if(j>=0){if(aberto)marcar(j);else escolher(j)}}});
+    document.addEventListener('mousedown',e=>{if(!w.contains(e.target))fechar()});
+    // Mudanças feitas pelo código da página (sel.value = ..., novas opções) também atualizam o botão.
+    for(const p of ['value','selectedIndex']){const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,p);
+      Object.defineProperty(sel,p,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,v);pintar()}})}
+    new MutationObserver(pintar).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected']});
+    pintar();
+  }
+  const varrer=raiz=>raiz.querySelectorAll?.('select').forEach(montar);
+  varrer(document);
+  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='SELECT')montar(n);else varrer(n)}}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>

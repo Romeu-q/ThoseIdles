@@ -76,7 +76,11 @@ public static class ReleaseService
                 return (null, "A última Release é pré-lançamento.");
 
             var tag = root.TryGetProperty("tag_name", out var tn) ? tn.GetString() ?? "" : "";
-            if (!Version.TryParse(tag.TrimStart('v', 'V'), out var version))
+            // A tag pode ser só o número maior ("v3"), que Version.TryParse não aceita.
+            var tagNum = tag.Trim().TrimStart('v', 'V');
+            Version? version = int.TryParse(tagNum, out var major) && major >= 0 ? new Version(major, 0, 0)
+                : Version.TryParse(tagNum, out var tv) ? tv : null;
+            if (version is null)
                 return (null, $"Versão inválida na Release ({tag}).");
 
             var title = root.TryGetProperty("name", out var nm) ? nm.GetString() ?? tag : tag;

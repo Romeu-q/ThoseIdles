@@ -14,9 +14,9 @@ namespace ThoseIdles.Views;
 /// </summary>
 public sealed class ResumoPainel : UserControl
 {
-    private static readonly Brush Card = Cor("#18181B"), Borda = Cor("#27272A"), Fraco = Cor("#A1A1AA"), MaisFraco = Cor("#71717A"),
-        Texto = Cor("#FAFAFA"), Verde = Cor("#22C55E"), Roxo = Cor("#8B5CF6"), Azul = Cor("#3B82F6"), Twitch = Cor("#9146FF"), Kick = Cor("#53FC18"),
-        Chip = Cor("#27272A");
+    private static readonly Brush Card = Cor("#15171A"), Borda = Cor("#25282D"), Fraco = Cor("#9BA1A9"), MaisFraco = Cor("#7A8088"),
+        Texto = Cor("#ECEDEF"), Verde = Cor("#22C55E"), Roxo = Cor("#D6A65A"), Azul = Cor("#3B82F6"), Twitch = Cor("#9146FF"), Kick = Cor("#53FC18"),
+        Chip = Cor("#25282D");
 
     public void Atualizar(MainViewModel vm, SummarySnapshot snap)
     {
@@ -82,7 +82,7 @@ public sealed class ResumoPainel : UserControl
         if (vm.UltimaMemoria is { } m)
         {
             long contas = m.Accounts.Sum(g => g.PrivateWorkingSet), livesMem = m.Lives.Sum(g => g.PrivateWorkingSet), app = Math.Max(0, ram - contas - livesMem);
-            var partes = new[] { ("Contas", contas, Cor("#F0B429")), ("Lives", livesMem, Twitch), ("App e navegador", app, Cor("#52525B")) };
+            var partes = new[] { ("Contas", contas, Cor("#F0B429")), ("Lives", livesMem, Twitch), ("App e navegador", app, Cor("#4A4F56")) };
             var total = Math.Max(1, partes.Sum(x => x.Item2));
             mon.Children.Add(new TextBlock { Text = "Para onde vai a memória", Foreground = Fraco, FontSize = 12, Margin = new Thickness(0, 14, 0, 6) });
             var barra = new Grid { Height = 8 };
@@ -173,7 +173,7 @@ public sealed class ResumoPainel : UserControl
         s.Children.Add(r);
         s.Children.Add(new TextBlock { Text = valor, FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = Texto, Margin = new Thickness(0, 8, 0, 2) });
         s.Children.Add(new TextBlock { Text = legenda, Foreground = MaisFraco, FontSize = 11.5 });
-        var b = Caixa(s, new Thickness(16, 12, 16, 12), Cor("#18181B"));
+        var b = Caixa(s, new Thickness(16, 12, 16, 12), Cor("#15171A"));
         b.Width = 160; b.Margin = new Thickness(0, 0, 12, 0);
         return b;
     }

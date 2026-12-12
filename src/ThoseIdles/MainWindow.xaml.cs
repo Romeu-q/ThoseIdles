@@ -54,7 +54,7 @@ public partial class MainWindow : Window
                 Width = web ? 1100 : 760, Height = web ? 760 : 620, MinWidth = 360, MinHeight = 240,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this, ShowInTaskbar = true,
-                Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFrom("#09090B")!,
+                Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFrom("#0B0C0E")!,
                 Foreground = System.Windows.Media.Brushes.WhiteSmoke,
             };
             janela.Closed += (_, _) => _flutuantes.Remove(qual);
@@ -121,10 +121,27 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         // Barra de título escura (Windows 10 20H1+ / 11). Falha silenciosa em versões sem suporte.
-        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-        var on = 1;
-        if (DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)) != 0)
-            DwmSetWindowAttribute(hwnd, 19, ref on, sizeof(int));
+        BarraEscura(this);
+    }
+
+    /// <summary>Barra de título escura, com a cor do fundo do app e borda grafite (Windows 11). Vale para qualquer janela.</summary>
+    internal static void BarraEscura(Window w)
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            var on = 1;
+            if (DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)) != 0)
+                DwmSetWindowAttribute(hwnd, 19, ref on, sizeof(int));
+            var legenda = 0x000E0C0B; // COLORREF (0x00BBGGRR) de #0B0C0E
+            DwmSetWindowAttribute(hwnd, 35, ref legenda, sizeof(int));
+            var borda = 0x002D2825;   // #25282D
+            DwmSetWindowAttribute(hwnd, 34, ref borda, sizeof(int));
+            var texto = 0x00EFEDEC;   // #ECEDEF
+            DwmSetWindowAttribute(hwnd, 36, ref texto, sizeof(int));
+        }
+        catch { }
     }
 
     private void RestorePlacement()

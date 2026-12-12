@@ -997,7 +997,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Texto da faixa "versão nova disponível" (vazio = faixa escondida).</summary>
     public string AppUpdateText => _appUpdate is { } r
-        ? _updateStatus ?? $"Nova versão do ThoseIdles disponível: {r.Tag} (você está na v{AppUpdateService.CurrentVersion})."
+        ? _updateStatus ?? $"Nova versão do ThoseIdles disponível: {r.Tag} (você está na versão {AppUpdateService.Curta(AppUpdateService.CurrentVersion)})."
         : "";
 
     private string? _updateStatus;
@@ -1163,7 +1163,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>Só para o autoteste: mostra um relatório na faixa.</summary>
     public void MostrarNovidadesDoJogo(GameUpdateWatcher.Relatorio r) { _gameReport = r; OnPropertyChanged(nameof(GameNewsText)); }
 
-    public string CurrentVersionText => $"Você está na versão {AppUpdateService.CurrentVersion}";
+    public string CurrentVersionText => $"Você está na versão {AppUpdateService.Curta(AppUpdateService.CurrentVersion)}";
 
     /// <summary>Botão "Procurar atualização": consulta agora e sempre responde algo.</summary>
     public ICommand CheckAppUpdateNowCommand => _checkNow ??= new AsyncCommand(async () =>
@@ -1173,7 +1173,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var r = await AppUpdateService.CheckAsync(cts.Token);
         if (r is null)
         {
-            Notice = $"Nenhuma atualização: a versão {AppUpdateService.CurrentVersion} é a mais nova (ou não deu para consultar agora).";
+            Notice = $"Nenhuma atualização: a versão {AppUpdateService.Curta(AppUpdateService.CurrentVersion)} é a mais nova (ou não deu para consultar agora).";
             return;
         }
         _settings.DismissedAppUpdate = null; // pediu para procurar: mostra mesmo se tinha dispensado

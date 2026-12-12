@@ -96,7 +96,7 @@ public sealed class LauncherViewModel : ObservableObject, IDisposable
     public bool IsHomeTab => ActiveTab == 0;
     public bool IsSettingsTab => ActiveTab == 1;
 
-    public string LauncherVersionText => $"v{ReleaseService.LauncherVersion.ToString(3)}";
+    public string LauncherVersionText => ReleaseService.LauncherVersion is var lv && lv.Build > 0 ? $"v{lv.ToString(3)}" : lv.Minor > 0 ? $"v{lv.Major}.{lv.Minor}" : $"v{lv.Major}";
     public string InstallLocationText => LauncherPaths.Root;
     public string ThemeButtonText => _config.DarkTheme ? "☀ Claro" : "🌙 Escuro";
 

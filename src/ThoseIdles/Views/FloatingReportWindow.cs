@@ -23,7 +23,7 @@ public sealed class FloatingReportWindow : Window
     private readonly TextBlock _titulo = new() { FontWeight = FontWeights.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
     private bool _mini;
 
-    private static readonly Brush Fundo = Cor("#18181B"), Cartao = Cor("#09090B"), Borda = Cor("#27272A"), Texto = Cor("#F2F2F5"), Fraco = Cor("#9AA0AC");
+    private static readonly Brush Fundo = Cor("#15171A"), Cartao = Cor("#0B0C0E"), Borda = Cor("#25282D"), Texto = Cor("#F2F2F5"), Fraco = Cor("#9AA0AC");
 
     public static void Toggle(MainViewModel vm)
     {

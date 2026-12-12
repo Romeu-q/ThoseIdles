@@ -12,18 +12,18 @@ public static class Tema
 {
     private static readonly (string Chave, Color Claro, Color Escuro)[] Solidos =
     {
-        ("Madeira", (Color)ColorConverter.ConvertFromString("#27272A"), (Color)ColorConverter.ConvertFromString("#27272A")),
-        ("HeaderBg", (Color)ColorConverter.ConvertFromString("#18181B"), (Color)ColorConverter.ConvertFromString("#18181B")),
-        ("BannerBg", (Color)ColorConverter.ConvertFromString("#18181B"), (Color)ColorConverter.ConvertFromString("#18181B")),
+        ("Madeira", (Color)ColorConverter.ConvertFromString("#25282D"), (Color)ColorConverter.ConvertFromString("#25282D")),
+        ("HeaderBg", (Color)ColorConverter.ConvertFromString("#15171A"), (Color)ColorConverter.ConvertFromString("#15171A")),
+        ("BannerBg", (Color)ColorConverter.ConvertFromString("#15171A"), (Color)ColorConverter.ConvertFromString("#15171A")),
     };
 
     // Fundo: xadrez azul do jogo (claro) ou um xadrez vinho quase preto (escuro).
     private static readonly (Color A, Color B) XadrezClaro = ((Color)ColorConverter.ConvertFromString("#3357E3"), (Color)ColorConverter.ConvertFromString("#4A6CF5"));
-    private static readonly (Color A, Color B) XadrezEscuro = ((Color)ColorConverter.ConvertFromString("#09090B"), (Color)ColorConverter.ConvertFromString("#09090B"));
+    private static readonly (Color A, Color B) XadrezEscuro = ((Color)ColorConverter.ConvertFromString("#0B0C0E"), (Color)ColorConverter.ConvertFromString("#0B0C0E"));
 
     // Madeira da barra de cima: faixa escura, madeira, faixa quente.
-    private static readonly string[] MadeiraClara = { "#27272A", "#27272A", "#27272A", "#27272A", "#27272A", "#27272A", "#27272A" };
-    private static readonly string[] MadeiraEscura = { "#09090B", "#09090B", "#18181B", "#18181B", "#27272A", "#27272A", "#18181B" };
+    private static readonly string[] MadeiraClara = { "#25282D", "#25282D", "#25282D", "#25282D", "#25282D", "#25282D", "#25282D" };
+    private static readonly string[] MadeiraEscura = { "#0B0C0E", "#0B0C0E", "#15171A", "#15171A", "#25282D", "#25282D", "#15171A" };
 
     /// <summary>Aplica o tema. Devolve false se algum pincel estava congelado (a troca completa vale ao reabrir o app).</summary>
     public static bool Aplicar(bool escuro)

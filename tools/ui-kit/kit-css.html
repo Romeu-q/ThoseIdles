@@ -1,0 +1,99 @@
+<style>
+/* Kit visual do ThoseIdles: "grafite e latão". Camadas de grafite com brilho fino nas bordas (material),
+   um único acento quente (latão), números tabulares e movimento com mola nos controles.
+   Gerado por tools/aplicar_kit_ui.py: edite tools/ui-kit/ e rode o script; não edite a cópia na página. */
+:root{
+  --ti-bg:#0B0C0E;--ti-card:#15171A;--ti-poco:#0F1113;--ti-muted:#1D2024;--ti-hover:#22262B;
+  --ti-linha:rgba(255,255,255,.075);--ti-borda:rgba(255,255,255,.13);--ti-brilho:rgba(255,255,255,.06);
+  --ti-prim:#D6A65A;--ti-prim-luz:#EBC27E;--ti-tinta:#1A1207;--ti-sec:#E2BC7C;
+  --ti-acao:#E5534B;--ti-txt:#ECEDEF;--ti-txt2:#9BA1A9;--ti-txt3:#676D75;--ti-bom:#4CC38A;--ti-ouro:#E9C46A;
+  --ti-anel:0 0 0 1px rgba(214,166,90,.65),0 0 0 4px rgba(214,166,90,.18);
+  --ti-sombra:0 1px 0 rgba(255,255,255,.04) inset,0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  --ti-sombra-alta:0 1px 0 rgba(255,255,255,.06) inset,0 18px 48px -12px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.4);
+  --ti-mola:cubic-bezier(.34,1.56,.64,1);--ti-suave:cubic-bezier(.22,.8,.24,1);
+  --ti-fonte:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --ti-titulo:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html{scrollbar-gutter:stable;background:var(--ti-bg)}
+body{font-family:var(--ti-fonte);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1200px 500px at 50% -260px,rgba(214,166,90,.09),transparent 70%),var(--ti-bg) fixed!important}
+/* Grão fino por cima de tudo: tira o aspecto de cor chapada. */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483000;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2,h3{font-family:var(--ti-titulo);font-weight:600;letter-spacing:-.01em;text-transform:none}
+::selection{background:rgba(214,166,90,.35);color:#fff}
+a{color:var(--ti-sec)}
+/* Barra de rolagem: fina, some no trilho, o polegar acende ao passar o mouse. */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:999px;border:3px solid transparent;background-clip:padding-box;min-height:44px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.24);background-clip:padding-box;border-width:2px}
+::-webkit-scrollbar-thumb:active{background:var(--ti-prim);background-clip:padding-box;border-width:2px}
+::-webkit-scrollbar-corner{background:transparent}
+/* Campos: afundados, com borda que acende em latão no foco. */
+input:not([type=checkbox]):not([type=radio]),textarea{font-family:var(--ti-fonte);background:var(--ti-poco);color:var(--ti-txt);
+  border:1px solid var(--ti-linha);border-radius:10px;padding:7px 11px;font-size:13px;min-height:34px;outline:none;
+  box-shadow:0 1px 2px rgba(0,0,0,.35) inset;transition:border-color .2s var(--ti-suave),box-shadow .2s var(--ti-suave),background .2s}
+input:not([type=checkbox]):not([type=radio]):hover{border-color:var(--ti-borda)}
+input:not([type=checkbox]):not([type=radio]):focus{border-color:transparent;background:#121417;box-shadow:var(--ti-anel)}
+input::placeholder{color:var(--ti-txt3)}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* Caixinha de marcar vira interruptor com mola. */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:36px;height:21px;border-radius:999px;flex:none;margin:0 6px 0 0;vertical-align:middle;
+  background:#24282D;border:1px solid var(--ti-linha);box-shadow:0 1px 3px rgba(0,0,0,.5) inset;position:relative;cursor:pointer;
+  transition:background .25s var(--ti-suave),border-color .25s,box-shadow .25s}
+input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:999px;
+  background:linear-gradient(#C9CDD2,#9EA3A9);box-shadow:0 1px 2px rgba(0,0,0,.5),0 0 0 .5px rgba(0,0,0,.3);
+  transition:transform .38s var(--ti-mola),background .25s,width .18s var(--ti-suave)}
+input[type=checkbox]:active::after{width:19px}
+input[type=checkbox]:checked{background:linear-gradient(#DDAE62,#B98638);border-color:rgba(255,220,160,.35);box-shadow:0 0 14px -2px rgba(214,166,90,.55),0 1px 0 rgba(255,255,255,.25) inset}
+input[type=checkbox]:checked::after{transform:translateX(15px);background:linear-gradient(#FFFFFF,#EDE6DA)}
+input[type=checkbox]:checked:active::after{transform:translateX(11px)}
+input[type=checkbox]:focus-visible{outline:none;box-shadow:var(--ti-anel)}
+/* Botões: secundário em vidro grafite; primário em latão com tinta escura. Sobe 1 px no hover, afunda no clique. */
+button{font-family:var(--ti-fonte);font-size:13px;font-weight:600;letter-spacing:.005em;color:var(--ti-txt);cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),var(--ti-muted);
+  border:1px solid var(--ti-borda);border-radius:10px;padding:7px 14px;min-height:34px;box-shadow:var(--ti-sombra);
+  transition:transform .18s var(--ti-suave),box-shadow .2s var(--ti-suave),background-color .2s,border-color .2s,filter .2s}
+button:hover:not(:disabled){transform:translateY(-1px);border-color:rgba(255,255,255,.2);background-color:var(--ti-hover)}
+button:active:not(:disabled){transform:translateY(0) scale(.97);transition-duration:.06s}
+button:focus-visible{outline:none;box-shadow:var(--ti-anel)}
+button:disabled{opacity:.42;cursor:not-allowed}
+.btn,button.ti-prim{color:var(--ti-tinta);background:linear-gradient(180deg,#F0CB86,#CF9C4E);border-color:rgba(255,228,180,.45);
+  box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 -1px 0 rgba(0,0,0,.18) inset,0 6px 18px -6px rgba(214,166,90,.55),0 1px 2px rgba(0,0,0,.4)}
+.btn:hover:not(:disabled),button.ti-prim:hover:not(:disabled){filter:brightness(1.07);
+  box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -1px 0 rgba(0,0,0,.18) inset,0 10px 26px -6px rgba(214,166,90,.7),0 1px 2px rgba(0,0,0,.4)}
+button.ti-fantasma{background:transparent;box-shadow:none;border-color:var(--ti-linha)}
+button.ti-fantasma:hover:not(:disabled){background:rgba(255,255,255,.05)}
+/* Lista suspensa própria (o kit troca cada <select>). Abre com escala a partir do botão. */
+.ti-sel{position:relative;display:inline-flex;vertical-align:middle;font-family:var(--ti-fonte)}
+.ti-sel>select{display:none}
+.ti-sel-bt{display:inline-flex;align-items:center;gap:10px;justify-content:space-between;min-width:76px;padding:6px 10px 6px 12px;font-weight:500;
+  background:var(--ti-poco);border-color:var(--ti-linha);box-shadow:0 1px 2px rgba(0,0,0,.35) inset}
+.ti-sel-bt:hover:not(:disabled){transform:none;background:#121417;border-color:var(--ti-borda)}
+.ti-sel-bt svg{flex:none;color:var(--ti-txt2);transition:transform .32s var(--ti-mola)}
+.ti-sel.aberto .ti-sel-bt{border-color:transparent;box-shadow:var(--ti-anel)}
+.ti-sel.aberto .ti-sel-bt svg{transform:rotate(180deg);color:var(--ti-prim)}
+.ti-sel-lista{position:absolute;z-index:60;top:calc(100% + 6px);left:0;min-width:100%;max-height:300px;overflow:auto;margin:0;padding:5px;list-style:none;
+  background:rgba(24,26,30,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid var(--ti-borda);border-radius:12px;box-shadow:var(--ti-sombra-alta);
+  visibility:hidden;opacity:0;transform:translateY(-6px) scale(.96);transform-origin:top left;pointer-events:none;
+  transition:opacity .16s var(--ti-suave),transform .22s var(--ti-suave),visibility 0s .22s}
+.ti-sel.acima .ti-sel-lista{top:auto;bottom:calc(100% + 6px);transform-origin:bottom left;transform:translateY(6px) scale(.96)}
+.ti-sel.aberto .ti-sel-lista{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity .18s var(--ti-suave),transform .34s var(--ti-mola),visibility 0s}
+.ti-sel-lista li{padding:7px 30px 7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;color:var(--ti-txt);font-size:13px;position:relative;transition:background .14s}
+.ti-sel-lista li.ativo{background:rgba(255,255,255,.07)}
+.ti-sel-lista li[aria-selected=true]{color:var(--ti-prim-luz);font-weight:600}
+.ti-sel-lista li[aria-selected=true]::after{content:"";position:absolute;right:11px;top:50%;width:9px;height:4px;margin-top:-4px;
+  border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
+/* Entrada das linhas de tabelas e listas: desliza uma vez, em cascata curta. */
+@keyframes ti-entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ti-entra>*{animation:ti-entra .42s var(--ti-suave) both}
+.ti-entra>*:nth-child(2){animation-delay:.02s}.ti-entra>*:nth-child(3){animation-delay:.04s}.ti-entra>*:nth-child(4){animation-delay:.06s}
+.ti-entra>*:nth-child(5){animation-delay:.08s}.ti-entra>*:nth-child(6){animation-delay:.1s}.ti-entra>*:nth-child(7){animation-delay:.12s}
+.ti-entra>*:nth-child(8){animation-delay:.14s}.ti-entra>*:nth-child(9){animation-delay:.16s}.ti-entra>*:nth-child(n+10){animation-delay:.18s}
+@keyframes ti-abre{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>

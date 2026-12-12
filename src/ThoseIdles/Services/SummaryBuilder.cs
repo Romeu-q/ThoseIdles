@@ -58,7 +58,7 @@ public sealed record SummarySnapshot(
 /// </summary>
 public static class SummaryBuilder
 {
-    public static readonly string[] Cores = { "#3FC46E", "#4C8DFF", "#F0B429", "#B58CFF" };
+    public static readonly string[] Cores = { "#3FC46E", "#4C8DFF", "#F0B429", "#E2BC7C" };
     private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-BR");
 
     public static string Curto(double v, bool sinal = false)
@@ -299,7 +299,7 @@ public static class SummaryBuilder
             else if (ranking.FirstOrDefault(h => h.Outland) is { } outl)
                 linhas.Add(new CartaoLinha("Melhor Outland",
                     outl.Slug == slugAtual ? $"✓ já está nela: {outl.Nome} ({outl.XpH} XP/h) · {rotTier}" : $"{outl.Nome} · {outl.XpH} XP/h · {rotTier}",
-                    outl.Slug == slugAtual ? Verde : "#B58CFF"));
+                    outl.Slug == slugAtual ? Verde : "#E2BC7C"));
             else
                 linhas.Add(new CartaoLinha("Melhor Outland", $"nenhuma hunt da Outland liberada para este Pokémon · {rotTier}", Cinza));
         }
@@ -307,7 +307,7 @@ public static class SummaryBuilder
         // ---- drops raros da sessão ----
         var raros = st.RarosDaSessao();
         if (raros.Count > 0)
-            linhas.Add(new CartaoLinha("Drops raros", string.Join(" · ", raros.Select(r => $"{r.Nome} ×{r.Qtd.ToString("N0", Pt)}")), "#B58CFF"));
+            linhas.Add(new CartaoLinha("Drops raros", string.Join(" · ", raros.Select(r => $"{r.Nome} ×{r.Qtd.ToString("N0", Pt)}")), "#E2BC7C"));
 
         return new ContaCartao(s.Slot, nome, cor, status, statusCor, nivel, pct, nivelDet, linhas);
     }
@@ -344,7 +344,7 @@ public static class SummaryBuilder
             var area = !ativa || huntInfo is null ? "—"
                 : emOutland ? "🌌 Outland"
                 : huntInfo.Regiao is { Length: > 0 } reg ? char.ToUpper(reg[0], Pt) + reg[1..] : "—";
-            var areaCor = emOutland ? "#B58CFF" : "#E3BCAA";
+            var areaCor = emOutland ? "#E2BC7C" : "#E3BCAA";
             var tempo = ativa && st.HuntSlug is not null ? now - st.HuntDesde : TimeSpan.Zero;
             var recentes = st.Recentes;
             var ultima = recentes.Count > 0 ? $"{recentes[0].Nome}{(recentes[0].Shiny ? " ✨" : "")} · {recentes[0].Em:HH:mm}" : "—";

@@ -31,6 +31,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Toda janela (Mercado, Montador, Tracker, relatórios...) nasce com a barra de título escura do app.
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => { if (s is Window w) ThoseIdles.MainWindow.BarraEscura(w); }));
         try
         {
             StartApp(e);

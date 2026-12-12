@@ -146,7 +146,7 @@ public sealed partial class BrowserSession
             box = document.createElement('div'); box.id = 'ti-nivel';
             box.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(139,92,246,.13);border:1px solid rgba(167,139,250,.45);font-size:13px';
             box.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>📏 Como ficaria no nível</b>
-              <input id="ti-nivel-in" type="number" min="1" max="100000" value="${Math.max(1, Number(pk.level) + 100)}" style="width:90px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#18181b;color:#fff">
+              <input id="ti-nivel-in" type="number" min="1" max="100000" value="${Math.max(1, Number(pk.level) + 100)}" style="width:90px;padding:4px 6px;border-radius:6px;border:1px solid #555;background:#15171A;color:#fff">
               <button type="button" id="ti-nivel-ok" class="fi-calc fi-acao" style="padding:4px 12px"><span>Calcular</span></button></div><div id="ti-nivel-res" style="margin-top:8px"></div>`;
             acoes.insertAdjacentElement('afterend', box);
             const calc = async () => {

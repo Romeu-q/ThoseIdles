@@ -23,8 +23,8 @@
                                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Accent}" />
-                                <Setter Property="Foreground" Value="White" />
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource OuroBotao}" />
+                                <Setter Property="Foreground" Value="{StaticResource Tinta}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -69,7 +69,7 @@
             <TextBlock x:Name="Nivel" Text="" FontSize="13" Foreground="{StaticResource Muted}" Margin="8,0,0,0" VerticalAlignment="Center" />
         </DockPanel>
         <Grid Grid.Row="1" Margin="0,5,0,0" Height="14">
-            <ProgressBar x:Name="BarraXp" Minimum="0" Maximum="1" Value="0" Foreground="{StaticResource XpBar}" Background="#09090B" BorderThickness="0" />
+            <ProgressBar x:Name="BarraXp" Minimum="0" Maximum="1" Value="0" Foreground="{StaticResource XpBar}" Background="#0B0C0E" BorderThickness="0" />
             <TextBlock x:Name="TextoXp" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
         </Grid>
 
@@ -125,7 +125,7 @@
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Mini}" Content="↻ Recalcular" Click="OnRecalcular"
                                         ToolTip="Recalcula agora (leva alguns segundos; o app abre o Hub escondido, sem login)." />
-                                <TextBlock Text="🏆 MELHORES HUNTS DE XP AGORA" FontSize="12" FontWeight="SemiBold" Foreground="#F0B429" VerticalAlignment="Center" />
+                                <TextBlock Text="Melhores hunts de XP agora" FontSize="12" FontWeight="SemiBold" Foreground="#F0B429" VerticalAlignment="Center" />
                             </DockPanel>
                             <TextBlock x:Name="MelhoresInfo" Style="{StaticResource Mudo}" TextWrapping="Wrap" Margin="0,3,0,4" />
                             <ItemsControl x:Name="ListaMelhores">
@@ -180,7 +180,7 @@
                                             <TextBlock Text="{Binding Titulo}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Mudo}" />
                                             <ProgressBar Minimum="0" Maximum="1" Value="{Binding HpFrac, Mode=OneWay}" Height="4" Margin="0,4,0,0"
-                                                         Foreground="{Binding HpCor}" Background="#18181B" BorderThickness="0" Visibility="{Binding HpVisivel}" />
+                                                         Foreground="{Binding HpCor}" Background="#15171A" BorderThickness="0" Visibility="{Binding HpVisivel}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
@@ -246,7 +246,7 @@
                                     <Button x:Name="BtRegraItensMarket" Style="{StaticResource Mini}" Content="💊 &lt; 30 → +100" Click="OnCiclarRegraItens"
                                             ToolTip="Clique para mudar o estoque mínimo e o lote de reposição de Poções e Revives." />
                                 </StackPanel>
-                                <TextBlock Text="🔄 COMPRA AUTOMÁTICA (QUANDO ESTIVER ACABANDO)" FontSize="12" FontWeight="SemiBold" Foreground="#3FC46E" VerticalAlignment="Center" />
+                                <TextBlock Text="Compra automática quando estiver acabando" FontSize="12" FontWeight="SemiBold" Foreground="#3FC46E" VerticalAlignment="Center" />
                             </DockPanel>
                             <WrapPanel Orientation="Horizontal" Margin="0,5,0,3">
                                 <CheckBox x:Name="AutoCompraBolasMarket" Content="Repor Pokébolas" Margin="0,0,14,0" Click="OnAutoCompraCategoria" />
@@ -257,7 +257,7 @@
                                        Text="Repõe sozinho (em ouro, sem pedir confirmação) os itens com “✓ Auto” abaixo ou marcados na aba Bolas e automação quando o estoque cair abaixo do mínimo." />
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="⚪ POKÉBOLAS" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBlock Text="Pokébolas" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <ItemsControl x:Name="ListaMarketBolas">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -278,7 +278,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Text="🧪 POÇÕES" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,10,0,6" />
+                    <TextBlock Text="Poções" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,10,0,6" />
                     <ItemsControl x:Name="ListaMarketPocoes">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -299,7 +299,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Text="💊 REVIVES" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,10,0,6" />
+                    <TextBlock Text="Revives" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,10,0,6" />
                     <ItemsControl x:Name="ListaMarketRevives">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -320,7 +320,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Text="🥚 OVOS MISTERIOSOS (NPC)" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,10,0,6" />
+                    <TextBlock Text="Ovos misteriosos (NPC)" Style="{StaticResource Mudo}" FontWeight="SemiBold" Margin="0,10,0,6" />
                     <ItemsControl x:Name="ListaMarketOvos">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -358,7 +358,7 @@
                                     <Button x:Name="BtRegraItens" Style="{StaticResource Mini}" Content="💊 &lt; 30 → +100" Click="OnCiclarRegraItens"
                                             ToolTip="Clique para mudar o estoque mínimo e o lote de reposição de Poções e Revives." />
                                 </StackPanel>
-                                <TextBlock Text="🔄 COMPRAR AUTOMÁTICO QUANDO ESTIVER ACABANDO" FontSize="12" FontWeight="SemiBold" Foreground="#3FC46E" VerticalAlignment="Center" />
+                                <TextBlock Text="Comprar automático quando estiver acabando" FontSize="12" FontWeight="SemiBold" Foreground="#3FC46E" VerticalAlignment="Center" />
                             </DockPanel>
                             <WrapPanel Orientation="Horizontal" Margin="0,5,0,0">
                                 <CheckBox x:Name="AutoCompraBolas" Content="Repor Pokébolas marcadas" Margin="0,0,14,0" Click="OnAutoCompraCategoria" />

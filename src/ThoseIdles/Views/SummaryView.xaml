@@ -96,7 +96,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="#27272A" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#25282D" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -134,7 +134,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid>
-                            <Border x:Name="PART_Track" Background="#27272A" CornerRadius="10" />
+                            <Border x:Name="PART_Track" Background="#25282D" CornerRadius="10" />
                             <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="10" HorizontalAlignment="Left" />
                         </Grid>
                     </ControlTemplate>
@@ -155,13 +155,13 @@
                     <TextBlock Text="🎯 Nível desejado (Pokémon e treinador):" FontSize="12.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox x:Name="NivelAlvo" Width="80" FontSize="13" Padding="6,3" VerticalContentAlignment="Center" TextChanged="OnNivelAlvo" />
                 </StackPanel>
-                <TextBlock Text="DETALHES" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                <TextBlock Text="Detalhes" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
             </DockPanel>
 
             <!-- O que precisa de atenção agora (ou "tudo certo") -->
             <Border x:Name="CartaoAvisos" Background="#241E14" BorderBrush="#6B5320" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Secao}" Foreground="#F0B429" Text="⚠ PRECISA DE ATENÇÃO · CLIQUE PARA ABRIR A CONTA" Margin="6,0,0,4" />
+                    <TextBlock Style="{StaticResource Secao}" Foreground="#F0B429" Text="Precisa de atenção (clique para abrir a conta)" Margin="6,0,0,4" />
                     <ItemsControl x:Name="Avisos">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -184,7 +184,7 @@
             <!-- Por conta (v1.8.3: escondida — o painel do topo já tem o cartão de cada conta) -->
             <Border Visibility="Collapsed" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12,16,6" Margin="0,0,0,14">
                 <StackPanel Grid.IsSharedSizeScope="True">
-                    <TextBlock Style="{StaticResource Secao}" Text="POR CONTA · CLIQUE NO CABEÇALHO PARA ORDENAR, NA LINHA PARA ABRIR A CONTA" />
+                    <TextBlock Style="{StaticResource Secao}" Text="Por conta (clique no cabeçalho para ordenar, na linha para abrir a conta)" />
                     <Grid x:Name="Cabecalhos">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition SharedSizeGroup="c0" /><ColumnDefinition SharedSizeGroup="c1" /><ColumnDefinition SharedSizeGroup="c2" />
@@ -281,9 +281,9 @@
             </ItemsControl>
 
             <!-- Quem está na Outland mostra os drops -->
-            <Border x:Name="CartaoOutland" Background="{StaticResource CardBg}" BorderBrush="#7C3AED" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
+            <Border x:Name="CartaoOutland" Background="{StaticResource CardBg}" BorderBrush="#C8954A" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Secao}" Foreground="#B58CFF" Text="🌌 DROPS DA OUTLAND · CONTAS QUE FARMAM (OU FARMARAM) LÁ NESTA SESSÃO" />
+                    <TextBlock Style="{StaticResource Secao}" Foreground="#E2BC7C" Text="Drops da Outland nesta sessão" />
                     <ItemsControl x:Name="ListaOutland">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -295,7 +295,7 @@
                                             <TextBlock Text="{Binding Local}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Itens}" TextWrapping="Wrap" FontSize="13.5" Foreground="#FAFAFA" LineHeight="20" />
+                                    <TextBlock Text="{Binding Itens}" TextWrapping="Wrap" FontSize="13.5" Foreground="#ECEDEF" LineHeight="20" />
                                 </DockPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -309,7 +309,7 @@
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12" MinHeight="150">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource Secao}" Text="ÚLTIMAS CAPTURAS · TODAS AS CONTAS" />
+                        <TextBlock Style="{StaticResource Secao}" Text="Últimas capturas de todas as contas" />
                         <TextBlock x:Name="SemCapturas" Text="Nenhuma captura nesta sessão ainda." Foreground="{StaticResource Muted}" FontSize="13" />
                         <ItemsControl x:Name="Capturas">
                             <ItemsControl.ItemTemplate>
@@ -327,7 +327,7 @@
                 </Border>
                 <Border Grid.Column="2" Background="{StaticResource CardBg}" BorderBrush="{StaticResource Madeira}" BorderThickness="3" CornerRadius="10" Padding="16,12" MinHeight="150">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource Secao}" Text="✨ APARIÇÕES DE SHINY" />
+                        <TextBlock Style="{StaticResource Secao}" Text="Aparições de shiny" />
                         <TextBlock x:Name="SemShinies" Text="Nenhum shiny apareceu nesta sessão." Foreground="{StaticResource Muted}" FontSize="13" />
                         <ItemsControl x:Name="Shinies">
                             <ItemsControl.ItemTemplate>

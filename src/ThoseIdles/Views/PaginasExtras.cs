@@ -166,8 +166,8 @@ public sealed class ObjetivosView : UserControl
         var sem = _settings.Objetivos.Where(o => o.Semanal).ToList();
         _bDia.Content = $"Diárias  {dia.Count(Feito)}/{dia.Count}";
         _bSem.Content = $"Semanais  {sem.Count(Feito)}/{sem.Count}";
-        _bDia.Background = CartaoConta.Cor(!_semanal ? "#3F3F46" : "#18181B");
-        _bSem.Background = CartaoConta.Cor(_semanal ? "#3F3F46" : "#18181B");
+        _bDia.Background = CartaoConta.Cor(!_semanal ? "#33373D" : "#15171A");
+        _bSem.Background = CartaoConta.Cor(_semanal ? "#33373D" : "#15171A");
         _lista.Children.Clear();
         foreach (var o in _semanal ? sem : dia)
         {
@@ -199,20 +199,21 @@ public sealed class ObjetivosView : UserControl
         borda.SetValue(Border.WidthProperty, 18.0); borda.SetValue(Border.HeightProperty, 18.0);
         borda.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
         borda.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
-        borda.SetValue(Border.BorderBrushProperty, CartaoConta.Cor("#52525B"));
+        borda.SetValue(Border.BorderBrushProperty, CartaoConta.Cor("#4A4F56"));
         borda.SetValue(Border.BackgroundProperty, Brushes.Transparent);
         borda.Name = "bx";
         var marca = new FrameworkElementFactory(typeof(TextBlock));
-        marca.SetValue(TextBlock.TextProperty, "✓"); marca.SetValue(TextBlock.FontSizeProperty, 12.0);
-        marca.SetValue(TextBlock.ForegroundProperty, Brushes.White);
+        marca.SetValue(TextBlock.TextProperty, "\uE73E"); marca.SetValue(TextBlock.FontSizeProperty, 11.0);
+        marca.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"));
+        marca.SetValue(TextBlock.ForegroundProperty, CartaoConta.Cor("#1A1207"));
         marca.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center); marca.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
         marca.SetValue(VisibilityProperty, Visibility.Hidden); marca.Name = "mk";
         borda.AppendChild(marca);
         t.VisualTree = borda;
         var tr = new Trigger { Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, Value = true };
         tr.Setters.Add(new Setter(VisibilityProperty, Visibility.Visible, "mk"));
-        tr.Setters.Add(new Setter(Border.BackgroundProperty, CartaoConta.Cor("#7C3AED"), "bx"));
-        tr.Setters.Add(new Setter(Border.BorderBrushProperty, CartaoConta.Cor("#7C3AED"), "bx"));
+        tr.Setters.Add(new Setter(Border.BackgroundProperty, (Brush)Application.Current.FindResource("OuroBotao"), "bx"));
+        tr.Setters.Add(new Setter(Border.BorderBrushProperty, CartaoConta.Cor("#E8C383"), "bx"));
         t.Triggers.Add(tr);
         return t;
     }

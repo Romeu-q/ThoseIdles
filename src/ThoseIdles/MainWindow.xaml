@@ -56,7 +56,7 @@
         </Border>
 
         <!-- Barra lateral (v1.3): as ações em grupos nomeados, empilhados, com botões largos. -->
-        <Border DockPanel.Dock="Left" Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="0,0,2,0">
+        <Border DockPanel.Dock="Left" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="0,0,2,0">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Width" Value="232" />
@@ -103,19 +103,19 @@
                 </Button>
                 <!-- CONTAS -->
                 <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="CONTAS" FontSize="11.5" Foreground="#71717A" Margin="10,0,0,6" />
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Contas" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
                     <ItemsControl Style="{StaticResource SoNaLarga}" ItemsSource="{Binding Accounts}" Margin="0,0,0,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Padding="10,5" CornerRadius="8" Background="Transparent" Cursor="Hand" ToolTip="Abrir o jogo desta conta" MouseLeftButtonUp="OnContaClick" Visibility="{Binding IsVisibleInGrid, Converter={StaticResource BoolToVis}, FallbackValue=Visible}">
                                     <DockPanel>
                                         <Grid Width="26" Height="26" Margin="0,0,10,0">
-                                            <Border Background="#27272A" CornerRadius="13" />
+                                            <Border Background="#25282D" CornerRadius="13" />
                                             <TextBlock Text="{Binding Initials, FallbackValue=?}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            <Ellipse Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Stroke="#18181B" StrokeThickness="2">
+                                            <Ellipse Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Stroke="#15171A" StrokeThickness="2">
                                                 <Ellipse.Style>
                                                     <Style TargetType="Ellipse">
-                                                        <Setter Property="Fill" Value="#52525B" />
+                                                        <Setter Property="Fill" Value="#4A4F56" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsRunning}" Value="True"><Setter Property="Fill" Value="#22C55E" /></DataTrigger>
                                                         </Style.Triggers>
@@ -125,7 +125,7 @@
                                         </Grid>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock FontSize="11" Foreground="#71717A">
+                                            <TextBlock FontSize="11" Foreground="#7A8088">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Text" Value="Fechada" />
@@ -142,7 +142,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Border Style="{StaticResource SoNaLarga}" Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="2" Margin="0,0,0,8" HorizontalAlignment="Left"
+                    <Border Style="{StaticResource SoNaLarga}" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="2" Margin="0,0,0,8" HorizontalAlignment="Left"
                             ToolTip="Quantas contas usar. As que saem são fechadas, mas o login fica salvo: ao voltar, a conta abre logada.">
                         <ItemsControl ItemsSource="{Binding AccountCountChoices}">
                             <ItemsControl.ItemsPanel>
@@ -173,7 +173,7 @@
 
                 <!-- VER: como as contas aparecem na janela -->
                 <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="VER" FontSize="11.5" Foreground="#71717A" Margin="10,0,0,6" />
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Ver" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
                     <Button Command="{Binding ToggleLayoutCommand}" IsEnabled="{Binding CanToggleLayout}"
                             ToolTip="Alterna entre a grade e uma conta em destaque. As outras continuam rodando como miniaturas.">
                         <StackPanel Orientation="Horizontal">
@@ -190,7 +190,7 @@
                     </Button>
                     <!-- No "Uma só": qual conta aparece (as outras seguem conectadas) -->
                     <Border Style="{StaticResource SoNaLarga}">
-<Border v:Transicoes.Aparecer="True" Background="#18181B" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="6,4,6,0" Margin="0,0,0,8"
+<Border v:Transicoes.Aparecer="True" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="6,4,6,0" Margin="0,0,0,8"
                             Visibility="{Binding IsSoloMode, Converter={StaticResource BoolToVis}}" Tag="solo">
                         <StackPanel>
                             <TextBlock Style="{StaticResource SoNaLarga}" Text="Mostrar a conta:" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
@@ -206,7 +206,7 @@
 
                 <!-- RESUMO: os números das contas -->
                 <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="RESUMO" FontSize="11.5" Foreground="#71717A" Margin="10,0,0,6" />
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Resumo" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
                     <Button Command="{Binding ToggleSummaryCommand}"
                             ToolTip="Troca a grade de jogos pelo RESUMO: os números das quatro contas de uma vez (ouro/h, XP/h, abates, capturas, shinies, Outland e drops). As contas seguem rodando; funciona com o jogo aberto ou no modo econômico.">
                         <StackPanel Orientation="Horizontal">
@@ -226,7 +226,7 @@
 
                 <!-- FARMING: lives da Twitch e da Kick -->
                 <StackPanel Margin="0,0,0,10" Style="{StaticResource SoNaLarga}">
-                    <TextBlock Text="FARMING" FontSize="11.5" Foreground="#71717A" Margin="10,0,0,6" />
+                    <TextBlock Text="Farming" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
                     <Button Command="{Binding AbrirCanaisCommand}" ToolTip="Canais: as lives, a meta de cada uma (bônus que resgata sozinho) e os pontos">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A1;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Canais e metas" /></StackPanel>
                     </Button>
@@ -243,12 +243,12 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BF;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Mercado PvP" /></StackPanel>
                     </Button>
                     <DockPanel Margin="10,4,10,4">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding TwitchLivesText}" FontSize="11.5" Foreground="#71717A" VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding TwitchLivesText}" FontSize="11.5" Foreground="#7A8088" VerticalAlignment="Center" />
                         <Ellipse Width="8" Height="8" Fill="#9146FF" Margin="0,0,10,0" VerticalAlignment="Center" />
                         <TextBlock Text="Twitch" FontSize="13" />
                     </DockPanel>
                     <DockPanel Margin="10,4,10,4">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding KickLivesText}" FontSize="11.5" Foreground="#71717A" VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding KickLivesText}" FontSize="11.5" Foreground="#7A8088" VerticalAlignment="Center" />
                         <Ellipse Width="8" Height="8" Fill="#53FC18" Margin="0,0,10,0" VerticalAlignment="Center" />
                         <TextBlock Text="Kick" FontSize="13" />
                     </DockPanel>
@@ -257,7 +257,7 @@
 
                 <!-- DECK: ferramentas integradas (PokéIdle Hub, PokeIdle Tracker e Brião Tools) -->
                 <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="DECK" FontSize="11.5" Foreground="#71717A" Margin="10,0,0,6" />
+                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Deck" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
                     <Button Command="{Binding OpenDeckHubCommand}"
                             ToolTip="PokéIdle Hub (pokeidleguide.io): Pokédex, Calculadora de XP, Vale a pena?, Mercado e Guias.">
                         <StackPanel Orientation="Horizontal">
@@ -461,7 +461,7 @@
         </Border>
 
         <!-- Como usar (primeira vez; volta pelo botão "Ajuda") -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="#27272A" BorderThickness="0,0,0,2" Padding="16,12"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="#25282D" BorderThickness="0,0,0,2" Padding="16,12"
                 Visibility="{Binding ShowWelcome, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Entendi" Command="{Binding DismissWelcomeCommand}"
@@ -469,13 +469,13 @@
                 <StackPanel>
                     <TextBlock Text="Como usar — é só 3 passos" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
                     <WrapPanel>
-                        <Border Background="#27272A" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
-                            <TextBlock FontSize="12.5"><Run Text="1." FontWeight="Bold" /> Na barra à esquerda, em <Run Text="CONTAS" FontWeight="Normal" />, clique no número de contas.</TextBlock>
+                        <Border Background="#25282D" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
+                            <TextBlock FontSize="12.5"><Run Text="1." FontWeight="Bold" /> Na barra à esquerda, em <Run Text="Contas" FontWeight="SemiBold" />, clique no número de contas.</TextBlock>
                         </Border>
-                        <Border Background="#27272A" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
-                            <TextBlock FontSize="12.5"><Run Text="2." FontWeight="Bold" /> Clique no botão dourado <Run Text="Abrir todas" FontWeight="Normal" />.</TextBlock>
+                        <Border Background="#25282D" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
+                            <TextBlock FontSize="12.5"><Run Text="2." FontWeight="Bold" /> Clique no botão de latão <Run Text="Abrir todas" FontWeight="Normal" />.</TextBlock>
                         </Border>
-                        <Border Background="#27272A" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
+                        <Border Background="#25282D" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
                             <TextBlock FontSize="12.5"><Run Text="3." FontWeight="Bold" /> Entre no jogo em cada quadro. O login fica salvo: da próxima vez já abre logado.</TextBlock>
                         </Border>
                     </WrapPanel>
@@ -507,7 +507,7 @@
         </Border>
 
         <!-- O PokeIdle (o jogo) atualizou: changelog e o que pode ter afetado o app -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#2A2140" BorderBrush="#7C3AED" BorderThickness="0,0,0,2" Padding="14,6"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#1C1810" BorderBrush="#C8954A" BorderThickness="0,0,0,2" Padding="14,6"
                 Visibility="{Binding GameNewsText, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissGameNewsCommand}"
@@ -522,7 +522,7 @@
         </Border>
 
         <!-- Barra de status: CPU, RAM, lives e contas; e o relatório flutuante -->
-        <Border DockPanel.Dock="Bottom" Background="#09090B" BorderBrush="#27272A" BorderThickness="0,1,0,0" Padding="12,3">
+        <Border DockPanel.Dock="Bottom" Background="#0B0C0E" BorderBrush="#25282D" BorderThickness="0,1,0,0" Padding="12,3">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Margin="0" Padding="8,1" FontSize="11.5"
                         Content="▣ Relatório flutuante" Command="{Binding FloatingReportCommand}"
@@ -532,7 +532,7 @@
         </Border>
 
         <!-- Avisos curtos -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#18181B" BorderBrush="#27272A" BorderThickness="0,0,0,1" Padding="14,6"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#15171A" BorderBrush="#25282D" BorderThickness="0,0,0,1" Padding="14,6"
                 Visibility="{Binding Notice, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="OnDismissNotice" ToolTip="Fechar aviso" />
@@ -558,12 +558,12 @@
             <!-- O RESUMO: a função que observa as 4 contas de uma vez, no lugar da grade (as contas seguem rodando) -->
             <v:SummaryView v:Transicoes.Aparecer="True" Visibility="{Binding IsSummaryMode, Converter={StaticResource BoolToVis}}" />
             <!-- Páginas do app por cima das contas (Canais, Objetivos); as contas seguem rodando atrás -->
-            <Border x:Name="PaginaPainel" Visibility="Collapsed" Background="#09090B">
+            <Border x:Name="PaginaPainel" Visibility="Collapsed" Background="#0B0C0E">
                 <DockPanel>
-                    <Border DockPanel.Dock="Top" BorderBrush="#27272A" BorderThickness="0,0,0,1" Padding="10,6">
+                    <Border DockPanel.Dock="Top" BorderBrush="#25282D" BorderThickness="0,0,0,1" Padding="10,6">
                         <DockPanel>
                             <Button x:Name="PaginaFechar" DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="✕ Voltar às contas" Margin="0" Padding="10,2" />
-                            <TextBlock x:Name="PaginaTitulo" FontSize="13" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="4,0,0,0" />
+                            <TextBlock x:Name="PaginaTitulo" FontSize="13" Foreground="#9BA1A9" VerticalAlignment="Center" Margin="4,0,0,0" />
                         </DockPanel>
                     </Border>
                     <ContentControl x:Name="PaginaConteudo" />
@@ -571,9 +571,9 @@
             </Border>
 
             <!-- O Deck (Hub, Tracker, Tools) dentro da janela: abas no topo, a página embaixo; as contas seguem rodando atrás -->
-            <Border x:Name="DeckPainel" Visibility="Collapsed" Background="#09090B">
+            <Border x:Name="DeckPainel" Visibility="Collapsed" Background="#0B0C0E">
                 <DockPanel>
-                    <Border DockPanel.Dock="Top" BorderBrush="#27272A" BorderThickness="0,0,0,1" Padding="10,6">
+                    <Border DockPanel.Dock="Top" BorderBrush="#25282D" BorderThickness="0,0,0,1" Padding="10,6">
                         <DockPanel>
                             <Button x:Name="DeckFechar" DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="✕ Voltar às contas" Margin="0" Padding="10,2" />
                             <StackPanel x:Name="DeckAbas" Orientation="Horizontal" VerticalAlignment="Center" />
