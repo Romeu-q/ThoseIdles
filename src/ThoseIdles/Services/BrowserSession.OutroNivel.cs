@@ -48,18 +48,40 @@ public sealed partial class BrowserSession
             }
             await Visitar("ginasios.mjs");
             try { await Visitar("megas.mjs"); } catch { } // Megas não estão nos creatures*.json
+            // O jogo troca os golpes das espécies ao carregar (planilhas de golpes, golpes de 600 e ajustes);
+            // sem isso o Gyarados, por exemplo, aparece com golpes especiais que ele não tem.
+            foreach (var m in new[] { "golpes-planilhas.mjs", "golpes-especiais.mjs", "ajustes-especie-espelho.mjs", "outland.mjs", "herdar-base-outland.mjs", "herdar-looktype-outland.mjs" })
+                try { await Visitar(m); } catch { }
             var sb = new StringBuilder("(() => { const __M = {};\n");
             foreach (var n in ordem) sb.Append(feitos[n]);
-            sb.Append("window.__tiGin = __M['ginasios.mjs']; const esp = new Map();\n");
-            foreach (var f in new[] { "creatures", "creatures-novos", "creatures-formas" })
+            sb.Append("window.__tiGin = __M['ginasios.mjs']; const esp = new Map(), lista = [];\n");
+            foreach (var f in new[] { "creatures", "creatures-novos", "creatures-outland-novos", "creatures-formas" })
             {
                 string json;
                 try { json = await PrecHttp.GetStringAsync($"https://pokeidle.io/assets/{f}.json"); using (JsonDocument.Parse(json)) { } }
                 catch { continue; }
-                sb.Append("{ const j = ").Append(json).Append("; for (const e of (Array.isArray(j) ? j : (j.creatures || Object.values(j)))) if (e && e.pokeId != null && !esp.has(e.pokeId)) esp.set(e.pokeId, e); }\n");
+                sb.Append("{ const j = ").Append(json).Append("; for (const e of (Array.isArray(j) ? j : (j.creatures || Object.values(j)))) if (e && e.pokeId != null) lista.push(e); }\n");
             }
+            // Como o jogo: tira os espelhos e põe os Outland antigos no número novo.
+            sb.Append("try { const OU = __M['outland.mjs']; if (OU) { const f = lista.filter((c) => !OU.isEspelhoFantasmaPokeId(c.pokeId)); lista.length = 0; lista.push(...f); OU.aplicarRemapOutlandLista(lista); } } catch (err) { console.warn(err); }\n");
+            string? ovr = null;
+            try { ovr = await PrecHttp.GetStringAsync("https://pokeidle.io/assets/creatures-audit-overrides.json"); using (JsonDocument.Parse(ovr)) { } } catch { ovr = null; }
+            if (ovr is not null)
+                sb.Append("try { const o = ").Append(ovr).Append("; for (const x of o.overrides || []) { const c = lista.find((y) => y.pokeId === x.pokeId); if (!c) continue; for (const k of ['baseHp','baseAtk','baseDef','baseSpAtk','baseSpDef','baseSpeed']) if (typeof x[k] === 'number') c[k] = x[k]; if (Array.isArray(x.attacks)) c.attacks = x.attacks.map((a) => ({ ...a })); } } catch (err) { console.warn(err); }\n");
+            sb.Append("""
+                try { const por = (id) => lista.filter((c) => c.pokeId === id);
+                  const AJ = __M['ajustes-especie-espelho.mjs']; if (AJ && AJ.aplicarAjustesTipos) AJ.aplicarAjustesTipos(por);
+                  const GP = __M['golpes-planilhas.mjs']; if (GP && GP.aplicarGolpesDasPlanilhas) GP.aplicarGolpesDasPlanilhas(por);
+                  // Outland herda imagem, status e golpes do pokémon base.
+                  try { __M['herdar-looktype-outland.mjs'].herdarLooktypeOutland(lista); } catch { }
+                  try { __M['herdar-base-outland.mjs'].herdarBaseOutland(lista); } catch { }
+                  const GE = __M['golpes-especiais.mjs']; if (GE && GE.injetarGolpesEspeciais) for (const c of lista) { try { GE.injetarGolpesEspeciais(c); } catch { } }
+                } catch (err) { console.warn(err); }
+                for (const e of lista) if (!esp.has(e.pokeId)) esp.set(e.pokeId, e);
+
+                """);
             // Megas não estão nos creatures*.json: o próprio jogo as monta (bases, tipos e golpes da Mega).
-            sb.Append("try { const MM = __M['megas.mjs']; if (MM && MM.criarEspeciesMega) for (const m of MM.criarEspeciesMega([...esp.values()])) if (!esp.has(m.pokeId)) esp.set(m.pokeId, m); } catch (err) { console.warn(err); }\n");
+            sb.Append("try { const MM = __M['megas.mjs']; if (MM && MM.criarEspeciesMega) for (const m of MM.criarEspeciesMega(lista)) if (!esp.has(m.pokeId)) esp.set(m.pokeId, m); } catch (err) { console.warn(err); }\n");
             sb.Append("window.__tiEsp = esp; window.__tiEspDe = (id) => esp.get(Number(id)) || null; return 'ok'; })()");
             _nivelBundleEm = DateTime.UtcNow;
             return _nivelBundle = sb.ToString();

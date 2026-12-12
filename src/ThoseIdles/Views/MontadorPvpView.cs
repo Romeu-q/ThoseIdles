@@ -120,6 +120,9 @@ public class PaginaWebView : Border
                         id = raiz.GetProperty("id").GetInt32();
                         var erroAn = VerAnuncio is { } va ? await va(raiz.GetProperty("anuncio").GetInt64()) : "Nenhuma conta disponível.";
                         core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = erroAn is null, corpo = "", erro = erroAn ?? "" }));
+                        // Abriu no jogo: a janela do Mercado sai da frente (ela fica sempre acima da janela principal).
+                        if (erroAn is null && System.Windows.Window.GetWindow(this) is { } janela && janela != System.Windows.Application.Current.MainWindow)
+                            janela.WindowState = System.Windows.WindowState.Minimized;
                         return;
                     }
                     if (tipoMsg != "api") return;

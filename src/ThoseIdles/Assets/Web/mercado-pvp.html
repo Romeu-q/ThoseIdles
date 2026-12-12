@@ -9,6 +9,7 @@ body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:
 .barra{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}
 input,select{background:#2a1532;color:#fff;border:1px solid #5b3768;border-radius:8px;padding:5px 8px;font-size:13px;min-width:0}
 button{background:linear-gradient(#8b4fd0,#6a32a8);color:#fff;border:1px solid #a878e0;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;font-size:13px}button:disabled{opacity:.5}
+input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:#22c55e;cursor:pointer}
 label{font-size:12px;color:#c4b5cf;display:flex;align-items:center;gap:4px}
 .mini{font-size:12px;color:#c4b5cf}.r{font-size:11px;color:#a08aab}
 .anl,.aviso{background:#2a1532cc;border:1px solid #5b3768;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13px;line-height:1.5}
@@ -58,6 +59,7 @@ tr.det td{background:#1a0b1f;white-space:normal;text-align:left;padding:8px 10px
 <select id="moeda"><option value="ambos">Gemas e coins</option><option value="orb">Só gemas</option><option value="gold">Só coins</option></select>
 <label>Preço de <input id="min" type="number" placeholder="0" style="width:70px"></label>
 <label>até <input id="max" type="number" placeholder="sem limite" style="width:90px"></label>
+<label title="Mostra só as ofertas shiny"><input id="shiny" type="checkbox"> Somente shiny</label>
 <label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
 <button id="ir">Buscar</button>
 <label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:120px"></label><button id="analisar" style="background:#27272a">Analisar</button>
@@ -72,6 +74,13 @@ import { normalizarRefino } from '/jogo/shared/refino-stats.mjs';
 import { criarEspeciesMega, megaPorPokeId, especieBaseDaMega } from '/jogo/shared/megas.mjs';
 import { notaDePokemon } from '/jogo/shared/nota-pokemon.mjs';
 import { golpeTmElemental } from '/jogo/shared/tm-elemental.mjs';
+import { aplicarGolpesDasPlanilhas } from '/jogo/shared/golpes-planilhas.mjs';
+import { injetarGolpesEspeciais } from '/jogo/shared/golpes-especiais.mjs';
+import { aplicarAjustesTipos } from '/jogo/shared/ajustes-especie-espelho.mjs';
+import { isOutlandPokeId, isEspelhoFantasmaPokeId, aplicarRemapOutlandLista } from '/jogo/shared/outland.mjs';
+import { dexSpriteBaseOutland } from '/jogo/shared/outland-sprite-dex.mjs';
+import { herdarBaseOutland } from '/jogo/shared/herdar-base-outland.mjs';
+import { herdarLooktypeOutland } from '/jogo/shared/herdar-looktype-outland.mjs';
 const $=id=>document.getElementById(id);
 const C={NORMAL:{ROCK:.5,GHOST:0,STEEL:.5},FIRE:{FIRE:.5,WATER:.5,GRASS:2,ICE:2,BUG:2,ROCK:.5,DRAGON:.5,STEEL:2},WATER:{FIRE:2,WATER:.5,GRASS:.5,GROUND:2,ROCK:2,DRAGON:.5},ELECTRIC:{WATER:2,ELECTRIC:.5,GRASS:.5,GROUND:0,FLYING:2,DRAGON:.5},GRASS:{FIRE:.5,WATER:2,GRASS:.5,POISON:.5,GROUND:2,FLYING:.5,BUG:.5,ROCK:2,DRAGON:.5,STEEL:.5},ICE:{FIRE:.5,WATER:.5,GRASS:2,ICE:.5,GROUND:2,FLYING:2,DRAGON:2,STEEL:.5},FIGHTING:{NORMAL:2,ICE:2,POISON:.5,FLYING:.5,PSYCHIC:.5,BUG:.5,ROCK:2,GHOST:0,DARK:2,STEEL:2,FAIRY:.5},POISON:{GRASS:2,POISON:.5,GROUND:.5,ROCK:.5,GHOST:.5,STEEL:0,FAIRY:2},GROUND:{FIRE:2,ELECTRIC:2,GRASS:.5,POISON:2,FLYING:0,BUG:.5,ROCK:2,STEEL:2},FLYING:{ELECTRIC:.5,GRASS:2,FIGHTING:2,BUG:2,ROCK:.5,STEEL:.5},PSYCHIC:{FIGHTING:2,POISON:2,PSYCHIC:.5,DARK:0,STEEL:.5},BUG:{FIRE:.5,GRASS:2,FIGHTING:.5,POISON:.5,FLYING:.5,PSYCHIC:2,GHOST:.5,DARK:2,STEEL:.5,FAIRY:.5},ROCK:{FIRE:2,ICE:2,FIGHTING:.5,GROUND:.5,FLYING:2,BUG:2,STEEL:.5},GHOST:{NORMAL:0,PSYCHIC:2,GHOST:2,DARK:.5},DRAGON:{DRAGON:2,STEEL:.5,FAIRY:0},DARK:{FIGHTING:.5,PSYCHIC:2,GHOST:2,DARK:.5,FAIRY:.5},STEEL:{FIRE:.5,WATER:.5,ELECTRIC:.5,ICE:2,ROCK:2,STEEL:.5,FAIRY:2},FAIRY:{FIRE:.5,FIGHTING:2,POISON:.5,DRAGON:2,DARK:2,STEEL:.5}};
 const W0={WATER:3,FIGHTING:3,GRASS:2.5,FIRE:2.5,ROCK:2,GROUND:2,ICE:2,DARK:1.5,PSYCHIC:1.5,DRAGON:1,FLYING:1.5,POISON:1,STEEL:1};
@@ -87,8 +96,20 @@ window.chrome?.webview?.addEventListener('message',e=>{const m=e.data;if(m&&_esp
 function pedir(pagina,busca,gemas){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
 async function api(path){const id=++_id;const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'api',id,path});setTimeout(()=>falha(new Error('o app não respondeu')),20000)});if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)}
 async function nickDoApp(){const id=++_id;try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'nick',id});setTimeout(()=>falha(),8000)});return m.corpo||''}catch{return ''}}
-async function carregarEspecies(){for(const f of ['creatures','creatures-novos','creatures-formas']){try{const j=await (await fetch(`/jogo/assets/${f}.json`)).json();for(const c of j.creatures??[]){if(!esp.has(c.pokeId))esp.set(c.pokeId,c);const k=String(c.name).toLowerCase();if(!porNome.has(k))porNome.set(k,c)}}catch{}}
-  try{for(const m of criarEspeciesMega([...esp.values()])){if(!esp.has(m.pokeId))esp.set(m.pokeId,m);const k=String(m.name).toLowerCase();if(!porNome.has(k))porNome.set(k,m)}}catch(err){console.warn(err)}}
+// Monta o catálogo como o jogo: junta os creatures*.json, aplica as correções e troca os golpes pelos das
+// planilhas do jogo (e os golpes de 600). Sem isso a espécie fica com golpes antigos (ex.: Gyarados "especial").
+async function carregarEspecies(){
+  let lista=[];for(const f of ['creatures','creatures-novos','creatures-outland-novos','creatures-formas']){try{const j=await (await fetch(`/jogo/assets/${f}.json`)).json();lista.push(...(j.creatures??[]))}catch{}}
+  try{lista=lista.filter(c=>!isEspelhoFantasmaPokeId(c.pokeId));aplicarRemapOutlandLista(lista)}catch(err){console.warn(err)}
+  try{const o=await (await fetch('/jogo/assets/creatures-audit-overrides.json')).json();for(const x of o.overrides??[]){const c=lista.find(y=>y.pokeId===x.pokeId);if(!c)continue;
+    for(const k of ['baseHp','baseAtk','baseDef','baseSpAtk','baseSpDef','baseSpeed'])if(typeof x[k]==='number')c[k]=x[k];if(Array.isArray(x.attacks))c.attacks=x.attacks.map(a=>({...a}))}}catch(err){console.warn(err)}
+  const por=id=>lista.filter(c=>c.pokeId===id);
+  try{aplicarAjustesTipos(por)}catch(err){console.warn(err)}try{aplicarGolpesDasPlanilhas(por)}catch(err){console.warn(err)}
+  // Outland herda imagem, status e golpes do pokémon base (como o jogo faz).
+  try{herdarLooktypeOutland(lista)}catch(err){console.warn(err)}try{herdarBaseOutland(lista)}catch(err){console.warn(err)}
+  for(const c of lista){try{injetarGolpesEspeciais(c)}catch{}}
+  for(const c of lista){if(!esp.has(c.pokeId))esp.set(c.pokeId,c);const k=String(c.name).toLowerCase();if(!porNome.has(k))porNome.set(k,c)}
+  try{for(const m of criarEspeciesMega(lista)){if(!esp.has(m.pokeId))esp.set(m.pokeId,m);const k=String(m.name).toLowerCase();if(!porNome.has(k))porNome.set(k,m)}}catch(err){console.warn(err)}}
 function baseDe(id){id=Number(id);try{const m=megaPorPokeId(id);if(m)return Number(especieBaseDaMega(m))}catch{}return null}
 function espMega(id){id=Number(id);let m=null;try{m=megaPorPokeId(id)}catch{}if(!m)return null;const pronta=esp.get(id);if(pronta)return {...pronta,baseId:baseDe(id)};const b=esp.get(baseDe(id))??{};
   return {...b,pokeId:id,name:m.nome,type1:m.tipos[0],type2:m.tipos[1]??null,baseHp:m.bases.hp,baseAtk:m.bases.atk,baseDef:m.bases.def,baseSpAtk:m.bases.spAtk,baseSpDef:m.bases.spDef,baseSpeed:m.bases.speed,baseId:baseDe(id)}}
@@ -165,7 +186,9 @@ async function analisar(){
     todas=todas.map(x=>avaliar(x.a));pintar();
   }catch(e){A=null;$('analise').innerHTML=`<div class="aviso">Não deu para analisar: ${esc(e.message??e)}</div>`;$('substitua').innerHTML=''}
 }
-function spriteId(id,shiny){id=Number(id);let sid=baseDe(id)??id;if(sid>10000){const n=(esp.get(sid)?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,'');sid=[...esp.values()].find(c=>c.name===n)?.pokeId||sid}
+function spriteId(id,shiny){id=Number(id);let sid=baseDe(id)??id;
+  // Outland não existe no banco de imagens: o jogo usa a imagem do pokémon base.
+  try{if(isOutlandPokeId(sid)){const b=dexSpriteBaseOutland(sid,esp.get(sid)?.name);if(b)sid=Number(b)}}catch{}if(sid>10000){const n=(esp.get(sid)?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,'');sid=[...esp.values()].find(c=>c.name===n)?.pokeId||sid}
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shiny?'shiny/':''}${sid}.png`}
 const tipos=ts=>ts.map(t=>`<span class="tp" style="background:${TC[t]??'#555'}">${PT[t]??t}</span>`).join('');
 const pct=v=>Math.round(v*100)+'%';
@@ -211,16 +234,17 @@ const COLS=[['l','Pokémon','nome'],['','Nv','nivel'],['','⚔ Poder PvP','poder
 const chave={nome:x=>(x.e?.name??x.pk.nome??'').toLowerCase(),nivel:x=>x.pk.level??0,poder:x=>x.poder,hp:x=>x.hp,iv:x=>x.ivSoma??-1,qual:x=>Number(x.pk.quality)||0,pot:x=>Number(x.pk.potencia)||0,nota:x=>x.notaJogo??-1,notaPvp:x=>x.notaPvp??-1,uso:x=>x.uso.pf,rec:x=>x.rec,preco:x=>x.preco};
 function pintar(){
   const nomeMoeda=x=>x.moeda==='gold'?'coins':'gemas';
-  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity;
+  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity,soShiny=$('shiny').checked;
+  const passa=x=>x.preco>=min&&x.preco<=max&&(!soShiny||!!x.pk.shiny);
   // Preço só se compara na mesma moeda: gemas primeiro, depois coins.
   const mesma=(p,q)=>p.moeda===q.moeda?0:p.moeda==='orb'?-1:1;
   const k=chave[ordem]??chave.poder;const sinal=desc?-1:1;
-  const L=todas.filter(x=>x.preco>=min&&x.preco<=max).sort((p,q)=>(ordem==='preco'?mesma(p,q):0)||(k(p)>k(q)?1:k(p)<k(q)?-1:0)*sinal||q.poder-p.poder);
-  const ordRec=A?todas.filter(x=>x.preco>=min&&x.preco<=max&&x.rec>0).sort((p,q)=>q.rec-p.rec):[];const top3=new Set(ordRec.slice(0,3));const mr=ordRec[0]?.rec||1;
+  const L=todas.filter(passa).sort((p,q)=>(ordem==='preco'?mesma(p,q):0)||(k(p)>k(q)?1:k(p)<k(q)?-1:0)*sinal||q.poder-p.poder);
+  const ordRec=A?todas.filter(x=>passa(x)&&x.rec>0).sort((p,q)=>q.rec-p.rec):[];const top3=new Set(ordRec.slice(0,3));const mr=ordRec[0]?.rec||1;
   const alvo=A?.membros.find(m=>m.id===A.alvo);const m1=ordRec[0];
   $('substitua').innerHTML=alvo&&m1?`<div class="subst">🔁 <b>Para o lugar do ${esc(alvo.nome)}: ${esc(m1.e?.name??m1.pk.nome)}${m1.pk.shiny?' ✨':''}</b> (Nv ${N(m1.pk.level??0)}, ⚔ ${fmt.format(m1.poder)}, ${N(m1.preco)} ${nomeMoeda(m1)}) <button class="ver" data-anuncio="${m1.a.id}">Ver no jogo</button>
 <div class="mini">${esc(m1.motivo)}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>esc(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')+` (${N(x.preco)} ${nomeMoeda(x)})`).join(', ')}`:''}</div></div>`:'';
-  if(!L.length){$('lista').innerHTML='<div class="aviso">Nenhuma oferta nesse filtro.</div>';return}
+  if(!L.length){$('lista').innerHTML=`<div class="aviso">Nenhuma oferta nesse filtro.${$('shiny').checked&&todas.length?' Shiny são raros: aumente as Páginas ou busque pelo nome.':''}</div>`;return}
   $('lista').innerHTML=`<table class="tab"><thead><tr>${COLS.map(([c,t,o])=>`<th class="${c}${o===ordem?' on':''}"${o?` data-ord="${o}"`:''}>${t}${o===ordem?(desc?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>${L.map(x=>linha(x,top3,mr,nomeMoeda)).join('')}</tbody></table>`;
   document.documentElement.style.setProperty('--topo',$('topo').offsetHeight+'px');
 }
@@ -283,6 +307,6 @@ document.addEventListener('click',async ev=>{
   try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'anuncio',id,anuncio:Number(b.dataset.anuncio)});setTimeout(()=>falha(new Error('o app não respondeu')),10000)});b.textContent=m.ok?'Aberto':'Não abriu';if(!m.ok)b.title=m.erro}
   catch(e){b.textContent='Não abriu';b.title=String(e.message??e)}finally{setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)}});
 $('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
-['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('moeda').onchange=buscar;
+['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('shiny').onchange=()=>{localStorage.setItem('ti-mercado-shiny',$('shiny').checked?'1':'');pintar()};$('shiny').checked=localStorage.getItem('ti-mercado-shiny')==='1';$('moeda').onchange=buscar;
 (async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script></body></html>

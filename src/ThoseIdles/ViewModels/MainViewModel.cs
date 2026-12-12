@@ -82,6 +82,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 var erro = await s.AbrirAnuncioAsync(anuncio);
                 if (erro is null && System.Windows.Application.Current.MainWindow is { } w)
                 {
+                    // Deixa à vista a conta onde o anúncio abriu (no "Uma só" e no "Ver uma grande").
+                    if (_isSoloMode && _focusedSlot != s.Slot) ShowSoloCommand.Execute(s.Slot);
+                    else if (_isFocusMode && _focusedSlot != s.Slot) ToggleFocus(s.Slot);
                     if (w.WindowState == System.Windows.WindowState.Minimized) w.WindowState = System.Windows.WindowState.Normal;
                     w.Show(); w.Activate();
                 }
