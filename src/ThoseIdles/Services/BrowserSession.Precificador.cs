@@ -124,7 +124,7 @@ public sealed partial class BrowserSession
             if (!document.getElementById('cm-anunciar')) abrirMerc?.click();
             const bt = await esperar(() => document.getElementById('cm-anunciar')); if (!bt) return avisar('Não consegui abrir o Mercado.');
             bt.click();
-            const tp = await esperar(() => document.querySelector('[data-tipo="pokemon"]')); if (!tp) return avisar('Não consegui abrir o anúncio.');
+            const tp = await esperar(() => document.querySelector('.cm-grande[data-tipo="pokemon"]')); if (!tp) return avisar('Não consegui abrir o anúncio.');
             tp.click();
             const grade = await esperar(() => document.getElementById('cm-pks')); if (!grade) return avisar('Este pokémon não pode ser anunciado agora.');
             const card = await esperar(() => { const c = document.querySelector(`[data-chave="cm-sel${pk.id}"]`); if (!c) grade.scrollTop = grade.scrollHeight; return c; }, 10000);

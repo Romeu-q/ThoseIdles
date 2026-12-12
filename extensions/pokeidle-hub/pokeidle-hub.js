@@ -286,16 +286,12 @@
   }
 
   const BOTOES = [
-    ['ti-fi-dex', '📘 Pokédex', 'PokéIdle Hub: esta espécie na Pokédex', () => daFicha('pokedex')],
-    ['ti-fi-xp', '📈 Calcular XP', 'PokéIdle Hub: calculadora de XP com esta ficha', () => daFicha('xp')],
-    ['ti-fi-vale', '⚖ Vale a pena?', 'PokéIdle Hub: comparar este Pokémon (o seu, ou o do anúncio) com outro', () => daFicha('vale-a-pena')],
-    ['ti-fi-preco', '💎 Precificar', 'Tools (Brião): estimar o preço em Gemas a partir das vendas recentes do mercado', precificarDaFicha],
     ['ti-fi-tracker', '⚔ PvP', 'PokeIdle Tracker: uso, winrate, golpes e counters desta espécie no PvP', trackerDaFicha],
   ];
 
   function prepararFicha() {
     const acoes = document.querySelector('#ficha-corpo .fi-acoes');
-    if (!acoes || acoes.querySelector('#ti-fi-dex')) return;
+    if (!acoes || acoes.querySelector('#ti-fi-tracker')) return;
     let depois = null;
     for (const [id, rotulo, titulo, acao] of BOTOES) {
       const b = document.createElement('button');
