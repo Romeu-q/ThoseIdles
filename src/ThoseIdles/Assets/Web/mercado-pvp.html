@@ -2,99 +2,140 @@
 <html lang="pt-br"><head><meta charset="utf-8"><title>Mercado PvP</title>
 <style>
 *{box-sizing:border-box}html,body{overflow-x:hidden}
-body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:radial-gradient(circle at 30% 0,#3b1a45 0,#1c0d22 45%,#120814 100%) fixed;color:#f4f4f5;margin:0;font-size:14px}
-.wrap{max-width:1400px;margin:0 auto;padding:0 12px 16px}
-.topo{position:sticky;top:0;z-index:5;background:#1c0d22ee;backdrop-filter:blur(6px);padding:10px 0 6px;border-bottom:1px solid #4a2a55;margin-bottom:10px}
-.sub{color:#c4b5cf;font-size:12px;margin:0 0 8px}
-.barra{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
-input,select{background:#2a1532;color:#fff;border:1px solid #5b3768;border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
-button{background:linear-gradient(#8b4fd0,#6a32a8);color:#fff;border:1px solid #a878e0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:13px}button:disabled{opacity:.5}
+body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:radial-gradient(circle at 30% 0,#3b1a45 0,#1c0d22 45%,#120814 100%) fixed;color:#f4f4f5;margin:0;font-size:13px}
+.wrap{max-width:1500px;margin:0 auto;padding:0 10px 16px}
+.topo{position:sticky;top:0;z-index:5;background:#1c0d22f2;backdrop-filter:blur(6px);padding:8px 0 4px;border-bottom:1px solid #4a2a55;margin-bottom:8px}
+.sub{color:#c4b5cf;font-size:12px;margin:0 0 6px}
+.barra{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}
+input,select{background:#2a1532;color:#fff;border:1px solid #5b3768;border-radius:8px;padding:5px 8px;font-size:13px;min-width:0}
+button{background:linear-gradient(#8b4fd0,#6a32a8);color:#fff;border:1px solid #a878e0;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;font-size:13px}button:disabled{opacity:.5}
 label{font-size:12px;color:#c4b5cf;display:flex;align-items:center;gap:4px}
 .mini{font-size:12px;color:#c4b5cf}.r{font-size:11px;color:#a08aab}
-.anl,.aviso{background:#2a1532cc;border:1px solid #5b3768;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.55}
+.anl,.aviso{background:#2a1532cc;border:1px solid #5b3768;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13px;line-height:1.5}
 .anl b{color:#fff}.tag{display:inline-block;background:#3b2145;border-radius:6px;padding:0 7px;margin:2px 3px 2px 0;font-size:12px}
-.subst{background:#14532d55;border:1px solid #22c55e88;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
-.card{background:linear-gradient(#3a1d44,#26122d);border:2px solid #6b3f7a;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px #0006}
-.card.top{border-color:#22c55e}
-.cab{display:flex;gap:10px;align-items:flex-start}
-.cab img{width:64px;height:64px;image-rendering:pixelated;flex:none;background:radial-gradient(#ffffff22,transparent 70%);border-radius:10px}
-.nome{font-weight:800;font-size:17px;letter-spacing:.2px}
-.pill{display:inline-block;background:#1a0b1f;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;color:#facc15;margin-right:4px}
-.tp{display:inline-block;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:800;text-transform:uppercase;margin:3px 3px 0 0;color:#fff;text-shadow:0 1px 1px #0008}
-.sh{background:#facc15;color:#422006;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800;margin-left:4px}
-.rec{background:#16a34a;color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800;margin-left:4px}
-.preco{margin-left:auto;text-align:right;flex:none}
-.preco .v{font-size:18px;font-weight:800}
-.box3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.bx{border-radius:8px;padding:5px 8px;background:#1a0b1f;border:1px solid #4a2a55}
-.bx .l{font-size:10px;font-weight:800;text-transform:uppercase;color:#c4b5cf;letter-spacing:.4px}
-.bx .v{font-size:16px;font-weight:800}
-.bx.pot{background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:#fde68a;color:#422006}.bx.pot .l{color:#78350f}
-.bx.qua{background:linear-gradient(135deg,#d4d4d8,#a1a1aa);border-color:#e4e4e7;color:#18181b}.bx.qua .l{color:#3f3f46}
-.bx.ivs{background:linear-gradient(135deg,#4ade80,#16a34a);border-color:#86efac;color:#052e16}.bx.ivs .l{color:#14532d}
-.stats{background:#1a0b1f;border:1px solid #4a2a55;border-radius:8px;padding:6px 8px}
-.st{display:grid;grid-template-columns:44px 1fr 58px 40px;gap:6px;align-items:center;font-size:12px;line-height:18px}
+/* Time do Tracker: escolha quem trocar */
+.time{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;margin:6px 0 2px}
+.mb{display:flex;gap:8px;align-items:center;text-align:left;background:#1a0b1f;border:2px solid #4a2a55;border-radius:10px;padding:5px 8px;font-weight:400;color:#f4f4f5}
+.mb:hover{border-color:#8b4fd0}.mb.sel{border-color:#22c55e;background:#14532d66}
+.mb img{width:40px;height:40px;image-rendering:pixelated;flex:none}
+.mb .nm{font-weight:800;font-size:13px}.mb .ct{font-size:11px;color:#c4b5cf;line-height:1.35}
+.fraco{background:#b91c1c;color:#fff;border-radius:5px;padding:0 5px;font-size:10px;font-weight:800;margin-left:4px}
+.subst{background:#14532d55;border:1px solid #22c55e88;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13px;line-height:1.5}
+/* Lista */
+.tab{width:100%;border-collapse:collapse;table-layout:auto}
+.tab th{position:sticky;top:var(--topo,0px);z-index:2;background:#2a1532;color:#c4b5cf;font-size:11px;text-transform:uppercase;letter-spacing:.3px;font-weight:800;text-align:right;padding:6px 6px;border-bottom:1px solid #5b3768;cursor:pointer;white-space:nowrap;user-select:none}
+.tab th.l{text-align:left}.tab th.on{color:#facc15}
+.tab td{padding:3px 6px;border-bottom:1px solid #3b214566;text-align:right;white-space:nowrap;vertical-align:middle}
+.tab td.l{text-align:left;white-space:normal}
+.tab tr.o{cursor:pointer}.tab tr.o:hover td{background:#3b214566}
+.tab tr.top td{background:#14532d40}.tab tr.top td:first-child{box-shadow:inset 3px 0 #22c55e}
+.tab img.sp{width:36px;height:36px;image-rendering:pixelated;vertical-align:middle}
+.nome{font-weight:800}
+.tp{display:inline-block;border-radius:4px;padding:0 5px;font-size:9px;font-weight:800;text-transform:uppercase;margin-right:3px;color:#fff;text-shadow:0 1px 1px #0008}
+.sh{color:#facc15;font-weight:800}
+.rec{background:#16a34a;color:#fff;border-radius:5px;padding:0 5px;font-size:10px;font-weight:800;margin-left:4px}
+.pod{color:#facc15;font-weight:800}.hp{color:#f9a8d4;font-weight:700}.ivt{color:#4ade80;font-weight:700}
+.enc{display:inline-block;min-width:38px;font-weight:800}
+.bar{display:inline-block;width:46px;height:6px;background:#3b2145;border-radius:3px;vertical-align:middle;margin-left:4px;overflow:hidden}.bar i{display:block;height:6px;background:#22c55e}
+.preco{font-weight:800}
+.tab .ver{padding:3px 8px;font-size:12px}
+tr.det td{background:#1a0b1f;white-space:normal;text-align:left;padding:8px 10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 16px;margin-bottom:6px}
+.st{display:grid;grid-template-columns:48px 1fr 54px 52px;gap:6px;align-items:center;font-size:12px}
 .st .n{font-weight:800;color:#c4b5cf}.st .num{text-align:right;font-weight:700}.st .iv{font-size:11px;font-weight:800;color:#4ade80;text-align:right}
-.st .b{height:7px;background:#3b2145;border-radius:4px;overflow:hidden}.st .b i{display:block;height:7px;background:linear-gradient(90deg,#4ade80,#86efac);border-radius:4px}
+.st .b{height:6px;background:#3b2145;border-radius:3px;overflow:hidden}.st .b i{display:block;height:6px;background:linear-gradient(90deg,#4ade80,#86efac)}
 .st .rf{color:#fbbf24;font-size:10px;margin-left:2px}
-.nota{display:flex;align-items:center;gap:8px}.nota .v{font-size:20px;font-weight:900;color:#4ade80}
-.seg{display:flex;gap:2px;flex:1}.seg i{flex:1;height:6px;border-radius:2px;background:#3b2145}
-.mot{font-size:12px;color:#86efac;line-height:1.4}.fr{font-size:12px;color:#fca5a5;line-height:1.4}
-.ver{width:100%}
+.mot{color:#86efac}.fr{color:#fca5a5}
+.uso{font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px}.u-fisico{background:#7c2d12;color:#fed7aa}.u-especial{background:#1e3a8a;color:#bfdbfe}.u-misto{background:#4c1d95;color:#ddd6fe}
+.np{color:#4ade80;font-weight:900;font-size:14px}.st.x{opacity:.4}.st.x .iv{color:#a08aab}
+@media (max-width:820px){.c-q,.c-p,.c-n{display:none}}
+@media (max-width:520px){.c-u{display:none}}
+@media (max-width:620px){.c-iv,.c-hp{display:none}.tab img.sp{width:28px;height:28px}}
 </style></head><body><div class="wrap">
-<div class="topo"><p class="sub">Poder e status no PvP com a mesma conta do jogo. Só consulta: para comprar, use "Ver no jogo".</p>
+<div class="topo" id="topo"><p class="sub">Poder e status no PvP com a mesma conta do jogo. Só consulta: para comprar, use "Ver". Clique numa linha para ver os status.</p>
 <div class="barra">
 <input id="busca" placeholder="Nome do Pokémon" style="flex:1;min-width:130px">
 <select id="moeda"><option value="ambos">Gemas e coins</option><option value="orb">Só gemas</option><option value="gold">Só coins</option></select>
 <label>Preço de <input id="min" type="number" placeholder="0" style="width:70px"></label>
 <label>até <input id="max" type="number" placeholder="sem limite" style="width:90px"></label>
-<select id="ordem"><option value="rec">Recomendação</option><option value="poder">Ordenar por Poder</option><option value="tanque">Ordenar por tanque</option><option value="custo">Poder por preço</option><option value="preco">Mais barato</option></select>
 <label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
 <button id="ir">Buscar</button>
+<label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:120px"></label><button id="analisar" style="background:#27272a">Analisar</button>
 </div>
-<div class="barra"><label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:130px"></label><button id="analisar" style="background:#27272a">Analisar</button></div>
 <div id="status" class="mini"></div></div>
 <div id="analise"></div><div id="substitua"></div>
 <div id="lista"></div>
 </div>
 <script type="module">
-import { poderNoGinasio, nivelNoGinasio, statsNoGinasio, hpDeCombateGinasio } from '/jogo/shared/ginasios.mjs';
+import { poderNoGinasio, nivelNoGinasio, statsNoGinasio } from '/jogo/shared/ginasios.mjs';
 import { normalizarRefino } from '/jogo/shared/refino-stats.mjs';
 import { criarEspeciesMega, megaPorPokeId, especieBaseDaMega } from '/jogo/shared/megas.mjs';
+import { notaDePokemon } from '/jogo/shared/nota-pokemon.mjs';
+import { golpeTmElemental } from '/jogo/shared/tm-elemental.mjs';
 const $=id=>document.getElementById(id);
 const C={NORMAL:{ROCK:.5,GHOST:0,STEEL:.5},FIRE:{FIRE:.5,WATER:.5,GRASS:2,ICE:2,BUG:2,ROCK:.5,DRAGON:.5,STEEL:2},WATER:{FIRE:2,WATER:.5,GRASS:.5,GROUND:2,ROCK:2,DRAGON:.5},ELECTRIC:{WATER:2,ELECTRIC:.5,GRASS:.5,GROUND:0,FLYING:2,DRAGON:.5},GRASS:{FIRE:.5,WATER:2,GRASS:.5,POISON:.5,GROUND:2,FLYING:.5,BUG:.5,ROCK:2,DRAGON:.5,STEEL:.5},ICE:{FIRE:.5,WATER:.5,GRASS:2,ICE:.5,GROUND:2,FLYING:2,DRAGON:2,STEEL:.5},FIGHTING:{NORMAL:2,ICE:2,POISON:.5,FLYING:.5,PSYCHIC:.5,BUG:.5,ROCK:2,GHOST:0,DARK:2,STEEL:2,FAIRY:.5},POISON:{GRASS:2,POISON:.5,GROUND:.5,ROCK:.5,GHOST:.5,STEEL:0,FAIRY:2},GROUND:{FIRE:2,ELECTRIC:2,GRASS:.5,POISON:2,FLYING:0,BUG:.5,ROCK:2,STEEL:2},FLYING:{ELECTRIC:.5,GRASS:2,FIGHTING:2,BUG:2,ROCK:.5,STEEL:.5},PSYCHIC:{FIGHTING:2,POISON:2,PSYCHIC:.5,DARK:0,STEEL:.5},BUG:{FIRE:.5,GRASS:2,FIGHTING:.5,POISON:.5,FLYING:.5,PSYCHIC:2,GHOST:.5,DARK:2,STEEL:.5,FAIRY:.5},ROCK:{FIRE:2,ICE:2,FIGHTING:.5,GROUND:.5,FLYING:2,BUG:2,STEEL:.5},GHOST:{NORMAL:0,PSYCHIC:2,GHOST:2,DARK:.5},DRAGON:{DRAGON:2,STEEL:.5,FAIRY:0},DARK:{FIGHTING:.5,PSYCHIC:2,GHOST:2,DARK:.5,FAIRY:.5},STEEL:{FIRE:.5,WATER:.5,ELECTRIC:.5,ICE:2,ROCK:2,STEEL:.5,FAIRY:2},FAIRY:{FIRE:.5,FIGHTING:2,POISON:.5,DRAGON:2,DARK:2,STEEL:.5}};
-const W={WATER:3,FIGHTING:3,GRASS:2.5,FIRE:2.5,ROCK:2,GROUND:2,ICE:2,DARK:1.5,PSYCHIC:1.5,DRAGON:1,FLYING:1.5,POISON:1,STEEL:1};
+const W0={WATER:3,FIGHTING:3,GRASS:2.5,FIRE:2.5,ROCK:2,GROUND:2,ICE:2,DARK:1.5,PSYCHIC:1.5,DRAGON:1,FLYING:1.5,POISON:1,STEEL:1};
 const PT={NORMAL:'Normal',FIRE:'Fogo',WATER:'Água',ELECTRIC:'Elétrico',GRASS:'Planta',ICE:'Gelo',FIGHTING:'Lutador',POISON:'Veneno',GROUND:'Terra',FLYING:'Voador',PSYCHIC:'Psíquico',BUG:'Inseto',ROCK:'Pedra',GHOST:'Fantasma',DRAGON:'Dragão',DARK:'Sombrio',STEEL:'Aço',FAIRY:'Fada'};
-const ef=(a,ts)=>ts.reduce((m,t)=>m*(C[a][t]??1),1);
+const TC={NORMAL:'#9ca3af',FIRE:'#f97316',WATER:'#3b82f6',ELECTRIC:'#eab308',GRASS:'#22c55e',ICE:'#67e8f9',FIGHTING:'#b91c1c',POISON:'#a855f7',GROUND:'#ca8a04',FLYING:'#818cf8',PSYCHIC:'#ec4899',BUG:'#84cc16',ROCK:'#a16207',GHOST:'#6d28d9',DRAGON:'#4f46e5',DARK:'#44403c',STEEL:'#64748b',FAIRY:'#f9a8d4'};
+const ef=(a,ts)=>ts.reduce((m,t)=>m*(C[a]?.[t]??1),1);
 const esp=new Map(),porNome=new Map();
 const fmt=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1});
+const N=n=>new Intl.NumberFormat('pt-BR').format(n);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let _id=0;const _esp={};
 window.chrome?.webview?.addEventListener('message',e=>{const m=e.data;if(m&&_esp[m.id]){_esp[m.id](m);delete _esp[m.id]}});
 function pedir(pagina,busca,gemas){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
+async function api(path){const id=++_id;const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'api',id,path});setTimeout(()=>falha(new Error('o app não respondeu')),20000)});if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)}
+async function nickDoApp(){const id=++_id;try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'nick',id});setTimeout(()=>falha(),8000)});return m.corpo||''}catch{return ''}}
 async function carregarEspecies(){for(const f of ['creatures','creatures-novos','creatures-formas']){try{const j=await (await fetch(`/jogo/assets/${f}.json`)).json();for(const c of j.creatures??[]){if(!esp.has(c.pokeId))esp.set(c.pokeId,c);const k=String(c.name).toLowerCase();if(!porNome.has(k))porNome.set(k,c)}}catch{}}
   try{for(const m of criarEspeciesMega([...esp.values()])){if(!esp.has(m.pokeId))esp.set(m.pokeId,m);const k=String(m.name).toLowerCase();if(!porNome.has(k))porNome.set(k,m)}}catch(err){console.warn(err)}}
-function espMega(id){id=Number(id);const m=megaPorPokeId(id);if(!m)return null;const pronta=esp.get(id);if(pronta)return {...pronta,baseId:Number(especieBaseDaMega(m))};const b=esp.get(Number(especieBaseDaMega(m)))??{};
-  return {...b,pokeId:id,name:m.nome,type1:m.tipos[0],type2:m.tipos[1]??null,baseHp:m.bases.hp,baseAtk:m.bases.atk,baseDef:m.bases.def,baseSpAtk:m.bases.spAtk,baseSpDef:m.bases.spDef,baseSpeed:m.bases.speed,baseId:Number(especieBaseDaMega(m))}}
+function baseDe(id){id=Number(id);try{const m=megaPorPokeId(id);if(m)return Number(especieBaseDaMega(m))}catch{}return null}
+function espMega(id){id=Number(id);let m=null;try{m=megaPorPokeId(id)}catch{}if(!m)return null;const pronta=esp.get(id);if(pronta)return {...pronta,baseId:baseDe(id)};const b=esp.get(baseDe(id))??{};
+  return {...b,pokeId:id,name:m.nome,type1:m.tipos[0],type2:m.tipos[1]??null,baseHp:m.bases.hp,baseAtk:m.bases.atk,baseDef:m.bases.def,baseSpAtk:m.bases.spAtk,baseSpDef:m.bases.spDef,baseSpeed:m.bases.speed,baseId:baseDe(id)}}
 const ficha=a=>a.ficha??a.pokemon??a;
+// Quais golpes ele usa no PvP: todos os que já aprendeu (mais a TM elemental), cada um pesando o dano por segundo
+// (power ÷ recarga). Se uma categoria dá menos de 15% do dano, o status dela não serve para nada no PvP.
+const CORTE_USO=0.15;
+function usoDeAtaque(pk,e){
+  const nv=Math.floor(nivelNoGinasio(Number(pk.level)||1));
+  const gs=(e?.attacks??[]).filter(g=>(g.learnLevel??1)<=nv&&(g.power??0)>0);
+  const tm=pk.tmElemental??pk.tm_elemental;if(tm)try{gs.push(golpeTmElemental(tm,pk.tmFisico===true,{pvp:true,inicial:pk.zmoveInicial===true}))}catch{}
+  let f=0,s=0;for(const g of gs){const v=g.power/Math.max(400,g.cooldownMs??2000);if(g.category==='SPECIAL')s+=v;else f+=v}
+  if(!f&&!s)return {pf:0.5,usa:'misto',semGolpes:true}; // sem a lista de golpes: não corta ATK nem SP.ATK
+  const pf=f/(f+s);
+  return {pf,usa:pf>=1-CORTE_USO?'fisico':pf<=CORTE_USO?'especial':'misto'};
+}
+const ROT_USO={fisico:'Físico',especial:'Especial',misto:'Misto'};
+// Nota PvP: a mesma conta de nota do jogo, mas com o IV que não serve no PvP valendo 1 (o mínimo).
+// VEL não conta no PvP; ATK não conta para quem só usa golpe especial; SP.ATK não conta para quem só usa físico.
+function notaPvpDe(pk,e,uso,ivs){
+  if(!e||!ivs)return null;const v={...ivs,speed:1};if(uso.usa==='fisico')v.spAtk=1;if(uso.usa==='especial')v.atk=1;
+  try{return notaDePokemon({...pk,ivs:v,iv:Object.values(v).reduce((s,b)=>s+(Number(b)||0),0)},e)}catch(err){console.warn(err);return null}
+}
+const totBase=e=>e.baseHp+e.baseAtk+e.baseDef+e.baseSpAtk+e.baseSpDef+e.baseSpeed;
 function avaliar(a){
-  const pk=ficha(a);const nomeAnc=String(pk.nome??pk.name??'').toLowerCase();let aprox=false;let e=espMega(pk.speciesId??pk.especieId??pk.pokeId)??esp.get(Number(pk.speciesId??pk.especieId??pk.pokeId))??espMega(pk.speciesId??pk.especieId??pk.pokeId)??porNome.get(nomeAnc);
+  const pk=ficha(a);const nomeAnc=String(pk.nome??pk.name??'').toLowerCase();let aprox=false;const sid=pk.speciesId??pk.especieId??pk.pokeId;
+  let e=espMega(sid)??esp.get(Number(sid))??porNome.get(nomeAnc);
   if(!e){const base=nomeAnc.replace(/^(mega|brave|furious|alolan|galarian|hisuian|paldean|shadow|primal)\s+/,'');e=porNome.get(base);aprox=!!e}
   const ts=e?[e.type1,e.type2].filter(Boolean):(pk.tipos??[]);
   let poder=0;const soma=Number(pk.iv??pk.ivTotal);const pkc=(!pk.ivs&&soma>0)?{...pk,ivs:Object.fromEntries(['hp','atk','def','spAtk','spDef','speed'].map(k=>[k,soma/6]))}:pk;try{poder=e?poderNoGinasio(pkc,e):0}catch(err){console.warn(err)}
   let stats=null;try{stats=e?statsNoGinasio(pkc,e):null}catch{}const ivEstimado=!pk.ivs&&soma>0;
   const nivelConta=pk.level?Math.floor(nivelNoGinasio(Number(pk.level))):null;
+  // HP de combate: o servidor manda pronto (é o número que a ficha do jogo mostra); não dá para calcular aqui.
+  const hp=Number(pk.maxHp??pk.hpMax)||0;
   let tanque=0,fracos=[];
-  if(e){const dr=Object.entries(W).reduce((s,[t,w])=>s+w*ef(t,ts),0)/Object.values(W).reduce((a,b)=>a+b,0);
-    const tot=e.baseHp+e.baseAtk+e.baseDef+e.baseSpAtk+e.baseSpDef+e.baseSpeed;
-    tanque=Math.round(poder*((e.baseHp+e.baseDef+e.baseSpDef)/tot*2)/dr);
-    fracos=Object.keys(W).filter(t=>ef(t,ts)>1).map(t=>PT[t]+(ef(t,ts)>2?' 4×':''));}
+  if(e){const dr=Object.entries(W0).reduce((s,[t,w])=>s+w*ef(t,ts),0)/Object.values(W0).reduce((a,b)=>a+b,0);
+    tanque=Math.round(poder*((e.baseHp+e.baseDef+e.baseSpDef)/totBase(e)*2)/dr);
+    fracos=Object.keys(W0).filter(t=>ef(t,ts)>1).map(t=>PT[t]+(ef(t,ts)>2?' 4×':''));}
   const preco=Number(a.preco)||0;const moeda=a.__moeda??((a.moeda==='gold'||a.moeda==='coins')?'gold':'orb');
-  const r0={a,pk,e,ts,poder,stats,ivEstimado,aprox,nivelConta,tanque,fracos,preco,moeda,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
+  const ivs=pk.ivs,ivSoma=ivs?Object.values(ivs).reduce((s,b)=>s+(Number(b)||0),0):(soma||null);
+  const uso=usoDeAtaque(pk,e);const notaPvp=notaPvpDe(pk,e,uso,pkc.ivs);
+  const notaJogo=pk.nota!=null?Number(pk.nota):(e&&pkc.ivs?(()=>{try{return notaDePokemon(pkc,e)}catch{return null}})():null);
+  const r0={a,pk,e,ts,poder,stats,ivEstimado,ivSoma,aprox,nivelConta,hp,tanque,fracos,preco,moeda,uso,notaPvp,notaJogo,custo:preco>0?poder/preco:0};return {...r0,...recomendar(r0)};
 }
 let todas=[];
 let A=null; // análise do Tracker
-const tiposDe=id=>{const e=esp.get(Number(id));return e?[e.type1,e.type2].filter(Boolean):[]};
+const tiposDe=id=>{const e=espMega(id)??esp.get(Number(id));return e?[e.type1,e.type2].filter(Boolean):[]};
 async function analisar(){
   const nick=$('nick').value.trim();if(!nick){$('analise').innerHTML='';A=null;return}
   localStorage.setItem('ti-mercado-nick',nick);
@@ -105,14 +146,13 @@ async function analisar(){
     const ps=d.partidas??[];if(!ps.length)throw new Error('o Tracker não tem partidas recentes desse nick');
     // Cair é normal (quase nunca os 5 saem vivos). O elo mais fraco é quem menos CONTRIBUI:
     // fatia do dano do time, fatia do dano que segurou pelo time e fatia dos abates; derrotas pesam mais.
-    // Tanque que cai segurando muito dano está fazendo o papel dele; só é penalizado quem cai sem atacar e sem segurar quase nada.
     const time=(ps[0].eu?.pks??[]);const meus={};
     for(const p of ps){const pks=p.eu?.pks??[];const soma=c=>pks.reduce((a,k)=>a+(k[c]||0),0)||1;const tD=soma('dano'),tR=soma('recebido'),tA=soma('abates');const w=p.venci?1:1.5;
-      for(const k of pks){const m=meus[k.id]??={id:k.id,nome:k.nome,n:0,w:0,v:0,dano:0,rec:0,ab:0,inuteis:0};
+      for(const k of pks){const m=meus[k.id]??={id:k.id,nome:k.nome,n:0,w:0,v:0,dano:0,rec:0,ab:0,inuteis:0,hp:0};
         const inutil=k.caiu&&!(k.golpes>0)&&(k.recebido||0)/tR<0.15;const v=(k.dano||0)/tD+0.7*(k.recebido||0)/tR+0.5*(k.abates||0)/tA-(inutil?0.3:0);
-        m.n++;m.w+=w;m.v+=w*v;m.dano+=(k.dano||0)/tD;m.rec+=(k.recebido||0)/tR;m.ab+=k.abates||0;m.inuteis+=inutil?1:0}}
-    const noTime=time.map(k=>meus[k.id]).filter(Boolean);
-    const fraco=noTime.map(m=>({...m,s:m.v/m.w,fd:m.dano/m.n,fr:m.rec/m.n,am:m.ab/m.n,pi:m.inuteis/m.n})).sort((a,b)=>a.s-b.s)[0];
+        m.n++;m.w+=w;m.v+=w*v;m.dano+=(k.dano||0)/tD;m.rec+=(k.recebido||0)/tR;m.ab+=k.abates||0;m.inuteis+=inutil?1:0;if(k.caiu)m.hp=Math.max(m.hp,k.recebido||0)}}
+    const membros=time.map(k=>{const m=meus[k.id];return m?{...m,nivel:k.nivel,shiny:!!k.shiny,ts:tiposDe(k.id),s:m.v/m.w,fd:m.dano/m.n,fr:m.rec/m.n,am:m.ab/m.n,pi:m.inuteis/m.n}:null}).filter(Boolean);
+    const fraco=[...membros].sort((a,b)=>a.s-b.s)[0];
     // Tipos que mais te batem: dano dos inimigos nas derrotas + counters do Tracker.
     const Wt={};const add=(ts,w)=>{for(const t of ts)Wt[t]=(Wt[t]??0)+w/ts.length};
     const ameacas=[];
@@ -120,70 +160,104 @@ async function analisar(){
     const totDano=Object.values(Wt).reduce((a,b)=>a+b,0)||1;
     for(const c of d.counters??[]){const w=totDano*0.15*(c.partidas||0)*(1-(c.winrate||0))/Math.max(1,...(d.counters??[]).map(x=>x.partidas||1));add(c.tipos??[],w);ameacas.push({ts:c.tipos??[],w})}
     const tot=Object.values(Wt).reduce((a,b)=>a+b,0)||1;for(const k in Wt)Wt[k]/=tot;
-    const top=Object.entries(Wt).sort((a,b)=>b[1]-a[1]);
-    A={nick,fraco,Wt,ameacas,noTime:new Set(time.map(k=>k.id)),vit:ps.filter(p=>p.venci).length,n:ps.length,counters:(d.counters??[]).slice(0,4)};
-    $('analise').innerHTML=`<div class="anl"><b>Análise de ${d.jogador?.nick??nick}</b> · ${A.vit}/${A.n} vitórias nas últimas partidas${d.rank?.rotulo?' · '+d.rank.rotulo:''}<br>
-Elo mais fraco do time: <b>${fraco?.nome??'?'}</b>${fraco?` (menor contribuição: faz ${Math.round(fraco.fd*100)}% do dano do time, segura ${Math.round(fraco.fr*100)}% do dano recebido, ${fraco.am.toFixed(1).replace('.',',')} abates por partida${fraco.pi>0.15?`, cai sem atacar em ${Math.round(fraco.pi*100)}% das partidas`:''})`:''}<br>
-Tipos que mais te derrubam: ${top.slice(0,6).map(([t,w])=>`<span class="tag">${PT[t]??t} ${Math.round(w*100)}%</span>`).join('')}<br>
-Quem mais te vence: ${A.counters.map(c=>`<span class="tag">${c.nome} ${Math.round((1-c.winrate)*100)}%</span>`).join('')}<br>
-<span class="mini">A recomendação favorece quem resiste a esses tipos e bate forte nesses Pokémon, pesando o Poder no PvP. Ordene por "Recomendação".</span></div>`;
+    A={nick:d.jogador?.nick??nick,rank:d.rank?.rotulo??'',membros,fraco:fraco?.id,alvo:fraco?.id,Wt,ameacas,vit:ps.filter(p=>p.venci).length,n:ps.length,counters:(d.counters??[]).slice(0,4)};
+    pintarAnalise();
     todas=todas.map(x=>avaliar(x.a));pintar();
-  }catch(e){A=null;$('analise').innerHTML=`<div class="aviso">Não deu para analisar: ${String(e.message??e)}</div>`}
+  }catch(e){A=null;$('analise').innerHTML=`<div class="aviso">Não deu para analisar: ${esc(e.message??e)}</div>`;$('substitua').innerHTML=''}
 }
-async function api(path){const id=++_id;const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'api',id,path});setTimeout(()=>falha(new Error('o app não respondeu')),20000)});if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)}
-async function nickDoApp(){const id=++_id;try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'nick',id});setTimeout(()=>falha(),8000)});return m.corpo||''}catch{return ''}}
+function spriteId(id,shiny){id=Number(id);let sid=baseDe(id)??id;if(sid>10000){const n=(esp.get(sid)?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,'');sid=[...esp.values()].find(c=>c.name===n)?.pokeId||sid}
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shiny?'shiny/':''}${sid}.png`}
+const tipos=ts=>ts.map(t=>`<span class="tp" style="background:${TC[t]??'#555'}">${PT[t]??t}</span>`).join('');
+const pct=v=>Math.round(v*100)+'%';
+function pintarAnalise(){
+  if(!A){$('analise').innerHTML='';return}
+  const top=Object.entries(A.Wt).sort((a,b)=>b[1]-a[1]);
+  $('analise').innerHTML=`<div class="anl"><b>${esc(A.nick)}</b> · ${A.vit}/${A.n} vitórias nas últimas partidas${A.rank?' · '+esc(A.rank):''}
+ · Tipos que mais te derrubam: ${top.slice(0,5).map(([t,w])=>`<span class="tag">${PT[t]??t} ${pct(w)}</span>`).join('')}
+${A.counters.length?` · Quem mais te vence: ${A.counters.map(c=>`<span class="tag">${esc(c.nome)} ${pct(1-c.winrate)}</span>`).join('')}`:''}
+<div class="mini" style="margin-top:4px">Escolha qual dos seus 5 você quer trocar. O Mercado recomenda quem faz o papel dele melhor, cobre as fraquezas dos outros 4 e aguenta os tipos que mais te derrubam.</div>
+<div class="time">${A.membros.map(m=>`<button class="mb${m.id===A.alvo?' sel':''}" data-alvo="${m.id}" title="Contribuição média por partida (${m.n} partidas)">
+<img src="${spriteId(m.id,m.shiny)}" onerror="this.style.visibility='hidden'"><span><span class="nm">${esc(m.nome)}</span>${m.id===A.fraco?'<span class="fraco">ELO FRACO</span>':''}<br>
+<span class="ct">Nv ${N(m.nivel??0)} · ${tipos(m.ts)}<br>dano ${pct(m.fd)} · segura ${pct(m.fr)} · ${m.am.toFixed(1).replace('.',',')} abates${m.pi>0.15?` · cai sem atacar ${pct(m.pi)}`:''}</span></span></button>`).join('')}</div></div>`;
+}
+// Quanto este anúncio serve para ocupar a vaga do pokémon escolhido.
 function recomendar(x){
   if(!A||!x.e)return {rec:0,motivo:''};
+  const alvo=A.membros.find(m=>m.id===A.alvo);const resto=A.membros.filter(m=>m.id!==A.alvo);
   const W=A.Wt;const dr=Object.entries(W).reduce((s,[t,w])=>s+w*ef(t,x.ts),0)||1;
-  const tot=x.e.baseHp+x.e.baseAtk+x.e.baseDef+x.e.baseSpAtk+x.e.baseSpDef+x.e.baseSpeed;
   const somaW=A.ameacas.reduce((a,b)=>a+b.w,0)||1;
-  const ataque=A.ameacas.reduce((s,a)=>s+a.w*Math.max(...x.ts.map(t=>ef(t,a.ts))),0)/somaW;
-  const rec=Math.round(x.poder*((x.e.baseHp+x.e.baseDef+x.e.baseSpDef)/tot*2)/dr*(0.6+0.4*ataque)*(A.noTime.has(x.e.pokeId)?0.5:1));
+  const ataque=x.ts.length?A.ameacas.reduce((s,a)=>s+a.w*Math.max(...x.ts.map(t=>ef(t,a.ts))),0)/somaW:1;
+  // Papel: se o escolhido segura mais do que bate, a vaga é de tanque; senão, de dano.
+  const tot=totBase(x.e);const bulk=(x.e.baseHp+x.e.baseDef+x.e.baseSpDef)/tot,off=(Math.max(x.e.baseAtk,x.e.baseSpAtk)+x.e.baseSpeed)/tot;
+  const tq=alvo?alvo.fr/((alvo.fr+alvo.fd)||1):0.5;const papel=tq*bulk*2+(1-tq)*off*2.4;
+  // Cobertura: resistir ao que os outros 4 tomam 2× sobe; repetir a fraqueza deles desce.
+  const fr={};for(const m of resto)for(const t of Object.keys(C))if(ef(t,m.ts)>1)fr[t]=(fr[t]??0)+1;
+  let sin=1;const cobre=[],repete=[];for(const [t,n] of Object.entries(fr)){const f=ef(t,x.ts);if(f<1){sin+=0.05*n;if(n>=2)cobre.push(PT[t])}else if(f>1){sin-=0.06*n;if(n>=2)repete.push(PT[t])}}
+  sin=Math.min(1.5,Math.max(0.55,sin));
+  const nomeBase=n=>String(n??'').toLowerCase().replace(/^(mega|brave|furious|alolan|galarian|hisuian|paldean|shadow|primal)\s+/,'').replace(/\s+[xy]$/,'');
+  const jaTem=resto.some(m=>nomeBase(m.nome)===nomeBase(x.e.name));const mesmo=alvo&&nomeBase(alvo.nome)===nomeBase(x.e.name);
+  const rec=Math.round(x.poder*papel/dr*(0.6+0.4*ataque)*sin*(jaTem?0.3:mesmo?0.7:1));
   const res=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(([t])=>ef(t,x.ts)<1).map(([t])=>PT[t]);
-  const leva=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(([t])=>ef(t,x.ts)>1).map(([t])=>PT[t]);
-  const motivo=(res.length?'Resiste a '+res.join(', '):'')+(leva.length?(res.length?' · ':'')+'leva 2× de '+leva.join(', '):'')+(ataque>1.15?' · bate forte nos seus counters':'');
+  const motivo=[tq>0.55?(bulk>0.5?'bom tanque para a vaga':''):(off>0.45?'bom de dano para a vaga':''),
+    cobre.length?'cobre '+cobre.join(', ')+' que o resto do time leva 2×':'',
+    res.length?'resiste a '+res.join(', '):'',
+    ataque>1.15?'bate forte nos seus counters':'',
+    repete.length?'⚠ repete a fraqueza do time a '+repete.join(', '):'',
+    jaTem?'⚠ você já tem essa espécie no time':''].filter(Boolean).join(' · ');
   return {rec,motivo};
 }
+let ordem='rec',desc=true,aberto=null;
+const COLS=[['l','Pokémon','nome'],['','Nv','nivel'],['','⚔ Poder PvP','poder'],['c-hp','❤ HP','hp'],['c-iv','IV','iv'],['c-q','Qual.','qual'],['c-p','Pot.','pot'],['c-u','Usa','uso'],['','Nota PvP','notaPvp'],['c-n','Nota jogo','nota'],['','Encaixe','rec'],['','Preço','preco'],['','','']];
+const chave={nome:x=>(x.e?.name??x.pk.nome??'').toLowerCase(),nivel:x=>x.pk.level??0,poder:x=>x.poder,hp:x=>x.hp,iv:x=>x.ivSoma??-1,qual:x=>Number(x.pk.quality)||0,pot:x=>Number(x.pk.potencia)||0,nota:x=>x.notaJogo??-1,notaPvp:x=>x.notaPvp??-1,uso:x=>x.uso.pf,rec:x=>x.rec,preco:x=>x.preco};
 function pintar(){
   const nomeMoeda=x=>x.moeda==='gold'?'coins':'gemas';
-  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity,o=$('ordem').value;
-  // Preço e poder por preço só se comparam na mesma moeda: gemas primeiro, depois coins.
+  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity;
+  // Preço só se compara na mesma moeda: gemas primeiro, depois coins.
   const mesma=(p,q)=>p.moeda===q.moeda?0:p.moeda==='orb'?-1:1;
-  const L=todas.filter(x=>x.preco>=min&&x.preco<=max).sort((p,q)=>o==='rec'?q.rec-p.rec:o==='tanque'?q.tanque-p.tanque:o==='custo'?(mesma(p,q)||q.custo-p.custo):o==='preco'?(mesma(p,q)||p.preco-q.preco):q.poder-p.poder);
-  const mp=Math.max(1,...L.map(x=>x.poder)),mt=Math.max(1,...L.map(x=>x.tanque));const ordRec=A?[...L].filter(x=>x.rec>0).sort((p,q)=>q.rec-p.rec):[];const top3=new Set(ordRec.slice(0,3));
-  const m1=ordRec[0];$('substitua').innerHTML=A?.fraco&&m1?`<div class="subst">🔁 <b>Substitua o ${A.fraco.nome} por ${m1.e?.name??m1.pk.nome}${m1.pk.shiny?' ✨':''}</b> (Nv ${m1.pk.level}, ⚔ ${fmt.format(m1.poder)}, ${new Intl.NumberFormat('pt-BR').format(m1.preco)} ${nomeMoeda(m1)}).<div class="mini" style="margin-top:4px">${m1.motivo||''}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')).join(', ')}`:''}</div> <button class="ver" style="margin-top:8px" data-anuncio="${m1.a.id}">Ver no jogo</button></div>`:'';
-    $('lista').innerHTML=L.length?`<div class="grade">${L.map(x=>cartao(x,top3,nomeMoeda)).join('')}</div>`:'<div class="aviso">Nenhuma oferta nesse filtro.</div>';
+  const k=chave[ordem]??chave.poder;const sinal=desc?-1:1;
+  const L=todas.filter(x=>x.preco>=min&&x.preco<=max).sort((p,q)=>(ordem==='preco'?mesma(p,q):0)||(k(p)>k(q)?1:k(p)<k(q)?-1:0)*sinal||q.poder-p.poder);
+  const ordRec=A?todas.filter(x=>x.preco>=min&&x.preco<=max&&x.rec>0).sort((p,q)=>q.rec-p.rec):[];const top3=new Set(ordRec.slice(0,3));const mr=ordRec[0]?.rec||1;
+  const alvo=A?.membros.find(m=>m.id===A.alvo);const m1=ordRec[0];
+  $('substitua').innerHTML=alvo&&m1?`<div class="subst">🔁 <b>Para o lugar do ${esc(alvo.nome)}: ${esc(m1.e?.name??m1.pk.nome)}${m1.pk.shiny?' ✨':''}</b> (Nv ${N(m1.pk.level??0)}, ⚔ ${fmt.format(m1.poder)}, ${N(m1.preco)} ${nomeMoeda(m1)}) <button class="ver" data-anuncio="${m1.a.id}">Ver no jogo</button>
+<div class="mini">${esc(m1.motivo)}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>esc(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')+` (${N(x.preco)} ${nomeMoeda(x)})`).join(', ')}`:''}</div></div>`:'';
+  if(!L.length){$('lista').innerHTML='<div class="aviso">Nenhuma oferta nesse filtro.</div>';return}
+  $('lista').innerHTML=`<table class="tab"><thead><tr>${COLS.map(([c,t,o])=>`<th class="${c}${o===ordem?' on':''}"${o?` data-ord="${o}"`:''}>${t}${o===ordem?(desc?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>${L.map(x=>linha(x,top3,mr,nomeMoeda)).join('')}</tbody></table>`;
+  document.documentElement.style.setProperty('--topo',$('topo').offsetHeight+'px');
 }
-const TC={NORMAL:'#9ca3af',FIRE:'#f97316',WATER:'#3b82f6',ELECTRIC:'#eab308',GRASS:'#22c55e',ICE:'#67e8f9',FIGHTING:'#b91c1c',POISON:'#a855f7',GROUND:'#ca8a04',FLYING:'#818cf8',PSYCHIC:'#ec4899',BUG:'#84cc16',ROCK:'#a16207',GHOST:'#6d28d9',DRAGON:'#4f46e5',DARK:'#44403c',STEEL:'#64748b',FAIRY:'#f9a8d4'};
-const N=n=>new Intl.NumberFormat('pt-BR').format(n);
-function sprite(x){const id=x.e?.baseId??x.e?.pokeId??x.pk.speciesId;let sid=id;if(id>10000){const base=(x.e?.name??'').replace(/^(Mega|Brave|Furious|Alolan|Galarian|Hisuian)\s+/,'');sid=[...esp.values()].find(c=>c.name===base)?.pokeId||id}
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.pk.shiny?'shiny/':''}${sid}.png`}
-function cartao(x,top3,nomeMoeda){
-  const pk=x.pk,nome=x.e?.name??pk.nome??('#'+(pk.speciesId??'?'));const ehTop=top3.has(x);
-  const ivs=pk.ivs,ivSoma=ivs?Object.values(ivs).reduce((a,b)=>a+(Number(b)||0),0):Number(pk.iv??pk.ivTotal)||null;
-  let rf={};try{rf=normalizarRefino(pk.refino)}catch{}
-  const linhas=x.stats?[['HP','hp'],['ATK','atk'],['DEF','def'],['SP.ATK','spAtk'],['SP.DEF','spDef'],['SPD','speed']].map(([n,k])=>[n,x.stats[k],ivs?.[k]??(x.ivEstimado?Math.round(ivSoma/6):null),rf?.[k]||0]):[];
+function linha(x,top3,mr,nomeMoeda){
+  const pk=x.pk,nome=x.e?.name??pk.nome??('#'+(pk.speciesId??'?'));const ehTop=top3.has(x);const id=x.a.id;
+  const nota=x.notaJogo;const f2=v=>v.toFixed(2).replace('.',',');const perde=nota!=null&&x.notaPvp!=null?nota-x.notaPvp:0;const enc=A&&x.rec>0?Math.round(x.rec/mr*100):null;
+  let h=`<tr class="o${ehTop?' top':''}" data-abrir="${id}" title="${esc(x.motivo||'Clique para ver os status')}">
+<td class="l"><img class="sp" src="${spriteId(x.e?.pokeId??pk.speciesId,pk.shiny)}" loading="lazy" onerror="this.style.visibility='hidden'"> <span class="nome">${esc(nome)}</span>${pk.shiny?' <span class="sh">✨</span>':''}${ehTop?'<span class="rec">RECOMENDADO</span>':''}<br>${tipos(x.ts)}</td>
+<td>${N(pk.level??0)}</td>
+<td class="pod">${x.poder?fmt.format(x.poder):'?'}${x.aprox?'*':''}<div class="r">conta Nv ${x.nivelConta??'?'}</div></td>
+<td class="c-hp hp">${x.hp?N(x.hp):'—'}</td>
+<td class="c-iv ivt">${x.ivSoma??'?'}</td>
+<td class="c-q">${pk.quality!=null?Number(pk.quality).toFixed(3).replace('.',','):'?'}</td>
+<td class="c-p">P${pk.potencia??'?'}</td>
+<td class="c-u"><span class="uso u-${x.uso.usa}" title="${Math.round(x.uso.pf*100)}% do dano dos golpes é físico">${ROT_USO[x.uso.usa]}</span></td>
+<td class="np" title="Nota do jogo refeita com VEL${x.uso.usa==='fisico'?' e SP.ATK':x.uso.usa==='especial'?' e ATK':''} valendo IV 1, porque não servem no PvP${x.ivEstimado?' · IVs estimados: o anúncio só traz o total':''}">${x.notaPvp!=null?f2(x.notaPvp)+(x.ivEstimado?'~':''):'—'}</td>
+<td class="c-n">${nota!=null?f2(nota):'—'}${perde>=0.3?`<div class="r">−${f2(perde)} no PvP</div>`:''}</td>
+<td>${enc!=null?`<span class="enc">${enc}%</span><span class="bar"><i style="width:${enc}%"></i></span>`:'<span class="r">analise o Tracker</span>'}</td>
+<td class="preco">${x.moeda==='gold'?'🪙':'💎'} ${N(x.preco)}${x.a.qtd>1?`<div class="r">${x.a.qtd} un.</div>`:''}</td>
+<td><button class="ver" data-anuncio="${id}" title="Abre este anúncio no mercado do jogo (só abre, não compra)">Ver</button></td></tr>`;
+  if(aberto===Number(id))h+=`<tr class="det"><td colspan="${COLS.length}">${detalhe(x)}</td></tr>`;
+  return h;
+}
+function detalhe(x){
+  const pk=x.pk;let rf={};try{rf=normalizarRefino(pk.refino)}catch{}
+  const linhas=x.stats?[['HP','hp'],['ATK','atk'],['DEF','def'],['SP.ATK','spAtk'],['SP.DEF','spDef'],['SPD','speed']].map(([n,k])=>[n,x.stats[k],pk.ivs?.[k]??(x.ivEstimado?Math.round(x.ivSoma/6):null),rf?.[k]||0]):[];
   const mx=Math.max(1,...linhas.map(l=>l[1]));
-  const nota=pk.nota!=null?Number(pk.nota):null;
-  return `<div class="card${ehTop?' top':''}">
-<div class="cab"><img src="${sprite(x)}" onerror="this.style.visibility='hidden'">
-<div style="min-width:0"><div class="nome">${nome}${pk.shiny?'<span class="sh">✨ SHINY</span>':''}${ehTop?'<span class="rec">RECOMENDADO</span>':''}</div>
-<div><span class="pill">Nv ${N(pk.level??0)}</span>${x.ts.map(t=>`<span class="tp" style="background:${TC[t]??'#555'}">${PT[t]??t}</span>`).join('')}</div>
-${ehTop&&A?.fraco?`<div class="mot">🔁 Substitua o ${A.fraco.nome} por este</div>`:''}</div>
-<div class="preco"><div class="v">${x.moeda==='gold'?'🪙':'💎'} ${N(x.preco)}</div><div class="r">${nomeMoeda(x)}${x.a.qtd>1?' · '+x.a.qtd+' un.':''}</div></div></div>
-<div class="box3"><div class="bx pot"><div class="l">Potência</div><div class="v">P${pk.potencia??'?'}</div></div>
-<div class="bx qua"><div class="l">Qualidade</div><div class="v">${pk.quality!=null?Number(pk.quality).toFixed(3).replace('.',','):'?'}</div></div>
-<div class="bx ivs"><div class="l">IV somado</div><div class="v">${ivSoma??'?'}<span style="font-size:11px">/192</span></div></div></div>
-<div class="box3"><div class="bx"><div class="l">Poder no PvP</div><div class="v">⚔ ${x.poder?fmt.format(x.poder):'?'}</div><div class="r">${x.nivelConta?'conta como Nv '+x.nivelConta:''}${x.aprox?' · forma estimada':''}</div></div>
-<div class="bx"><div class="l">HP no PvP</div><div class="v" style="color:#f9a8d4">${x.stats?N(hpDeCombateGinasio(x.stats.hp)):'?'}</div></div>
-<div class="bx"><div class="l">Tanque</div><div class="v" style="color:#4ade80">${fmt.format(x.tanque)}</div></div></div>
-${linhas.length?`<div class="stats" title="Status no PvP (no nível que conta na arena)${x.ivEstimado?' · IVs estimados: o anúncio só traz o total':''}">${linhas.map(([n,v,iv,rfv])=>`<div class="st"><span class="n">${n}</span><span class="b"><i style="width:${Math.round(v/mx*100)}%"></i></span><span class="num">${N(v)}</span><span class="iv">${iv!=null?'IV '+iv:''}${rfv?`<span class="rf">+${rfv}</span>`:''}</span></div>`).join('')}</div>`:''}
-${nota!=null?`<div class="nota"><span class="v">${nota.toFixed(2).replace('.',',')}</span><span class="r">/10</span><div class="seg">${Array.from({length:10},(_,i)=>`<i style="background:${i<Math.round(nota)?['#9ca3af','#ef4444','#ef4444','#f97316','#4ade80','#4ade80','#22c55e','#22c55e','#a855f7','#facc15'][i]:'#3b2145'}"></i>`).join('')}</div></div>`:''}
-${x.motivo?`<div class="mot">${x.motivo}</div>`:''}<div class="fr">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div>
-<button class="ver" data-anuncio="${x.a.id}" title="Abre este anúncio no mercado do jogo (só abre, não compra)">Ver no jogo</button></div>`;
+  const inutil=k=>k==='SPD'||(k==='SP.ATK'&&x.uso.usa==='fisico')||(k==='ATK'&&x.uso.usa==='especial');
+  const pf=Math.round(x.uso.pf*100);
+  const usoTxt=x.uso.usa==='fisico'?`Usa golpes físicos (${pf}% do dano): SP.ATK e VEL não contam no PvP.`:x.uso.usa==='especial'?`Usa golpes especiais (${100-pf}% do dano): ATK e VEL não contam no PvP.`:`Usa os dois (${pf}% físico, ${100-pf}% especial): ATK e SP.ATK contam; só VEL não conta.`;
+  return `<div style="margin-bottom:6px"><b>${usoTxt}</b>${x.notaPvp!=null&&x.notaJogo!=null?` Nota PvP <b class="np">${x.notaPvp.toFixed(2).replace('.',',')}</b> (no jogo ${x.notaJogo.toFixed(2).replace('.',',')}).`:''}</div>
+${linhas.length?`<div class="stats" title="Status no nível que conta no PvP${x.ivEstimado?' · IVs estimados: o anúncio só traz o total':''}">${linhas.map(([n,v,iv,rfv])=>`<div class="st${inutil(n)?' x':''}"${inutil(n)?' title="Não conta no PvP: na Nota PvP este IV vale 1"':''}><span class="n">${n}</span><span class="b"><i style="width:${Math.round(v/mx*100)}%"></i></span><span class="num">${N(v)}</span><span class="iv">${iv!=null?'IV '+iv:''}${rfv?`<span class="rf">+${rfv}</span>`:''}</span></div>`).join('')}</div>`:''}
+<div>${x.hp?`HP de combate ${N(x.hp)} (o mesmo da ficha do jogo) · `:''}Tanque ${fmt.format(x.tanque)}${x.aprox?' · * forma estimada pela espécie base':''}</div>
+${x.motivo?`<div class="mot">${esc(x.motivo)}</div>`:''}<div class="fr">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div>`;
 }
 async function buscar(){
-  $('ir').disabled=true;todas=[];$('lista').innerHTML='';
+  $('ir').disabled=true;todas=[];aberto=null;$('lista').innerHTML='';
   try{
     if(!window.chrome?.webview)throw new Error('Esta tela só funciona dentro do ThoseIdles.');
     if(!esp.size){$('status').textContent='Carregando o catálogo de espécies do jogo…';await carregarEspecies();}
@@ -196,13 +270,19 @@ async function buscar(){
       if(!(r.linhas?.length))break;
     }
     $('status').textContent=`${todas.length} ofertas lidas.`;
-  }catch(e){$('status').textContent='';$('lista').innerHTML=`<div class="aviso">${String(e.message??e)}</div>`}
+  }catch(e){$('status').textContent='';$('lista').innerHTML=`<div class="aviso">${esc(e.message??e)}</div>`}
   finally{$('ir').disabled=false}
 }
 $('ir').onclick=buscar;
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-anuncio]');if(!b)return;const id=++_id;b.disabled=true;const t0=b.textContent;b.textContent='Abrindo…';
-  try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'anuncio',id,anuncio:Number(b.dataset.anuncio)});setTimeout(()=>falha(new Error('o app não respondeu')),10000)});b.textContent=m.ok?'Aberto no jogo':'Não abriu';if(!m.ok)b.title=m.erro}
-  catch(e){b.textContent='Não abriu';b.title=String(e.message??e)}finally{setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)}});$('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
-['min','max','ordem'].forEach(i=>$(i).addEventListener('input',pintar));$('moeda').onchange=buscar;
+document.addEventListener('click',async ev=>{
+  const al=ev.target.closest('[data-alvo]');if(al&&A){A.alvo=Number(al.dataset.alvo);pintarAnalise();todas=todas.map(x=>({...x,...recomendar(x)}));if(ordem!=='rec'){ordem='rec';desc=true}pintar();return}
+  const th=ev.target.closest('th[data-ord]');if(th){const o=th.dataset.ord;if(o===ordem)desc=!desc;else{ordem=o;desc=!['nome','preco'].includes(o)}pintar();return}
+  const b=ev.target.closest('[data-anuncio]');
+  if(!b){const tr=ev.target.closest('tr[data-abrir]');if(tr){const id=Number(tr.dataset.abrir);aberto=aberto===id?null:id;pintar()}return}
+  const id=++_id;b.disabled=true;const t0=b.textContent;b.textContent='Abrindo…';
+  try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'anuncio',id,anuncio:Number(b.dataset.anuncio)});setTimeout(()=>falha(new Error('o app não respondeu')),10000)});b.textContent=m.ok?'Aberto':'Não abriu';if(!m.ok)b.title=m.erro}
+  catch(e){b.textContent='Não abriu';b.title=String(e.message??e)}finally{setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)}});
+$('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
+['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('moeda').onchange=buscar;
 (async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script></body></html>

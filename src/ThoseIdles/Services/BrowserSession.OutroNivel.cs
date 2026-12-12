@@ -81,7 +81,12 @@ public sealed partial class BrowserSession
                   const e = window.__tiEspDe(pk.speciesId); if (!e) return { erro: 'espécie não encontrada' };
                   const um = (n) => { const p = { ...pk, level: n }, st = G.statsNoNivel(p, e, n);
                     return { nivel: n, st, hp: G.hpDeCombateGinasio(st.hp), pve: G.poderNoNivel(p, e, n), pvp: G.poderNoGinasio(p, e), nivelPvp: G.nivelNoGinasio(n) }; };
-                  return { atual: um(Number(pk.level)), novo: um(alvo) };
+                  const atual = um(Number(pk.level)), novo = um(alvo);
+                  // O HP de combate vem pronto do servidor (pk.maxHp, o que a ficha mostra); em outro nível
+                  // ele escala com o status de HP, como faz a calculadora do jogo.
+                  const mhp = Number(pk.maxHp);
+                  if (mhp > 0 && atual.st && novo.st && atual.st.hp > 0) { atual.hp = mhp; novo.hp = Math.round(mhp * novo.st.hp / atual.st.hp); }
+                  return { atual, novo };
                 } catch (err) { return { erro: String(err && err.message || err).slice(0, 120) }; } })()
                 """);
         }

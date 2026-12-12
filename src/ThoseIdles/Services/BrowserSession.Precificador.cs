@@ -135,7 +135,7 @@ public sealed partial class BrowserSession
           const pedirNivel = (pk, nivel) => new Promise((ok) => {
             const id = ++seq; pedidos[id] = ok;
             const limpo = { speciesId: pk.speciesId, level: pk.level, potencia: pk.potencia, quality: pk.quality ?? pk.qualidade, qualidade: pk.qualidade, shiny: !!pk.shiny,
-              ivs: pk.ivs, refino: pk.refino, tmElemental: pk.tmElemental ?? pk.tm_elemental ?? null, tmFisico: pk.tmFisico, zmoveInicial: pk.zmoveInicial, desmoralizado: pk.desmoralizado, moral: pk.moral };
+              ivs: pk.ivs, refino: pk.refino, tmElemental: pk.tmElemental ?? pk.tm_elemental ?? null, tmFisico: pk.tmFisico, zmoveInicial: pk.zmoveInicial, desmoralizado: pk.desmoralizado, moral: pk.moral, maxHp: pk.maxHp ?? null };
             try { window.chrome.webview.postMessage({ ti: 'nivel', id, nivel, pk: limpo }); } catch { ok({ erro: 'sem canal' }); }
             setTimeout(() => { if (pedidos[id]) { delete pedidos[id]; ok({ erro: 'demorou demais' }); } }, 60000);
           });
