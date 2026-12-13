@@ -1023,26 +1023,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand UpdateNowCommand => _updateNow ??= new AsyncCommand(async () =>
     {
         if (_appUpdate is not { } r || _updating) return;
-        // As Releases trazem só o Launcher: ele baixa e instala a versão nova. Abre o Launcher (que espera este
-        // processo fechar) e fecha o app.
-        var launcher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThoseIdles", "Launcher", "ThoseIdlesLauncher.exe");
-        if (File.Exists(launcher))
-        {
-            try
-            {
-                // FORA do Job Object do app: dentro dele, o Windows matava o Launcher assim que o app fechava.
-                if (!ProcessJob.StartOutsideJob(launcher, new[] { "--wait-pid", Environment.ProcessId.ToString() }, Path.GetDirectoryName(launcher)!))
-                    throw new InvalidOperationException("o Windows não iniciou o Launcher");
-                LoggingService.Log.Info($"Atualizar: abrindo o Launcher para instalar {r.Tag}.");
-                MainWindow.ForceExit = true; System.Windows.Application.Current.MainWindow?.Close();
-                // Fecha o processo de verdade (ícone da bandeja e janelas ocultas seguravam o app vivo, e o Launcher
-                // ficava esperando para sempre).
-                System.Windows.Application.Current.Shutdown();
-                _ = Task.Run(async () => { await Task.Delay(4000); Environment.Exit(0); });
-                return;
-            }
-            catch (Exception ex) { LoggingService.Log.Warn($"Atualizar: o Launcher não abriu ({ex.Message})."); }
-        }
+        // O próprio ThoseIdles baixa a versão nova, troca o .exe e reabre (sem Launcher).
         if (r.AssetUrl is null || !AppUpdateService.CanWriteNextToExe(out _))
         {
             Notice = "Não dá para atualizar sozinho aqui (a pasta do app não aceita gravação). Abrindo a página para baixar.";
