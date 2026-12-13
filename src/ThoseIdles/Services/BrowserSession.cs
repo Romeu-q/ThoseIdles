@@ -557,6 +557,9 @@ public sealed partial class BrowserSession : ObservableObject
         // Consulta do mercado (só leitura) para a tela "Mercado PvP".
         await InstalarHookMercadoAsync(core);
 
+        // Bot do Top Catch: guarda as hunts do welcome e a lista da semana (só lê; o bot age quando ligado).
+        await InstalarHookTopCatchAsync(core);
+
         // Preço sugerido (Precificador) na tela "Novo anúncio".
         await InstalarPrecificadorAsync(core);
 

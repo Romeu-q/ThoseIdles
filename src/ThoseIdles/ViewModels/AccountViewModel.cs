@@ -87,6 +87,7 @@ public sealed class AccountViewModel : ObservableObject
             _main.OnHuntChanged();
         });
 
+        ToggleTopCatchCommand = new RelayCommand(() => Session.AlternarTopCatch());
         FocusCommand = new RelayCommand(() => _main.ToggleFocus(Slot));
         ReloadCommand = new AsyncCommand(() => Session.ReloadAsync());
         RestartCommand = new AsyncCommand(() => Session.RestartAsync());
@@ -189,6 +190,14 @@ public sealed class AccountViewModel : ObservableObject
         get => _isConfirmingClear;
         set => Set(ref _isConfirmingClear, value);
     }
+
+    // ------------------------------------------------------------------ bot do Top Catch
+
+    public ICommand ToggleTopCatchCommand { get; }
+    public bool TopCatchLigado => Session.TopCatchLigado;
+    public string TopCatchStatus => Session.TopCatchStatus;
+    public string TopCatchTooltip => (Session.TopCatchLigado ? "Bot do Top Catch ligado. Clique para desligar.\n" : "Liga o bot do Top Catch: leva esta conta às hunts com espécies que ainda faltam na semana e joga a bola nos caídos delas. Quando não falta mais nada ao alcance, volta para a hunt de antes.\n")
+        + (string.IsNullOrEmpty(Session.TopCatchStatus) ? "" : "\n" + Session.TopCatchStatus);
 
     // ------------------------------------------------------------------ extensão /hunt
 
@@ -427,6 +436,13 @@ public sealed class AccountViewModel : ObservableObject
                 OnPropertyChanged(nameof(StatusBrush));
                 OnPropertyChanged(nameof(ShowBanner));
                 _main.OnSessionStatusChanged();
+                break;
+            case nameof(BrowserSession.TopCatchLigado):
+            case nameof(BrowserSession.TopCatchStatus):
+                OnPropertyChanged(nameof(TopCatchLigado));
+                OnPropertyChanged(nameof(TopCatchStatus));
+                OnPropertyChanged(nameof(TopCatchTooltip));
+                if (e.PropertyName == nameof(BrowserSession.TopCatchStatus) && Session.TopCatchStatus.Length > 0 && !Session.TopCatchLigado) _main.Notice = $"{DisplayName} · Top Catch: {Session.TopCatchStatus}";
                 break;
             case nameof(BrowserSession.StatusDetail):
                 OnPropertyChanged(nameof(StatusDetail));

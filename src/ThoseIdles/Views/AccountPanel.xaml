@@ -196,6 +196,21 @@
                             </Style>
                         </Button.Style>
                     </Button>
+                    <Button Command="{Binding ToggleTopCatchCommand}" ToolTip="{Binding TopCatchTooltip}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
+                                <Setter Property="MinHeight" Value="24" /><Setter Property="Padding" Value="8,1" /><Setter Property="Margin" Value="2" /><Setter Property="FontSize" Value="11.5" />
+                                <Setter Property="Content" Value="Bot do Top Catch" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TopCatchLigado}" Value="True">
+                                        <Setter Property="Content" Value="✓ Bot do Top Catch (ligado)" />
+                                        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+                                        <Setter Property="Foreground" Value="{StaticResource AccentText}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                     <Border Width="1" Height="18" Background="{StaticResource Border}" Margin="5,0" />
                     <Button Content="📘 Hub" Command="{Binding OpenHubCommand}" ToolTip="Abre o PokéIdle Hub (Pokédex, XP, Vale a pena?, Guias) no perfil desta conta." />
                     <Button Content="⚔ Tracker" Command="{Binding OpenTrackerCommand}" ToolTip="Abre o PokeIdle Tracker (perfil PvP desta conta, partidas, ranking e meta)." />
