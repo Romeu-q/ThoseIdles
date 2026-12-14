@@ -35,13 +35,16 @@ public static class ProjecaoNivel
     /// Quanto tempo até o Pokémon chegar ao nível <paramref name="alvo"/> no ritmo atual (null se não há ritmo medido, se a
     /// curva do jogo não bate com o que o servidor manda para ele, ou se ele já passou do alvo).
     /// </summary>
+    /// <summary>Horas → TimeSpan sem estourar (ritmo quase zero dá prazos absurdos: limita a ~100 anos).</summary>
+    private static TimeSpan Horas(double h) => TimeSpan.FromHours(double.IsFinite(h) ? Math.Clamp(h, 0, 876_000) : 876_000);
+
     public static TimeSpan? AteNivel(PokemonInfo p, double? xpPorHora, long alvo)
     {
         if (alvo <= p.Level || p.Xp is not { } xp || p.XpNivel is not { } piso || p.XpProximo is not { } teto) return null;
         if (xpPorHora is not { } r || r <= 0) return null;
-        if (alvo == p.Level + 1) return TimeSpan.FromHours(Math.Max(0, teto - xp) / r);
+        if (alvo == p.Level + 1) return Horas(Math.Max(0, teto - xp) / r);
         var curvaOk = Math.Abs(XpTotal(p.Level) - piso) <= Math.Max(2, piso * 0.002) && Math.Abs(XpTotal(p.Level + 1) - teto) <= Math.Max(2, teto * 0.002);
-        return curvaOk ? TimeSpan.FromHours(Math.Max(0, XpTotal(alvo) - xp) / r) : null;
+        return curvaOk ? Horas(Math.Max(0, XpTotal(alvo) - xp) / r) : null;
     }
 
     public sealed record Marco(long Nivel, TimeSpan Em);
@@ -66,8 +69,8 @@ public static class ProjecaoNivel
         var pct = (double)dentro / faixa;
         if (xpPorHora is not { } r || r <= 0) return new Resultado(pct, falta, null, null, Array.Empty<Marco>(), null, null, null);
 
-        TimeSpan Ate(double xpAlvo) => TimeSpan.FromHours(Math.Max(0, xpAlvo - xp) / r);
-        var proximo = TimeSpan.FromHours(falta / r);
+        TimeSpan Ate(double xpAlvo) => Horas(Math.Max(0, xpAlvo - xp) / r);
+        var proximo = Horas(falta / r);
 
         // A curva do jogo vale para este Pokémon? (o servidor é a fonte; se não bater, só o próximo nível é projetado)
         var curvaOk = Math.Abs(XpTotal(p.Level) - piso) <= Math.Max(2, piso * 0.002) && Math.Abs(XpTotal(p.Level + 1) - teto) <= Math.Max(2, teto * 0.002);
