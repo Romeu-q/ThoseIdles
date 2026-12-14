@@ -322,8 +322,7 @@ public sealed partial class BrowserSession
         var origem = Game.HuntSlug;
         var bloqueadas = new Dictionary<string, DateTime>();
         string? indoPara = null; DateTime indoDesde = default;
-        string? huntDaVez = null; DateTime chegou = DateTime.UtcNow; int capturadasAoChegar = -1;
-        var semNovidadeLimite = TimeSpan.FromMinutes(10);
+        string? huntDaVez = null;
         EconomyClient? ecoCampo = null;
         var clicados = new Dictionary<string, DateTime>();
         LoggingService.Log.Info($"[conta{Slot}] Top Catch: bot ligado (hunt de origem: {origem ?? "nenhuma"}).");
@@ -400,23 +399,14 @@ public sealed partial class BrowserSession
                     continue;
                 }
 
-                if (slug != huntDaVez) { huntDaVez = slug; chegou = agora; capturadasAoChegar = capturadas; }
-                else if (capturadas > capturadasAoChegar) { chegou = agora; capturadasAoChegar = capturadas; }
+                if (slug != huntDaVez) huntDaVez = slug;
 
                 var atualTem = r.TryGetProperty("atual", out var at) && at.ValueKind == JsonValueKind.Object ? at : (JsonElement?)null;
                 var faltamAqui = atualTem is { } a ? a.GetProperty("faltam").EnumerateArray().Select(x => x.GetString() ?? "").ToList() : new List<string>();
                 var alvo = r.TryGetProperty("alvo", out var al) && al.ValueKind == JsonValueKind.Object ? al : (JsonElement?)null;
 
-                // Fica enquanto a hunt atual ainda tem espécie faltando e houve captura nova nos últimos 10 min.
-                var ficar = faltamAqui.Count > 0 && agora - chegou < semNovidadeLimite;
-                if (!ficar && faltamAqui.Count > 0 && slug is not null)
-                {
-                    LoggingService.Log.Info($"[conta{Slot}] Top Catch: 10 min sem captura nova em {slug}; tentando outra hunt.");
-                    bloqueadas[slug] = agora.AddMinutes(30);
-                    TopCatchStatus = $"10 min sem captura nova em {slug}; escolhendo outra hunt…";
-                    continue;
-                }
-                if (ficar)
+                // Fica na hunt atual até capturar todas as espécies que faltam nela (sem timeout de 10 min).
+                if (faltamAqui.Count > 0)
                 {
                     TopCatchStatus = $"Semana: {capturadas} espécies. Em {atualTem!.Value.GetProperty("nome").GetString()}, faltam {string.Join(", ", faltamAqui.Take(4))}{(faltamAqui.Count > 4 ? $" e mais {faltamAqui.Count - 4}" : "")}.";
                     continue;
