@@ -183,6 +183,28 @@ public static class CartaoConta
             raiz.Children.Add(melhor);
         }
 
+        // Bot do Top Catch: liga e desliga (funciona com a página do jogo e no modo econômico).
+        if (s.IsRunning || s.IsEconomy)
+        {
+            var linhaTc = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var bt = new Button
+            {
+                Content = s.TopCatchLigado ? "■ Desligar bot do Top Catch" : "▶ Ligar bot do Top Catch",
+                Padding = new Thickness(10, 1, 10, 1), MinHeight = 24, FontSize = 11.5, Effect = null, Cursor = System.Windows.Input.Cursors.Hand,
+                Style = (Style)Application.Current.FindResource(s.TopCatchLigado ? "PrimaryButton" : typeof(Button)),
+                ToolTip = "Leva a conta às hunts com espécies que faltam no Top Catch da semana e joga a bola nos caídos delas.",
+            };
+            bt.Click += (_, _) =>
+            {
+                s.AlternarTopCatch();
+                bt.Content = s.TopCatchLigado ? "■ Desligar bot do Top Catch" : "▶ Ligar bot do Top Catch";
+                bt.Style = (Style)Application.Current.FindResource(s.TopCatchLigado ? "PrimaryButton" : typeof(Button));
+            };
+            DockPanel.SetDock(bt, Dock.Left); linhaTc.Children.Add(bt);
+            linhaTc.Children.Add(new TextBlock { Text = s.TopCatchStatus, Margin = new Thickness(10, 0, 0, 0), FontSize = 11, Foreground = s.TopCatchLigado ? Verde : MaisFraco, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, ToolTip = s.TopCatchStatus });
+            raiz.Children.Add(linhaTc);
+        }
+
         if (!completo) return Caixa(raiz, new Thickness(14, 12, 14, 12));
 
         // Treinador, tempo e lucro (o cartão grande do Resumo)

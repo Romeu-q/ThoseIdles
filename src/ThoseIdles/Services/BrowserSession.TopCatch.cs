@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 
@@ -116,6 +117,103 @@ public sealed partial class BrowserSession
         })
         """;
 
+    /// <summary>A chave de Pokédex do jogo (shared/pokedex.mjs: chavePokedex), em C#.</summary>
+    internal static string? ChavePokedex(int id)
+    {
+        if (id < 1) return null;
+        if (id >= 10501 && id < 10548) return (id - 8500).ToString(); // Outland antiga → nova
+        if (id >= 2001 && id < 2059) return id.ToString();            // Outland
+        if (id >= 13000 && id < 14000) return (id - 13000).ToString(); // número antigo de Hoenn
+        return id.ToString();
+    }
+
+    private static Dictionary<int, string>? _nomesEspecies;
+    private static DateTime _nomesEm;
+
+    private static async Task<Dictionary<int, string>> NomesEspeciesAsync()
+    {
+        if (_nomesEspecies is { Count: > 0 } n && DateTime.UtcNow - _nomesEm < TimeSpan.FromHours(6)) return n;
+        var mapa = new Dictionary<int, string>();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ThoseIdles");
+        foreach (var f in new[] { "creatures", "creatures-novos", "creatures-outland-novos", "creatures-formas" })
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(await http.GetStringAsync(SpeciesCatalog.BaseUrl + f + ".json"));
+                if (doc.RootElement.TryGetProperty("creatures", out var cs) && cs.ValueKind == JsonValueKind.Array)
+                    foreach (var c in cs.EnumerateArray())
+                        if (c.TryGetProperty("pokeId", out var id) && id.ValueKind == JsonValueKind.Number && c.TryGetProperty("name", out var nm) && nm.ValueKind == JsonValueKind.String)
+                            mapa[(int)id.GetDouble()] = nm.GetString()!;
+            }
+            catch (Exception ex) { LoggingService.Log.Info($"Top Catch: {f}.json não baixou ({ex.Message})."); }
+        }
+        if (mapa.Count > 0) { _nomesEspecies = mapa; _nomesEm = DateTime.UtcNow; }
+        return mapa;
+    }
+
+    private DateTime _tcPedidoEm;
+
+    /// <summary>O mesmo passo do script da página, feito no modo econômico: devolve o mesmo JSON.</summary>
+    private async Task<string> PassoEconomicoAsync(EconomyClient eco, int nivelPk, string? slugAtual, HashSet<string> bloq, Dictionary<string, DateTime> clicados)
+    {
+        object R(object o) => o;
+        var hunts = eco.HuntsEspecies;
+        if (hunts.Count == 0) return JsonSerializer.Serialize(R(new { erro = "Ainda sem a lista de hunts do jogo (reconecte o modo econômico desta conta)." }));
+        var tc = eco.TopCatch;
+        var agora = DateTime.UtcNow;
+        if ((tc is null || agora - tc.Em > TimeSpan.FromSeconds(60) || tc.Parcial) && agora - _tcPedidoEm > TimeSpan.FromSeconds(5))
+        {
+            _tcPedidoEm = agora;
+            await eco.EnviarAsync(new { t = "topcatch.pedir" });
+        }
+        if (tc is null) return JsonSerializer.Serialize(R(new { esperando = true }));
+        var nomes = await NomesEspeciesAsync();
+
+        List<(int Id, string K, string Nome)> FaltaNa(EconomyClient.HuntEspecies h)
+        {
+            var out_ = new List<(int, string, string)>(); var vistas = new HashSet<string>();
+            foreach (var id in h.Especies)
+            {
+                var k = ChavePokedex(id);
+                if (k is null || tc.Chaves.Contains(k) || !vistas.Add(k)) continue;
+                out_.Add((id, k, nomes.GetValueOrDefault(id) ?? ""));
+            }
+            return out_;
+        }
+        var todas = hunts.Select(h => (H: h, Falta: FaltaNa(h))).ToList();
+        var faltamTotal = todas.SelectMany(x => x.Falta.Select(f => f.K)).Distinct().Count();
+        var atual = todas.FirstOrDefault(x => x.H.Slug == slugAtual);
+        var alvo = todas.Where(x => x.Falta.Count > 0 && !bloq.Contains(x.H.Slug) && (nivelPk == 0 || x.H.Nivel <= nivelPk))
+                        .OrderByDescending(x => x.Falta.Count).ThenBy(x => x.H.Nivel).FirstOrDefault();
+
+        // Caídos das espécies que faltam aqui: a bola escolhida como no jogo (a primeira do catálogo que a conta tem).
+        var clicou = 0;
+        foreach (var k in clicados.Where(c => agora - c.Value > TimeSpan.FromSeconds(30)).Select(c => c.Key).ToList()) clicados.Remove(k);
+        var nomesAqui = (atual.H is null ? new() : atual.Falta).Select(f => f.Nome.ToLowerInvariant()).Where(x => x.Length > 0).ToHashSet();
+        if (nomesAqui.Count > 0)
+        {
+            var bola = Game.CatalogoBolas.FirstOrDefault(b => Game.Balls(b.Id) > 0)?.Id;
+            foreach (var c in eco.Caidos())
+            {
+                if (bola is null || !nomesAqui.Contains(c.Nome.Trim().ToLowerInvariant())) continue;
+                var chave = c.Slot.ToString() ?? "";
+                if (clicados.TryGetValue(chave, out var em) && agora - em < TimeSpan.FromMilliseconds(2500)) continue;
+                clicados[chave] = agora;
+                if (await eco.EnviarAsync(new { t = "ball.throw", ballId = bola.Value, slot = c.Slot })) clicou++;
+            }
+            if (clicou > 0) _ = Task.Delay(3000).ContinueWith(_ => { _tcPedidoEm = DateTime.UtcNow; return eco.EnviarAsync(new { t = "topcatch.pedir" }); });
+            if (bola is null && eco.Caidos().Count > 0) LoggingService.Log.Info($"[conta{Slot}] Top Catch: sem pokébola para jogar.");
+        }
+        return JsonSerializer.Serialize(R(new
+        {
+            semana = tc.Semana, capturadas = tc.Chaves.Count, faltamTotal, clicou,
+            atual = atual.H is null ? null : R(new { slug = atual.H.Slug, nome = atual.H.Nome, faltam = atual.Falta.Select(f => f.Nome.Length > 0 ? f.Nome : "#" + f.Id).ToArray() }),
+            alvo = alvo.H is null ? null : R(new { slug = alvo.H.Slug, nome = alvo.H.Nome, nivel = alvo.H.Nivel, faltam = alvo.Falta.Count }),
+            foraDoAlcance = todas.Count(x => x.Falta.Count > 0 && nivelPk > 0 && x.H.Nivel > nivelPk),
+        }));
+    }
+
     private async Task InstalarHookTopCatchAsync(CoreWebView2 core)
     {
         try { await core.AddScriptToExecuteOnDocumentCreatedAsync(TopCatchHookScript); }
@@ -135,7 +233,7 @@ public sealed partial class BrowserSession
     public void AlternarTopCatch()
     {
         if (_topCatchCts is { } c) { c.Cancel(); return; }
-        if (_core is null) { TopCatchStatus = "Abra a página do jogo desta conta (o bot não roda no modo econômico)."; return; }
+        if (_core is null && _eco is null) { TopCatchStatus = "Abra a página do jogo desta conta ou o modo econômico."; return; }
         var cts = _topCatchCts = new CancellationTokenSource();
         OnPropertyChanged(nameof(TopCatchLigado));
         _ = RodarTopCatchAsync(cts.Token).ContinueWith(_ =>
@@ -153,6 +251,8 @@ public sealed partial class BrowserSession
         string? indoPara = null; DateTime indoDesde = default;
         string? huntDaVez = null; DateTime chegou = DateTime.UtcNow; int capturadasAoChegar = -1;
         var semNovidadeLimite = TimeSpan.FromMinutes(10);
+        EconomyClient? ecoCampo = null;
+        var clicados = new Dictionary<string, DateTime>();
         LoggingService.Log.Info($"[conta{Slot}] Top Catch: bot ligado (hunt de origem: {origem ?? "nenhuma"}).");
         TopCatchStatus = "Lendo a lista da semana…";
         try
@@ -161,20 +261,30 @@ public sealed partial class BrowserSession
             {
                 await Task.Delay(4000, ct);
                 var core = _core;
-                if (core is null || IsEconomy) { TopCatchStatus = "Parado: a página do jogo desta conta está fechada."; break; }
+                var eco = _eco;
+                if (core is null && eco is null) { TopCatchStatus = "Parado: a conta está fechada."; break; }
                 var agora = DateTime.UtcNow;
                 foreach (var k in bloqueadas.Where(b => b.Value < agora).Select(b => b.Key).ToList()) bloqueadas.Remove(k);
                 var slug = Game.HuntSlug;
                 var nivel = Game.Ativo?.Level ?? 0;
+                string? json = null;
+                if (eco is not null)
+                {
+                    if (ecoCampo != eco) { ecoCampo?.DefinirCampoAsync(false); ecoCampo = eco; await eco.DefinirCampoAsync(true); }
+                    json = await PassoEconomicoAsync(eco, (int)nivel, slug, bloqueadas.Keys.ToHashSet(), clicados);
+                }
+                else
+                {
+                ecoCampo = null;
                 var chamada = $"({TopCatchPassoScript})({nivel}, {JsonSerializer.Serialize(slug)}, {JsonSerializer.Serialize(bloqueadas.Keys.ToArray())})";
                 // ExecuteScriptAsync não espera promessas: o resultado fica numa variável e é lido logo depois.
                 await core.ExecuteScriptAsync($"window.__tiTcRes = undefined; {chamada}.then(r => window.__tiTcRes = JSON.stringify(r), e => window.__tiTcRes = JSON.stringify({{ erro: String(e) }}));");
-                string? json = null;
                 for (var i = 0; i < 40 && json is null; i++)
                 {
                     await Task.Delay(150, ct);
                     var raw = await core.ExecuteScriptAsync("window.__tiTcRes ?? null");
                     if (raw is not ("null" or "undefined")) json = JsonSerializer.Deserialize<string>(raw);
+                }
                 }
                 if (json is null) { TopCatchStatus = "A página não respondeu; tentando de novo…"; continue; }
                 using var doc = JsonDocument.Parse(json);
@@ -240,6 +350,8 @@ public sealed partial class BrowserSession
             TopCatchStatus = "Parou com erro: " + ex.Message;
             LoggingService.Log.Warn($"[conta{Slot}] Top Catch: {ex}");
         }
+        // Modo econômico: o servidor volta a não mandar o campo.
+        if (ecoCampo is not null) { try { await ecoCampo.DefinirCampoAsync(false); } catch { } }
         LoggingService.Log.Info($"[conta{Slot}] Top Catch: bot desligado.");
     }
 }

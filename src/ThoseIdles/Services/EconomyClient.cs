@@ -29,7 +29,7 @@ public enum EconomyState { Stopped, Connecting, Connected, Reconnecting, Failed 
 /// ("bola até capturar" / "sem parar", do VIP). Sem ela, capturar é clicar nos Pokémon caídos na
 /// página — e o cliente leve não faz isso por você.
 /// </summary>
-public sealed class EconomyClient : IAsyncDisposable
+public sealed partial class EconomyClient : IAsyncDisposable
 {
     private static readonly int[] BackoffSeconds = { 2, 5, 10, 20, 30, 60 };
     /// <summary>Intervalo do "ping" (o mesmo do cliente oficial). O autoteste encurta.</summary>
@@ -188,14 +188,16 @@ public sealed class EconomyClient : IAsyncDisposable
                     {
                         welcomed = true;
                         ReadAutomation(message);
-                        Parse(message, root => { Stats.LerWelcome(root); Game.Apply(root); });
+                        Parse(message, root => { Stats.LerWelcome(root); Game.Apply(root); LerHuntsTopCatch(root); });
+                        lock (_mobsLock) _mobs.Clear();
                         _wsAtual = ws;
                         _ = SpeciesCatalog.EnsureLoadedAsync(); // para a nota da "melhor captura"
                         ConnectedSinceUtc = DateTime.UtcNow;
                         SetState(EconomyState.Connected, ConnectedText());
                         LoggingService.Log.Info($"[conta{_slot}] Modo econômico conectado (bola automática: {AutoBall?.ToString() ?? "?"}, VIP: {IsVip?.ToString() ?? "?"}).");
                         // O mesmo aviso do Modo Economia do jogo: sem tela, o servidor não precisa mandar o mapa.
-                        await SendAsync(ws, new { t = "cliente.economia", ativo = true }, stop);
+                        // Com o bot do Top Catch ligado, pede o campo (para ver os caídos); senão, o mesmo aviso do Modo Economia.
+                        await SendAsync(ws, new { t = "cliente.economia", ativo = !QuerCampo }, stop);
                         await VerificarAutoCompraAsync();
                         await VerificarAutoOutlandTierAsync();
                     }
@@ -218,6 +220,14 @@ public sealed class EconomyClient : IAsyncDisposable
                         if (leu) AtualizarResumo();
                         await VerificarAutoCompraAsync();
                         await VerificarAutoOutlandTierAsync();
+                    }
+                    else if (welcomed && (type == "campo" || type == "campo.init"))
+                    {
+                        if (QuerCampo) Parse(message, root => LerCampo(root, type == "campo.init"));
+                    }
+                    else if (welcomed && type == "topCatch")
+                    {
+                        Parse(message, LerTopCatch);
                     }
                     else if (welcomed && type == "erro")
                     {
