@@ -413,6 +413,8 @@ public sealed partial class BrowserSession
                 {
                     LoggingService.Log.Info($"[conta{Slot}] Top Catch: 10 min sem captura nova em {slug}; tentando outra hunt.");
                     bloqueadas[slug] = agora.AddMinutes(30);
+                    TopCatchStatus = $"10 min sem captura nova em {slug}; escolhendo outra hunt…";
+                    continue;
                 }
                 if (ficar)
                 {
