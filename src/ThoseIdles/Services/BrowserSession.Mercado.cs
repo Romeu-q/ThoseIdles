@@ -38,7 +38,7 @@ public sealed partial class BrowserSession
     private readonly SemaphoreSlim _mercadoLock = new(1, 1);
 
     /// <summary>Pede uma página das ofertas de Pokémon. Retorna o JSON da resposta do jogo, ou o motivo de não dar.</summary>
-    public async Task<(string? Json, string? Erro)> ListarMercadoAsync(int pagina, string busca, bool soGemas)
+    public async Task<(string? Json, string? Erro)> ListarMercadoAsync(int pagina, string busca, bool soGemas, bool soShiny = false)
     {
         var core = _core;
         if (core is null) return (null, "A página do jogo desta conta não está aberta.");
@@ -49,7 +49,7 @@ public sealed partial class BrowserSession
             {
                 t = "market.listar", tipo = "pokemon", moeda = soGemas ? "orb" : "gold", busca = (busca ?? "").Trim(),
                 ordem = "recentes", criterios = Array.Empty<object>(), elementos = Array.Empty<object>(), tiposUnidos = true,
-                categoria = "", soShiny = false, soP5 = false, soMega = false, soLendario = false, soTmElemental = false,
+                categoria = "", soShiny, soP5 = false, soMega = false, soLendario = false, soTmElemental = false,
                 soTmAoe = false, semOutland = false, pagina = Math.Max(0, pagina), especieId = 0,
             });
             var enviar = $$"""

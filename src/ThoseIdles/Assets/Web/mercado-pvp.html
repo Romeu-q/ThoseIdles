@@ -200,7 +200,7 @@ const N=n=>new Intl.NumberFormat('pt-BR').format(n);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let _id=0;const _esp={};
 window.chrome?.webview?.addEventListener('message',e=>{const m=e.data;if(m&&_esp[m.id]){_esp[m.id](m);delete _esp[m.id]}});
-function pedir(pagina,busca,gemas){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
+function pedir(pagina,busca,gemas,shiny){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas,shiny:!!shiny});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
 async function api(path){const id=++_id;const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'api',id,path});setTimeout(()=>falha(new Error('o app não respondeu')),20000)});if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)}
 async function nickDoApp(){const id=++_id;try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'nick',id});setTimeout(()=>falha(),8000)});return m.corpo||''}catch{return ''}}
 // Monta o catálogo como o jogo: junta os creatures*.json, aplica as correções e troca os golpes pelos das
@@ -396,7 +396,7 @@ async function buscar(){
     const n=Number($('pags').value),sel=$('moeda').value,moedas=sel==='ambos'?['orb','gold']:[sel];
     for(const m of moedas)for(let p=0;p<n;p++){
       $('status').textContent=`Consultando o mercado em ${m==='orb'?'gemas':'coins'} (página ${p+1} de ${n})…`;
-      const r=await pedir(p,$('busca').value,m==='orb');
+      const r=await pedir(p,$('busca').value,m==='orb',$('shiny').checked);
       const ls=(r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon');
       todas.push(...ls.map(a=>avaliar({...a,__moeda:m})));pintar();
       if(!(r.linhas?.length))break;
@@ -415,7 +415,7 @@ document.addEventListener('click',async ev=>{
   try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'anuncio',id,anuncio:Number(b.dataset.anuncio)});setTimeout(()=>falha(new Error('o app não respondeu')),10000)});b.textContent=m.ok?'Aberto':'Não abriu';if(!m.ok)b.title=m.erro}
   catch(e){b.textContent='Não abriu';b.title=String(e.message??e)}finally{setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)}});
 $('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
-['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('nivmin').value=localStorage.getItem('ti-mercado-nivmin')||'';$('nivmin').addEventListener('input',()=>{localStorage.setItem('ti-mercado-nivmin',$('nivmin').value);pintar()});$('shiny').onchange=()=>{localStorage.setItem('ti-mercado-shiny',$('shiny').checked?'1':'');pintar()};$('shiny').checked=localStorage.getItem('ti-mercado-shiny')==='1';$('p5').onchange=()=>{localStorage.setItem('ti-mercado-p5',$('p5').checked?'1':'');pintar()};$('p5').checked=localStorage.getItem('ti-mercado-p5')==='1';$('moeda').onchange=buscar;
+['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('nivmin').value=localStorage.getItem('ti-mercado-nivmin')||'';$('nivmin').addEventListener('input',()=>{localStorage.setItem('ti-mercado-nivmin',$('nivmin').value);pintar()});$('shiny').onchange=()=>{localStorage.setItem('ti-mercado-shiny',$('shiny').checked?'1':'');if(todas.length)buscar();else pintar()};$('shiny').checked=localStorage.getItem('ti-mercado-shiny')==='1';$('p5').onchange=()=>{localStorage.setItem('ti-mercado-p5',$('p5').checked?'1':'');pintar()};$('p5').checked=localStorage.getItem('ti-mercado-p5')==='1';$('moeda').onchange=buscar;
 (async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script><!--ti-ui-js-->
 <script>
