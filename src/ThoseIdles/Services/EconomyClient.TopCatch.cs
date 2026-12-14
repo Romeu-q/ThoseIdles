@@ -9,7 +9,7 @@ namespace ThoseIdles.Services;
 /// </summary>
 public sealed partial class EconomyClient
 {
-    public sealed record HuntEspecies(string Slug, string Nome, int Nivel, int[] Especies);
+    public sealed record HuntEspecies(string Slug, string Nome, int Nivel, string Regiao, int[] Especies);
     public sealed record SemanaTopCatch(string Semana, HashSet<string> Chaves, bool Parcial, DateTime Em);
     public sealed record Caido(object Slot, string Nome);
 
@@ -50,14 +50,25 @@ public sealed partial class EconomyClient
             if (h.ValueKind != JsonValueKind.Object) continue;
             var slug = Texto(h, "slug");
             if (string.IsNullOrEmpty(slug)) continue;
+            var area = Texto(h, "area") ?? "";
+            var regiao = Texto(h, "regiao") ?? Texto(h, "region") ?? area;
+            // Outland não conta no Top Catch semanal.
+            if (string.Equals(area, "outland", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(regiao, "outland", StringComparison.OrdinalIgnoreCase))
+                continue;
             var esp = new List<int>();
             if (h.TryGetProperty("especies", out var es) && es.ValueKind == JsonValueKind.Array)
                 foreach (var e in es.EnumerateArray())
                     if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty("pokeId", out var pid) && pid.ValueKind == JsonValueKind.Number && pid.GetDouble() > 0)
-                        esp.Add((int)pid.GetDouble());
+                    {
+                        var id = (int)pid.GetDouble();
+                        if ((id >= 2001 && id < 2059) || (id >= 10501 && id < 10548)) continue; // espécie exclusiva da Outland
+                        esp.Add(id);
+                    }
+            if (esp.Count == 0) continue;
             var nivel = h.TryGetProperty("nivel", out var nv) && nv.ValueKind == JsonValueKind.Number ? (int)nv.GetDouble()
                       : h.TryGetProperty("level", out var lv) && lv.ValueKind == JsonValueKind.Number ? (int)lv.GetDouble() : 0;
-            lista.Add(new HuntEspecies(slug, Texto(h, "nome") ?? Texto(h, "name") ?? slug, nivel, esp.ToArray()));
+            lista.Add(new HuntEspecies(slug, Texto(h, "nome") ?? Texto(h, "name") ?? slug, nivel, regiao, esp.ToArray()));
         }
         if (lista.Count > 0) _huntsEsp = lista;
     }

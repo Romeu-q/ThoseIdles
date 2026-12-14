@@ -8,9 +8,9 @@ namespace ThoseIdles.Services;
 /// Bot do Top Catch (o placar semanal de espécies diferentes capturadas com bola; zera domingo 00:00 de Brasília).
 /// Com a página do jogo aberta, ele:
 ///  1) pede ao servidor a lista da semana (a mesma mensagem "topcatch.pedir" do painel do jogo);
-///  2) compara com as espécies de cada hunt usando a chave de Pokédex do próprio jogo (/shared/pokedex.mjs, a mesma
-///     instância que a página já usa, com o mapa da Outland);
-///  3) leva a conta para a hunt com mais espécies faltando que o Pokémon em campo aguenta (nível da hunt até o dele);
+///  2) compara com as espécies de cada hunt (ignorando Outland, que não conta no Top Catch) usando a chave de Pokédex do jogo;
+///  3) sobe região por região (Kanto → Johto → Hoenn → Sinnoh → Unova → Kalos → Alola → Galar → Paldea), do menor nível
+///     para o maior dentro de cada região, até o nível do treinador (se cair no Centro por derrota, cura e pula aquela hunt);
 ///  4) clica na bola dos caídos dessas espécies na lista "caídos" da página (o mesmo clique do jogador, com a bola
 ///     escolhida lá);
 ///  5) quando não falta mais nada ao alcance, volta para a hunt em que a conta estava e se desliga.
@@ -23,7 +23,13 @@ public sealed partial class BrowserSession
     private const string TopCatchHookScript = """
         (() => {
           if (window.__tiTcHook) return; window.__tiTcHook = 1;
-          const T = window.__tiTc = { hunts: null, tc: null, tcEm: 0, clicados: new Map() };
+          const T = window.__tiTc = { hunts: null, tc: null, tcEm: 0, clicados: new Map(), nivel: 0, slug: null, noCentro: false };
+          const lerEst = (e) => {
+            if (!e || typeof e !== 'object') return;
+            if (Number(e.level) > 0) T.nivel = Number(e.level);
+            if ('huntSlug' in e) T.slug = e.huntSlug ?? null;
+            if ('noCentro' in e) T.noCentro = !!e.noCentro;
+          };
           const WS = window.WebSocket;
           window.WebSocket = new Proxy(WS, { construct(alvo, args) {
             const ws = new alvo(...args);
@@ -36,12 +42,19 @@ public sealed partial class BrowserSession
                 if (ini.includes('"t":"welcome"')) {
                   try {
                     const m = JSON.parse(d);
-                    if (Array.isArray(m.hunts)) T.hunts = m.hunts.map((h) => ({
-                      slug: String(h.slug ?? ''), nome: String(h.nome ?? h.name ?? h.slug ?? ''),
-                      nivel: Number(h.nivel ?? h.level) || 0, area: String(h.area ?? ''),
-                      especies: (h.especies ?? []).map((e) => Number(e?.pokeId)).filter((x) => x > 0),
-                    })).filter((h) => h.slug);
+                    lerEst(m.estado);
+                    if (Array.isArray(m.hunts)) T.hunts = m.hunts.map((h) => {
+                      const area = String(h.area ?? '');
+                      const regiao = String(h.regiao ?? h.region ?? area ?? '');
+                      return {
+                        slug: String(h.slug ?? ''), nome: String(h.nome ?? h.name ?? h.slug ?? ''),
+                        nivel: Number(h.nivel ?? h.level) || 0, area, regiao,
+                        especies: (h.especies ?? []).map((e) => Number(e?.pokeId)).filter((x) => x > 0 && !(x >= 2001 && x < 2059) && !(x >= 10501 && x < 10548)),
+                      };
+                    }).filter((h) => h.slug && h.especies.length > 0 && h.area.toLowerCase() !== 'outland' && h.regiao.toLowerCase() !== 'outland');
                   } catch {}
+                } else if (ini.includes('"t":"estado"')) {
+                  try { lerEst(JSON.parse(d).estado); } catch {}
                 } else if (ini.includes('"t":"topCatch"')) {
                   try {
                     const m = JSON.parse(d);
@@ -58,7 +71,7 @@ public sealed partial class BrowserSession
 
     /// Um passo do bot dentro da página: pede a lista quando precisa, calcula o que falta por hunt e clica nos caídos.
     private const string TopCatchPassoScript = """
-        (async (nivelPk, slugAtual, bloqueadas) => {
+        (async (nivelTreinador, nivelPk, slugAtual, bloqueadas) => {
           const T = window.__tiTc;
           if (!T || !T.ws || T.ws.readyState !== 1) return { erro: 'A conexão do jogo nesta conta ainda não foi vista. Recarregue a conta (F5).' };
           if (!T.hunts || !T.hunts.length) return { erro: 'Ainda sem a lista de hunts do jogo (recarregue a conta para o app ler o welcome).' };
@@ -72,12 +85,26 @@ public sealed partial class BrowserSession
           // Nomes das espécies (para casar com os caídos, que a página mostra pelo nome).
           if (!T.nomes) {
             T.nomes = new Map();
-            for (const f of ['creatures', 'creatures-novos', 'creatures-outland-novos', 'creatures-formas']) {
+            for (const f of ['creatures', 'creatures-novos', 'creatures-formas']) {
               try { const j = await (await fetch('/assets/' + f + '.json')).json(); for (const c of j.creatures ?? []) if (c?.pokeId && c?.name) T.nomes.set(Number(c.pokeId), String(c.name)); } catch {}
             }
           }
-          const chave = (id) => { try { return String(P.chavePokedex(id)); } catch { return null; } };
+          const ehOutland = (h) => String(h.area || '').toLowerCase() === 'outland' || String(h.regiao || '').toLowerCase() === 'outland';
+          const ORDEM_REG = { kanto: 1, johto: 2, hoenn: 3, sinnoh: 4, unova: 5, kalos: 6, alola: 7, galar: 8, paldea: 9 };
+          const ordemRegiao = (h) => {
+            const r = String(h.regiao || h.area || '').trim().toLowerCase();
+            if (ORDEM_REG[r]) return ORDEM_REG[r];
+            const suf = String(h.slug || '').toLowerCase().split('_').pop();
+            if (ORDEM_REG[suf]) return ORDEM_REG[suf];
+            const n = h.nivel || 0;
+            return n < 150 ? 1 : n < 500 ? 2 : n < 1000 ? 3 : n < 5000 ? 4 : n < 10000 ? 5 : n < 25000 ? 6 : n < 40000 ? 7 : n < 75000 ? 8 : 9;
+          };
+          const chave = (id) => {
+            if ((id >= 2001 && id < 2059) || (id >= 10501 && id < 10548)) return null;
+            try { return String(P.chavePokedex(id)); } catch { return null; }
+          };
           const faltaNa = (h) => {
+            if (ehOutland(h)) return [];
             const out = []; const vistas = new Set();
             for (const id of h.especies) {
               const k = chave(id); if (!k || k === 'null' || T.tc.chaves.has(k) || vistas.has(k)) continue;
@@ -85,12 +112,16 @@ public sealed partial class BrowserSession
             }
             return out;
           };
+          const nvTr = Number(nivelTreinador) || T.nivel || 0;
+          const slug = slugAtual || T.slug || null;
           const bloq = new Set(bloqueadas || []);
-          const todas = T.hunts.map((h) => ({ h, falta: faltaNa(h) }));
+          const todas = T.hunts.filter((h) => !ehOutland(h)).map((h) => ({ h, falta: faltaNa(h) }));
           const faltamTotal = new Set(todas.flatMap((x) => x.falta.map((f) => f.k))).size;
-          const atual = todas.find((x) => x.h.slug === slugAtual) ?? null;
-          const alcance = todas.filter((x) => x.falta.length > 0 && !bloq.has(x.h.slug) && (!nivelPk || x.h.nivel <= nivelPk));
-          alcance.sort((a, b) => b.falta.length - a.falta.length || a.h.nivel - b.h.nivel);
+          const atual = todas.find((x) => x.h.slug === slug) ?? null;
+          // Sobe região por região (Kanto → Johto → Hoenn → Sinnoh → Unova → Kalos → Alola → Galar → Paldea),
+          // e dentro de cada região do menor nível para o maior (desempatando por mais espécies faltando), até o nível do treinador.
+          const alcance = todas.filter((x) => x.falta.length > 0 && !bloq.has(x.h.slug) && (!nvTr || x.h.nivel <= nvTr));
+          alcance.sort((a, b) => ordemRegiao(a.h) - ordemRegiao(b.h) || a.h.nivel - b.h.nivel || b.falta.length - a.falta.length);
           const alvo = alcance[0] ?? null;
           // Caídos das espécies que faltam aqui: uma bola por caído a cada 2,5 s.
           let clicou = 0;
@@ -110,21 +141,58 @@ public sealed partial class BrowserSession
           }
           return {
             semana: T.tc.s, capturadas: T.tc.chaves.size, faltamTotal, clicou,
+            slugEfetivo: slug, noCentro: !!T.noCentro,
             atual: atual ? { slug: atual.h.slug, nome: atual.h.nome, faltam: atual.falta.map((f) => f.nome || ('#' + f.id)) } : null,
             alvo: alvo ? { slug: alvo.h.slug, nome: alvo.h.nome, nivel: alvo.h.nivel, faltam: alvo.falta.length } : null,
-            foraDoAlcance: todas.filter((x) => x.falta.length > 0 && nivelPk && x.h.nivel > nivelPk).length,
+            foraDoAlcance: todas.filter((x) => x.falta.length > 0 && nvTr > 0 && x.h.nivel > nvTr).length,
           };
         })
         """;
 
-    /// <summary>A chave de Pokédex do jogo (shared/pokedex.mjs: chavePokedex), em C#.</summary>
+    /// <summary>A chave de Pokédex do jogo para o Top Catch (Outland fica fora porque não conta no Top Catch).</summary>
     internal static string? ChavePokedex(int id)
     {
         if (id < 1) return null;
-        if (id >= 10501 && id < 10548) return (id - 8500).ToString(); // Outland antiga → nova
-        if (id >= 2001 && id < 2059) return id.ToString();            // Outland
-        if (id >= 13000 && id < 14000) return (id - 13000).ToString(); // número antigo de Hoenn
+        if ((id >= 2001 && id < 2059) || (id >= 10501 && id < 10548)) return null; // Outland não conta no Top Catch
+        if (id >= 13000 && id < 14000) return (id - 13000).ToString();            // número antigo de Hoenn
         return id.ToString();
+    }
+
+    internal static int OrdemRegiaoTopCatch(string? regiao, string slug, int nivel)
+    {
+        static int DeNome(string s) => s switch
+        {
+            "kanto" => 1,
+            "johto" => 2,
+            "hoenn" => 3,
+            "sinnoh" => 4,
+            "unova" => 5,
+            "kalos" => 6,
+            "alola" => 7,
+            "galar" => 8,
+            "paldea" => 9,
+            _ => 0,
+        };
+        var r = DeNome((regiao ?? "").Trim().ToLowerInvariant());
+        if (r > 0) return r;
+        var idx = slug.LastIndexOf('_');
+        if (idx >= 0)
+        {
+            r = DeNome(slug[(idx + 1)..].ToLowerInvariant());
+            if (r > 0) return r;
+        }
+        return nivel switch
+        {
+            < 150 => 1,
+            < 500 => 2,
+            < 1_000 => 3,
+            < 5_000 => 4,
+            < 10_000 => 5,
+            < 25_000 => 6,
+            < 40_000 => 7,
+            < 75_000 => 8,
+            _ => 9,
+        };
     }
 
     private static Dictionary<int, string>? _nomesEspecies;
@@ -136,7 +204,7 @@ public sealed partial class BrowserSession
         var mapa = new Dictionary<int, string>();
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("ThoseIdles");
-        foreach (var f in new[] { "creatures", "creatures-novos", "creatures-outland-novos", "creatures-formas" })
+        foreach (var f in new[] { "creatures", "creatures-novos", "creatures-formas" })
         {
             try
             {
@@ -155,7 +223,7 @@ public sealed partial class BrowserSession
     private DateTime _tcPedidoEm;
 
     /// <summary>O mesmo passo do script da página, feito no modo econômico: devolve o mesmo JSON.</summary>
-    private async Task<string> PassoEconomicoAsync(EconomyClient eco, int nivelPk, string? slugAtual, HashSet<string> bloq, Dictionary<string, DateTime> clicados)
+    private async Task<string> PassoEconomicoAsync(EconomyClient eco, int nivelTreinador, int nivelPk, string? slugAtual, HashSet<string> bloq, Dictionary<string, DateTime> clicados)
     {
         object R(object o) => o;
         var hunts = eco.HuntsEspecies;
@@ -184,8 +252,12 @@ public sealed partial class BrowserSession
         var todas = hunts.Select(h => (H: h, Falta: FaltaNa(h))).ToList();
         var faltamTotal = todas.SelectMany(x => x.Falta.Select(f => f.K)).Distinct().Count();
         var atual = todas.FirstOrDefault(x => x.H.Slug == slugAtual);
-        var alvo = todas.Where(x => x.Falta.Count > 0 && !bloq.Contains(x.H.Slug) && (nivelPk == 0 || x.H.Nivel <= nivelPk))
-                        .OrderByDescending(x => x.Falta.Count).ThenBy(x => x.H.Nivel).FirstOrDefault();
+        var alvo = todas
+            .Where(x => x.Falta.Count > 0 && !bloq.Contains(x.H.Slug) && (nivelTreinador == 0 || x.H.Nivel <= nivelTreinador))
+            .OrderBy(x => OrdemRegiaoTopCatch(x.H.Regiao, x.H.Slug, x.H.Nivel))
+            .ThenBy(x => x.H.Nivel)
+            .ThenByDescending(x => x.Falta.Count)
+            .FirstOrDefault();
 
         // Caídos das espécies que faltam aqui: a bola escolhida como no jogo (a primeira do catálogo que a conta tem).
         var clicou = 0;
@@ -208,9 +280,10 @@ public sealed partial class BrowserSession
         return JsonSerializer.Serialize(R(new
         {
             semana = tc.Semana, capturadas = tc.Chaves.Count, faltamTotal, clicou,
+            slugEfetivo = slugAtual, noCentro = Game.NoCentro,
             atual = atual.H is null ? null : R(new { slug = atual.H.Slug, nome = atual.H.Nome, faltam = atual.Falta.Select(f => f.Nome.Length > 0 ? f.Nome : "#" + f.Id).ToArray() }),
             alvo = alvo.H is null ? null : R(new { slug = alvo.H.Slug, nome = alvo.H.Nome, nivel = alvo.H.Nivel, faltam = alvo.Falta.Count }),
-            foraDoAlcance = todas.Count(x => x.Falta.Count > 0 && nivelPk > 0 && x.H.Nivel > nivelPk),
+            foraDoAlcance = todas.Count(x => x.Falta.Count > 0 && nivelTreinador > 0 && x.H.Nivel > nivelTreinador),
         }));
     }
 
@@ -266,19 +339,20 @@ public sealed partial class BrowserSession
                 var agora = DateTime.UtcNow;
                 foreach (var k in bloqueadas.Where(b => b.Value < agora).Select(b => b.Key).ToList()) bloqueadas.Remove(k);
                 var slug = Game.HuntSlug;
-                var nivel = Game.Ativo?.Level ?? 0;
+                var nivelTreinador = Game.Level;
+                var nivelPk = Game.Ativo?.Level ?? 0;
                 string? json = null;
                 if (eco is not null)
                 {
                     if (ecoCampo != eco) { ecoCampo?.DefinirCampoAsync(false); ecoCampo = eco; await eco.DefinirCampoAsync(true); }
-                    json = await PassoEconomicoAsync(eco, (int)nivel, slug, bloqueadas.Keys.ToHashSet(), clicados);
+                    json = await PassoEconomicoAsync(eco, (int)nivelTreinador, (int)nivelPk, slug, bloqueadas.Keys.ToHashSet(), clicados);
                 }
                 else
                 {
                 ecoCampo = null;
-                var chamada = $"({TopCatchPassoScript})({nivel}, {JsonSerializer.Serialize(slug)}, {JsonSerializer.Serialize(bloqueadas.Keys.ToArray())})";
+                var chamada = $"({TopCatchPassoScript})({nivelTreinador}, {nivelPk}, {JsonSerializer.Serialize(slug)}, {JsonSerializer.Serialize(bloqueadas.Keys.ToArray())})";
                 // ExecuteScriptAsync não espera promessas: o resultado fica numa variável e é lido logo depois.
-                await core.ExecuteScriptAsync($"window.__tiTcRes = undefined; {chamada}.then(r => window.__tiTcRes = JSON.stringify(r), e => window.__tiTcRes = JSON.stringify({{ erro: String(e) }}));");
+                await core!.ExecuteScriptAsync($"window.__tiTcRes = undefined; {chamada}.then(r => window.__tiTcRes = JSON.stringify(r), e => window.__tiTcRes = JSON.stringify({{ erro: String(e) }}));");
                 for (var i = 0; i < 40 && json is null; i++)
                 {
                     await Task.Delay(150, ct);
@@ -291,6 +365,9 @@ public sealed partial class BrowserSession
                 var r = doc.RootElement;
                 if (r.TryGetProperty("erro", out var erro)) { TopCatchStatus = erro.GetString() ?? "Erro."; continue; }
                 if (r.TryGetProperty("esperando", out _)) { TopCatchStatus = "Esperando a lista da semana do servidor…"; continue; }
+
+                if (r.TryGetProperty("slugEfetivo", out var se) && se.ValueKind == JsonValueKind.String) slug ??= se.GetString();
+                var noCentro = Game.NoCentro || (r.TryGetProperty("noCentro", out var nc) && nc.ValueKind == JsonValueKind.True);
 
                 var capturadas = r.GetProperty("capturadas").GetInt32();
                 var faltamTotal = r.GetProperty("faltamTotal").GetInt32();
@@ -308,6 +385,19 @@ public sealed partial class BrowserSession
                         bloqueadas[indoPara] = agora.AddMinutes(30); indoPara = null;
                     }
                     else { TopCatchStatus = "Indo para a próxima hunt…"; continue; }
+                }
+
+                // Se a conta estava numa hunt e caiu no Centro Pokémon (time derrotado), cura e bloqueia essa hunt por 30 min.
+                if (noCentro && slug is null && huntDaVez is not null)
+                {
+                    var huntPesada = huntDaVez;
+                    huntDaVez = null;
+                    bloqueadas[huntPesada] = agora.AddMinutes(30);
+                    TopCatchStatus = $"Time derrotado em {huntPesada}; curando no Centro e tentando outra hunt…";
+                    LoggingService.Log.Info($"[conta{Slot}] Top Catch: caiu no Centro vindo de {huntPesada}; curando e pulando por 30 min.");
+                    await CurarNoCentroTopCatchAsync(core, eco);
+                    await Task.Delay(1200, ct);
+                    continue;
                 }
 
                 if (slug != huntDaVez) { huntDaVez = slug; chegou = agora; capturadasAoChegar = capturadas; }
@@ -331,15 +421,21 @@ public sealed partial class BrowserSession
                 }
                 if (alvo is { } alv && alv.GetProperty("slug").GetString() is { } novo && novo != slug)
                 {
-                    TopCatchStatus = $"Semana: {capturadas} espécies. Indo para {alv.GetProperty("nome").GetString()} ({alv.GetProperty("faltam").GetInt32()} espécies novas).";
+                    if (noCentro) await CurarNoCentroTopCatchAsync(core, eco);
+                    TopCatchStatus = $"Semana: {capturadas} espécies. Indo para {alv.GetProperty("nome").GetString()} (Nv {alv.GetProperty("nivel").GetInt32():N0}, {alv.GetProperty("faltam").GetInt32()} espécies novas).";
                     LoggingService.Log.Info($"[conta{Slot}] Top Catch: indo para {novo}.");
                     indoPara = novo; indoDesde = agora;
                     await IrCacarAsync(novo);
                     continue;
                 }
                 // Nada mais ao alcance: volta para onde estava e desliga.
-                TopCatchStatus = $"Pronto: {capturadas} espécies na semana; nada mais ao alcance" + (fora > 0 ? $" ({fora} hunts com espécie nova acima do nível do Pokémon em campo)." : ".");
+                var puladas = bloqueadas.Count;
+                TopCatchStatus = $"Pronto: {capturadas} espécies na semana; nada mais ao alcance"
+                    + (fora > 0 ? $" ({fora} hunts acima do nível do treinador)" : "")
+                    + (puladas > 0 ? $" ({puladas} puladas por derrota/acesso)" : "")
+                    + ".";
                 LoggingService.Log.Info($"[conta{Slot}] Top Catch: {TopCatchStatus}");
+                if (noCentro) await CurarNoCentroTopCatchAsync(core, eco);
                 if (origem is not null && origem != slug) await IrCacarAsync(origem);
                 break;
             }
@@ -353,5 +449,15 @@ public sealed partial class BrowserSession
         // Modo econômico: o servidor volta a não mandar o campo.
         if (ecoCampo is not null) { try { await ecoCampo.DefinirCampoAsync(false); } catch { } }
         LoggingService.Log.Info($"[conta{Slot}] Top Catch: bot desligado.");
+    }
+
+    private static async Task CurarNoCentroTopCatchAsync(CoreWebView2? core, EconomyClient? eco)
+    {
+        try
+        {
+            if (eco is not null) await eco.EnviarAsync(new { t = "centro.curar" });
+            else if (core is not null) await core.ExecuteScriptAsync("try { window.__tiTc?.ws?.send(JSON.stringify({ t: 'centro.curar' })); } catch {}");
+        }
+        catch { }
     }
 }
