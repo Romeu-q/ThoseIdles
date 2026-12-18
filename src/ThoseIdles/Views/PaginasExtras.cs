@@ -92,12 +92,25 @@ public sealed class CanaisView : UserControl
                 canal.Children.Add(tx);
 
                 var combo = new ComboBox { Width = 300, Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
-                combo.Items.Add(new ComboBoxItem { Content = "Sem meta", Tag = null });
-                foreach (var b in BonusMeta.Todos)
-                    combo.Items.Add(new ComboBoxItem { Content = l.IsKick ? $"Bônus +15% {b.Palavra}{(b.Horas > 1 ? $" ({b.Horas}h)" : "")}" : $"Bônus +15% {b.Palavra}{(b.Horas > 1 ? $" ({b.Horas}h)" : "")} — {b.CustoTwitch:N0}", Tag = b.Chave });
-                combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == l.Meta) ?? combo.Items[0];
                 var sessao = a.Session;
-                combo.SelectionChanged += (_, _) => { if (combo.SelectedItem is ComboBoxItem it) sessao.SetLiveMeta(l, (string?)it.Tag); };
+                var montando = false;
+                // Só as recompensas que o canal tem (lidas na página da live); antes de ler, só "Sem meta".
+                void MontarCombo()
+                {
+                    montando = true;
+                    combo.Items.Clear();
+                    var rec = l.Recompensas;
+                    combo.Items.Add(new ComboBoxItem { Content = rec is null ? "Sem meta (lendo as recompensas do canal…)" : rec.Count == 0 ? "Sem meta (o canal não tem bônus do PokeIdle)" : "Sem meta", Tag = null });
+                    foreach (var b in BonusMeta.Todos.Where(b => rec?.Contains(b.Chave) == true))
+                        combo.Items.Add(new ComboBoxItem { Content = l.IsKick ? $"Bônus +15% {b.Palavra}{(b.Horas > 1 ? $" ({b.Horas}h)" : "")}" : $"Bônus +15% {b.Palavra}{(b.Horas > 1 ? $" ({b.Horas}h)" : "")} — {b.CustoTwitch:N0}", Tag = b.Chave });
+                    combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == l.Meta) ?? combo.Items[0];
+                    montando = false;
+                }
+                MontarCombo();
+                System.ComponentModel.PropertyChangedEventHandler aoMudar = (_, e) => { if (e.PropertyName is nameof(LiveTab.Recompensas) or nameof(LiveTab.Meta)) combo.Dispatcher.BeginInvoke(MontarCombo); };
+                l.PropertyChanged += aoMudar;
+                combo.Unloaded += (_, _) => l.PropertyChanged -= aoMudar;
+                combo.SelectionChanged += (_, _) => { if (!montando && combo.SelectedItem is ComboBoxItem it && (string?)it.Tag != l.Meta) sessao.SetLiveMeta(l, (string?)it.Tag); };
 
                 var pts = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = CartaoConta.Texto, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
                 pts.SetBinding(TextBlock.TextProperty, new Binding(nameof(LiveTab.Pontos)) { Source = l, StringFormat = "{0:N0}", TargetNullValue = "—", ConverterCulture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR") });

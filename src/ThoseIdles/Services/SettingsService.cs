@@ -34,6 +34,8 @@ public sealed class AccountSettings
 
     /// <summary>Meta de cada live: canal → chave do bônus a resgatar sozinho (vazio = sem meta).</summary>
     public Dictionary<string, string> LiveMetas { get; set; } = new();
+    /// <summary>Por canal: as recompensas do PokeIdle que o canal tem (chaves de BonusMeta), lidas na página da live.</summary>
+    public Dictionary<string, List<string>> LiveRecompensas { get; set; } = new();
 
     /// <summary>Formato antigo (uma live só). Lido apenas para migrar para <see cref="LiveChannels"/>.</summary>
     [JsonPropertyName("liveChannel")]
@@ -310,6 +312,7 @@ public sealed class AppSettings
             a.LiveSplit = Math.Clamp(double.IsFinite(a.LiveSplit) && a.LiveSplit > 0 ? a.LiveSplit : 0.4, 0.15, 0.85);
             a.LiveChannels ??= new();
             a.LiveMetas ??= new();
+            a.LiveRecompensas ??= new();
             if (a.LegacyLiveChannel is { } old && !a.LiveChannels.Contains(old)) a.LiveChannels.Insert(0, old);
             a.LegacyLiveChannel = null;
             a.LiveChannels = a.LiveChannels

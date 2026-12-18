@@ -325,6 +325,7 @@ public sealed partial class BrowserSession
         string? huntDaVez = null;
         EconomyClient? ecoCampo = null;
         var clicados = new Dictionary<string, DateTime>();
+        var tentativas = new Dictionary<string, int>();
         LoggingService.Log.Info($"[conta{Slot}] Top Catch: bot ligado (hunt de origem: {origem ?? "nenhuma"}).");
         TopCatchStatus = "Lendo a lista da semana…";
         try
@@ -377,11 +378,20 @@ public sealed partial class BrowserSession
                 // A troca de hunt pedida não aconteceu em 20 s: a hunt é bloqueada por 30 min (acesso, nível, Outland...).
                 if (indoPara is not null)
                 {
-                    if (slug == indoPara) { indoPara = null; }
-                    else if (agora - indoDesde > TimeSpan.FromSeconds(20))
+                    if (slug == indoPara) { tentativas.Remove(indoPara); indoPara = null; }
+                    else if (agora - indoDesde > TimeSpan.FromSeconds(12))
                     {
-                        LoggingService.Log.Info($"[conta{Slot}] Top Catch: não entrou em {indoPara}; pulando essa hunt por 30 min.");
-                        bloqueadas[indoPara] = agora.AddMinutes(30); indoPara = null;
+                        var n = tentativas.GetValueOrDefault(indoPara) + 1;
+                        tentativas[indoPara] = n;
+                        var motivo = _eco?.UltimoErro is { } ue && _eco.UltimoErroEm > indoDesde.AddSeconds(-70) ? $" (o jogo respondeu: {ue})" : "";
+                        if (n >= 3)
+                        {
+                            LoggingService.Log.Info($"[conta{Slot}] Top Catch: não entrou em {indoPara} em 3 tentativas{motivo}; pulando essa hunt por 30 min.");
+                            bloqueadas[indoPara] = agora.AddMinutes(30); tentativas.Remove(indoPara);
+                        }
+                        else LoggingService.Log.Info($"[conta{Slot}] Top Catch: não entrou em {indoPara} (tentativa {n} de 3){motivo}; tentando de novo.");
+                        indoPara = null;
+                        continue; // recalcula com a lista de puladas atualizada
                     }
                     else { TopCatchStatus = "Indo para a próxima hunt…"; continue; }
                 }
@@ -416,8 +426,9 @@ public sealed partial class BrowserSession
                     if (noCentro) await CurarNoCentroTopCatchAsync(core, eco);
                     TopCatchStatus = $"Semana: {capturadas} espécies. Indo para {alv.GetProperty("nome").GetString()} (Nv {alv.GetProperty("nivel").GetInt32():N0}, {alv.GetProperty("faltam").GetInt32()} espécies novas).";
                     LoggingService.Log.Info($"[conta{Slot}] Top Catch: indo para {novo}.");
-                    indoPara = novo; indoDesde = agora;
+                    indoPara = novo;
                     await IrCacarAsync(novo);
+                    indoDesde = DateTime.UtcNow; // conta depois de mandar (a espera da trava do jogo pode levar até 1 min)
                     continue;
                 }
                 // Nada mais ao alcance: volta para onde estava e desliga.

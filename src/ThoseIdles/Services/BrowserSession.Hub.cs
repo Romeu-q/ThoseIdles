@@ -93,12 +93,12 @@ public sealed partial class BrowserSession
         if (_core is null) { AvisarHub(false, "A conta está fechada. Abra a conta para ir caçar."); return; }
         // Com a página aberta, o script manda direto ao servidor: então as travas do jogo (3 s sem dano, porta de 10 s
         // e a guarda de 4 s) são esperadas aqui, com o estado que a página repassa.
-        for (var i = 0; i < 70; i++)
+        for (var i = 0; i < 600; i++)
         {
             var falta = Math.Max(_pageGame.EsperaCombateMs(), Math.Max(_pageGame.EsperaPortaMs(), _pageGame.EsperaGuardaMs()));
             if (falta <= 0) break;
             AvisarHub(true, $"Aguardando {falta / 1000:0.0} s para trocar de hunt (trava do jogo)…");
-            await Task.Delay((int)Math.Clamp(falta, 50, 250));
+            await Task.Delay((int)Math.Clamp(falta, 50, 100));
         }
         _pageGame.ArmarGuarda();
         // A página responde com { ti: 'cacou' } (OnGameWebMessage → AvisarHub).

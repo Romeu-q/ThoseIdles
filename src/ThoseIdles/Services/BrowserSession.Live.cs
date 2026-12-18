@@ -59,6 +59,12 @@ public sealed class LiveTab : ObservableObject
     internal DateTime ProximoResgate;
     internal bool Resgatando;
 
+    private IReadOnlyList<string>? _recompensas;
+    /// <summary>As recompensas do PokeIdle que este canal tem (chaves de BonusMeta); null = ainda não leu.</summary>
+    public IReadOnlyList<string>? Recompensas { get => _recompensas; internal set => Set(ref _recompensas, value); }
+    internal DateTime RecompensasLidasEm;
+    internal bool LendoRecompensas;
+
     /// <summary>Checagens seguidas em que o canal estava offline (o jogo não o lista ao vivo).</summary>
     internal int OfflineSeguidas;
 
@@ -377,6 +383,7 @@ public sealed partial class BrowserSession
 
         var tab = new LiveTab(channel) { PanelVisible = Account.LiveVisible, Status = $"Abrindo {channel}…" };
         tab.Meta = BonusMeta.Achar(Account.LiveMetas.GetValueOrDefault(channel))?.Chave;
+        if (Account.LiveRecompensas.TryGetValue(channel, out var rec)) tab.Recompensas = rec;
         var gen = ++tab.Generation;
         var wv = new WebView2
         {
@@ -814,6 +821,8 @@ public sealed partial class BrowserSession
                     "" => "A página não respondeu",
                     _ => st,
                 });
+            if (st == "recompensa-nao-achada" && tab.Recompensas is { } atuais)
+                GuardarRecompensas(tab, atuais.Where(k => k != meta.Chave).ToList());
             // Depois de um resgate, espera 5 min; se não deu, tenta de novo em 3 min.
             tab.ProximoResgate = DateTime.UtcNow + TimeSpan.FromMinutes(ok ? 5 : 3);
             if (ok) tab.Status = $"bônus resgatado: {meta.Texto}";
@@ -917,6 +926,84 @@ public sealed partial class BrowserSession
         })();
         """;
 
+    /// <summary>Abre a janela de pontos do canal, anota quais bônus do PokeIdle (XP, Capture, Shiny e as durações) ele tem e fecha.</summary>
+    private const string RecompensasScript = """
+        (async () => {
+          const R = window.__tiRec = { st: 'andando' };
+          const dorme = ms => new Promise(r => setTimeout(r, ms));
+          const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
+          const rotulo = el => [txt(el), el.getAttribute && el.getAttribute('aria-label'), el.getAttribute && el.getAttribute('title'), el.tagName === 'IMG' ? el.alt : ''].filter(Boolean).join(' ');
+          const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          try {
+            const ehTwitch = location.host.includes('twitch.tv');
+            const botoes = () => [...document.querySelectorAll('button, [role="button"]')];
+            const numero = t => (t || '').replace(/[^\d]/g, '');
+            const abrir = ehTwitch
+              ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
+              : botoes().find(b => /^\d[\d.,\s]*$/.test(txt(b)) && +numero(txt(b)) > 0 && txt(b).length < 12)
+                || botoes().find(b => /pontos do canal|channel points/i.test(b.getAttribute('aria-label') || ''));
+            if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
+            abrir.click();
+            await dorme(ehTwitch ? 2500 : 4000);
+            const achadas = new Set();
+            for (const el of document.querySelectorAll('button, [role="button"], p, span, div, h3, h4, img')) {
+              const t = rotulo(el);
+              if (!t || t.length > 120 || !/15\s*%/.test(t)) continue;
+              const p = /\bxp\b/i.test(t) ? 'xp' : /captur/i.test(t) ? 'cap' : /shiny/i.test(t) ? 'shi' : null;
+              if (!p) continue;
+              const h = t.match(/\((\d+)\s*h\)|(\d+)\s*h(ora)?s?/i);
+              const n = h ? +(h[1] || h[2]) : 1;
+              if ([1, 3, 5, 10].includes(n)) achadas.add(p + n);
+            }
+            R.chaves = [...achadas];
+            R.st = 'ok';
+            esc();
+          } catch (e) { R.st = 'erro'; R.msg = String(e); }
+        })();
+        """;
+
+    private async Task LerRecompensasAsync(LiveTab tab, CoreWebView2 core)
+    {
+        tab.LendoRecompensas = true;
+        try
+        {
+            await core.ExecuteScriptAsync(RecompensasScript);
+            string? r = null;
+            for (var i = 0; i < 8; i++)
+            {
+                await Task.Delay(1500);
+                try { r = System.Text.Json.JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync("JSON.stringify(window.__tiRec||null)")); } catch { }
+                if (r is not null && r != "null" && !r.Contains("\"st\":\"andando\"")) break;
+            }
+            using var d = System.Text.Json.JsonDocument.Parse(r ?? "{}");
+            if (d.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object || !d.RootElement.TryGetProperty("chaves", out var ch) || ch.ValueKind != System.Text.Json.JsonValueKind.Array)
+            {
+                tab.RecompensasLidasEm = DateTime.UtcNow - TimeSpan.FromHours(5.75); // tenta de novo em ~15 min
+                LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: não deu para ler as recompensas ({r}).");
+                return;
+            }
+            var chaves = BonusMeta.Todos.Select(b => b.Chave).Where(k => ch.EnumerateArray().Any(x => x.GetString() == k)).ToList();
+            tab.RecompensasLidasEm = DateTime.UtcNow;
+            GuardarRecompensas(tab, chaves);
+            LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: recompensas do PokeIdle no canal: {(chaves.Count == 0 ? "nenhuma" : string.Join(", ", chaves.Select(k => BonusMeta.Achar(k)!.Curto)))}.");
+        }
+        catch (Exception ex) { LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: leitura das recompensas falhou ({ex.Message})."); }
+        finally { tab.LendoRecompensas = false; }
+    }
+
+    /// <summary>Guarda a lista do canal; se a meta escolhida não existe nele, a meta é tirada.</summary>
+    private void GuardarRecompensas(LiveTab tab, List<string> chaves)
+    {
+        tab.Recompensas = chaves;
+        Account.LiveRecompensas[tab.Channel] = chaves;
+        if (tab.Meta is { } m && !chaves.Contains(m))
+        {
+            LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: o canal não tem {BonusMeta.Achar(m)?.Curto}; meta retirada.");
+            SetLiveMeta(tab, null);
+        }
+        else SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Define a meta de uma live (null = sem meta) e guarda nas configurações da conta.</summary>
     public void SetLiveMeta(LiveTab tab, string? chave)
     {
@@ -976,7 +1063,10 @@ public sealed partial class BrowserSession
                     if (tab.BauBase is { } b0) { tab.Pontos = b0 + 50; LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: {tab.Pontos:N0} pontos do canal (com o baú)."); }
                     LoggingService.Log.Info($"[conta{Slot}] Live {tab.Channel}: baú de bônus pego ({tab.Baus} desde que abriu).");
                 }
-                if (BonusMeta.Achar(tab.Meta) is { } meta && !tab.Resgatando && DateTime.UtcNow >= tab.ProximoResgate
+                // Lê as recompensas do canal (ao abrir e a cada 6 h), para a página Canais e metas mostrar só as que existem.
+                if (tab.Pontos is not null && !tab.Resgatando && !tab.LendoRecompensas && DateTime.UtcNow - tab.RecompensasLidasEm > TimeSpan.FromHours(6))
+                    _ = LerRecompensasAsync(tab, core);
+                else if (BonusMeta.Achar(tab.Meta) is { } meta && !tab.Resgatando && !tab.LendoRecompensas && DateTime.UtcNow >= tab.ProximoResgate
                     && tab.Pontos is { } saldo && saldo >= (tab.IsKick ? tab.CustoMeta : meta.CustoTwitch))
                     _ = ResgatarAsync(tab, core, meta);
                 if (!antes && tab.PodeResgatar)

@@ -236,6 +236,7 @@ public sealed partial class EconomyClient : IAsyncDisposable
                         Stats.Anotar($"⚠ o jogo recusou: {key}");
                         UltimoErro = key;
                         UltimoErroEm = DateTime.UtcNow;
+                        LoggingService.Log.Info($"[conta{_slot}] Modo econômico: o jogo recusou ({key}).");
                         ErroRecebido?.Invoke(this, key);
                     }
                     else if (welcomed && (Contains(message, "\"balls\"") || Contains(message, "\"items\"")))
@@ -566,12 +567,12 @@ public sealed partial class EconomyClient : IAsyncDisposable
     /// <summary>Espera o tempo das travas (até ~15 s), avisando o que falta. false = outro pedido tomou o lugar deste.</summary>
     private async Task<bool> EsperarAsync(Func<double> faltaMs, Action<string>? aviso, string oQue, CancellationToken ct)
     {
-        for (var i = 0; i < 70; i++)
+        for (var i = 0; i < 600; i++)
         {
             var falta = faltaMs();
             if (falta <= 0) return true;
             aviso?.Invoke($"Aguardando {falta / 1000:0.0} s para {oQue} (trava do jogo)…");
-            try { await Task.Delay((int)Math.Clamp(falta, 50, 250), ct); }
+            try { await Task.Delay((int)Math.Clamp(falta, 50, 100), ct); }
             catch (OperationCanceledException) { return false; }
         }
         return true; // passou do teto: manda, e quem decide é o servidor
