@@ -185,3 +185,11 @@ Rodar/ver a tela só no Windows.
   da página do jogo aberta). `garimpoEstado` = garimpador OU sniper ligado (mantém o Mercado vivo escondido).
 - Teste Playwright (scratchpad teste-sniper.js): Charizard 500 vs ≈1.070 → "53% abaixo"; Garchomp 900 ≤ 1.000 (lista) → avisou;
   Garchomp 5.000 ignorado. `market.medias` do jogo é só para ITENS (não Pokémon).
+
+## 19. Kick: "Botão de pontos não achado" no resgate (lançado na 4.1.1, zip no branch arquivos-4.1.1)
+- Causa provável: o resgate (ResgatarScript/RecompensasScript em BrowserSession.Live.cs) achava o botão de pontos da Kick só por
+  texto 100% numérico; a Kick mostra "1,2K"/"12K". A LEITURA do saldo (PontosScript) já usava data-testid/class "point" + sufixo K.
+- Agora os dois scripts usam `kickBotaoDePontos()`: 1) o mesmo seletor da leitura do saldo (data-testid/class "point", aria-label),
+  2) número exato do saldo (com K/M), 3) qualquer botão curto com número > 0, 4) aria-label/title "points".
+- Sem botão, o resultado traz `vistos` (botões e elementos com "point") no log: usar para ajustar se a Kick mudar de novo.
+- Testado só em páginas falsas (kick.com não é acessível daqui): "1,2K", data-testid "12K", "1.234", aria-label → acha e clica.

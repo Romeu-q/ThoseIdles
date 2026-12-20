@@ -843,6 +843,20 @@ public sealed partial class BrowserSession
           const clicar = el => el.click();
           const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
           const palavra = new RegExp('{{m.Palavra}}', 'i'), horas = {{m.Horas}};
+          // O botão que abre os pontos do canal na Kick (a Kick muda o layout: vários jeitos, do mais certo ao mais solto).
+          const kickBotaoDePontos = () => {
+            const valor = t => { const m = String(t || '').replace(/\s/g, '').match(/^(\d[\d.,]*)(k|mil|mi|m)?$/i); if (!m) return null;
+              let n = parseFloat(m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')); const s = (m[2] || '').toLowerCase(); if (s === 'k' || s === 'mil') n *= 1e3; if (s === 'm' || s === 'mi') n *= 1e6; return Math.round(n); };
+            const clicavel = el => el && (el.closest('button, [role="button"], a, [tabindex]') || el);
+            const bs = [...document.querySelectorAll('button, [role="button"]')];
+            const t = el => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+            for (const c of document.querySelectorAll('[data-testid*="point" i], [class*="channel-point" i], [class*="points" i], button[aria-label*="point" i], button[aria-label*="ponto" i]')) {
+              const n = valor(t(c)); if (n !== null && n > 0) return clicavel(c);
+            }
+            return bs.find(b => {{pontos}} > 0 && valor(t(b)) === {{pontos}} && t(b).length < 12)
+              || bs.find(b => { const n = valor(t(b)); return n !== null && n > 0 && t(b).length < 12; })
+              || bs.find(b => /pontos do canal|channel points|points/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')));
+          };
           const casa = t => { if (!palavra.test(t) || !/15\s*%/.test(t)) return false; const h = t.match(/\((\d+)\s*h\)/i); return horas > 1 ? (h && +h[1] === horas) : !h; };
           try {
             R.st = 'andando';
@@ -851,12 +865,18 @@ public sealed partial class BrowserSession
             const numero = t => (t || '').replace(/[^\d]/g, '');
             const abrir = ehTwitch
               ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
-              // Kick: o botão que mostra o saldo de pontos (perto do "Configurações de Chat"); o de KICKs mostra 0.
-              : botoes().find(b => {{pontos}} > 0 && numero(txt(b)) === '{{pontos}}' && txt(b).length < 12)
-                || botoes().find(b => /^\d[\d.,\s]*$/.test(txt(b)) && +numero(txt(b)) > 0 && txt(b).length < 12)
-                || botoes().find(b => /pontos do canal|channel points/i.test(b.getAttribute('aria-label') || ''));
+              // Kick: o botão do saldo de pontos — o MESMO elemento que a leitura do saldo usa (data-testid/class com
+              // "point"), depois o texto só com número (com "1,2K"/"12K"), depois o aria-label. O de KICKs mostra 0.
+              : kickBotaoDePontos();
             R.abriu = abrir ? txt(abrir).slice(0, 20) : null;
-            if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
+            if (!abrir) {
+              R.st = 'sem-botao-de-pontos';
+              // Para ajustar o seletor se a Kick mudar de novo: os botões curtos e o que tem "point" na página.
+              R.vistos = [...document.querySelectorAll('button, [role="button"], [data-testid*="point" i], [class*="point" i]')]
+                .map(el => (el.tagName + '|' + (el.getAttribute('data-testid') || '') + '|' + (el.getAttribute('aria-label') || '') + '|' + txt(el).slice(0, 20)).replace(/\s+/g, ' '))
+                .filter(x => x.length < 120).slice(0, 25);
+              return;
+            }
             clicar(abrir);
             await dorme(ehTwitch ? 2500 : 4000);
             // O nome da recompensa pode estar fora do botão (no cartão em volta) ou só no aria-label/title.
@@ -934,14 +954,27 @@ public sealed partial class BrowserSession
           const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
           const rotulo = el => [txt(el), el.getAttribute && el.getAttribute('aria-label'), el.getAttribute && el.getAttribute('title'), el.tagName === 'IMG' ? el.alt : ''].filter(Boolean).join(' ');
           const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          // O botão que abre os pontos do canal na Kick (a Kick muda o layout: vários jeitos, do mais certo ao mais solto).
+          const kickBotaoDePontos = () => {
+            const valor = t => { const m = String(t || '').replace(/\s/g, '').match(/^(\d[\d.,]*)(k|mil|mi|m)?$/i); if (!m) return null;
+              let n = parseFloat(m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')); const s = (m[2] || '').toLowerCase(); if (s === 'k' || s === 'mil') n *= 1e3; if (s === 'm' || s === 'mi') n *= 1e6; return Math.round(n); };
+            const clicavel = el => el && (el.closest('button, [role="button"], a, [tabindex]') || el);
+            const bs = [...document.querySelectorAll('button, [role="button"]')];
+            const t = el => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+            for (const c of document.querySelectorAll('[data-testid*="point" i], [class*="channel-point" i], [class*="points" i], button[aria-label*="point" i], button[aria-label*="ponto" i]')) {
+              const n = valor(t(c)); if (n !== null && n > 0) return clicavel(c);
+            }
+            return bs.find(b => false)
+              || bs.find(b => { const n = valor(t(b)); return n !== null && n > 0 && t(b).length < 12; })
+              || bs.find(b => /pontos do canal|channel points|points/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')));
+          };
           try {
             const ehTwitch = location.host.includes('twitch.tv');
             const botoes = () => [...document.querySelectorAll('button, [role="button"]')];
             const numero = t => (t || '').replace(/[^\d]/g, '');
             const abrir = ehTwitch
               ? document.querySelector('[data-test-selector="community-points-summary"] button') || document.querySelector('button[aria-label*="Pontos" i], button[aria-label*="Points" i]')
-              : botoes().find(b => /^\d[\d.,\s]*$/.test(txt(b)) && +numero(txt(b)) > 0 && txt(b).length < 12)
-                || botoes().find(b => /pontos do canal|channel points/i.test(b.getAttribute('aria-label') || ''));
+              : kickBotaoDePontos();
             if (!abrir) { R.st = 'sem-botao-de-pontos'; return; }
             abrir.click();
             await dorme(ehTwitch ? 2500 : 4000);
