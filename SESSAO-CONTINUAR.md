@@ -150,3 +150,9 @@ Rodar/ver a tela só no Windows.
   Filtros salvos em localStorage `ti-mercado-filtro`. Filtros locais antigos (preço/nível/tipo/P5) saíram: agora é o servidor que filtra.
 - Teste: Playwright com mercado falso (100 ofertas, 24/pág) → leu orb0..4 e gold0..4 (200), filtro enviado no formato do jogo.
   Script: scratchpad teste-mercado.js (serve /jogo/ do pokeidle.io pelo proxy).
+
+## 15. Lançamento 4.0.1
+- Commit 90d235e no main. Release v4.0.0 já existe no GitHub (o usuário criou).
+- Release v4.0.1: a nuvem não cria (403) e o PC (DESKTOP-6DRRH3F, pasta "Claude") segue "not_available" para cloud.
+  Zip (exe + zsync) no branch órfão `arquivos-4.0.1` para o usuário baixar e anexar. `arquivos-4.0.0` pode ser apagado.
+- Para o Claude subir sozinho no futuro: o app Claude no PC precisa servir uma pasta que a nuvem aceite (atualizar o app; pasta fora de oculta/~).
