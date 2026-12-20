@@ -100,6 +100,17 @@ body{color:var(--ti-txt);margin:0;font-size:13px}
 .topo{position:sticky;top:0;z-index:5;background:rgba(10,10,10,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:10px 0 6px;border-bottom:1px solid var(--ti-linha);margin-bottom:10px}
 .sub{color:var(--ti-txt2);font-size:12px;margin:0 0 8px}
 .barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.filtros{border:1px solid var(--ti-linha);border-radius:10px;padding:6px 12px;margin:2px 0 6px;background:#171717}
+.filtros>summary{cursor:pointer;font-weight:600;font-size:13px;padding:2px 0;list-style:none}.filtros>summary::-webkit-details-marker{display:none}
+.filtros>summary::before{content:'▸ ';color:#A1A1A1}.filtros[open]>summary::before{content:'▾ '}
+.fgrupo{margin:8px 0}.fgrupo>b{display:block;font-size:12px;color:#A1A1A1;font-weight:600;margin-bottom:5px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button.fchip{background:transparent;border:1px solid #2A2A2A;border-radius:999px;padding:3px 11px;font-size:12px;color:#FAFAFA;cursor:pointer;box-shadow:none}
+button.fchip:hover{background:#262626}button.fchip.on,button.fchip.on:hover{background:#FAFAFA!important;color:#171717!important;border-color:#FAFAFA!important}
+.fchip .n{font-size:10px;opacity:.7;margin-left:4px}
+.fchk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid #2A2A2A;border-radius:999px;padding:3px 11px;cursor:pointer}
+.ffaixas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.ffaixa{display:flex;align-items:center;gap:6px;font-size:12.5px}.ffaixa span{flex:0 0 72px;color:#A1A1A1}.ffaixa input{width:0!important;min-width:0!important;flex:1 1 0}.ffaixa i{color:#737373;font-style:normal}
 label{font-size:12.5px;color:var(--ti-txt2);display:flex;align-items:center;gap:6px;cursor:pointer;min-height:34px;padding:0 6px;border-radius:8px;transition:color .2s}label:hover{color:var(--ti-txt)}
 .mini{font-size:12px;color:var(--ti-txt2)}.r{font-size:11px;color:var(--ti-txt3)}
 .anl,.aviso{background:var(--ti-card);border:1px solid var(--ti-linha);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13px;line-height:1.55;box-shadow:var(--ti-sombra);animation:ti-abre .2s var(--ti-suave)}
@@ -153,16 +164,21 @@ tr.det td>*{animation:ti-abre .32s var(--ti-suave) both}
 <div class="barra">
 <input id="busca" placeholder="Nome do Pokémon" style="flex:1;min-width:130px">
 <select id="moeda"><option value="ambos">Gemas e coins</option><option value="orb">Só gemas</option><option value="gold">Só coins</option></select>
-<label>Preço de <input id="min" type="number" placeholder="0" style="width:70px"></label>
-<label>até <input id="max" type="number" placeholder="sem limite" style="width:90px"></label>
-<label title="Mostra só pokémon deste nível para cima">Nível a partir de <input id="nivmin" type="number" min="0" placeholder="0" style="width:75px"></label>
-<label title="Mostra só pokémon que tenham este tipo">Tipo <select id="tipo"><option value="">Todos</option><option value="STEEL">Aço</option><option value="DRAGON">Dragão</option><option value="ELECTRIC">Elétrico</option><option value="FAIRY">Fada</option><option value="GHOST">Fantasma</option><option value="FIRE">Fogo</option><option value="ICE">Gelo</option><option value="BUG">Inseto</option><option value="FIGHTING">Lutador</option><option value="NORMAL">Normal</option><option value="ROCK">Pedra</option><option value="GRASS">Planta</option><option value="PSYCHIC">Psíquico</option><option value="DARK">Sombrio</option><option value="GROUND">Terra</option><option value="POISON">Veneno</option><option value="FLYING">Voador</option><option value="WATER">Água</option></select></label>
-<label title="Mostra só as ofertas shiny"><input id="shiny" type="checkbox"> Somente shiny</label>
-<label title="Mostra só as ofertas de potência 5"><input id="p5" type="checkbox"> Somente P5</label>
-<label>Páginas <select id="pags"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
+<label>Ordenar por <select id="ordemsrv"><option value="recentes">Adicionados recentemente</option><option value="baratos">Menor preço</option><option value="caros">Maior preço</option></select></label>
+<label title="Quantas páginas do mercado ler. Todas = até acabar as ofertas.">Páginas <select id="pags"><option value="999" selected>Todas</option><option>1</option><option>3</option><option>5</option><option>10</option></select></label>
 <button id="ir" class="ti-prim">Buscar</button>
+<button id="limpar" class="ti-fantasma" title="Tira todos os filtros">Limpar filtros</button>
 <label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:120px"></label><button id="analisar" class="ti-fantasma">Analisar</button>
 </div>
+<details id="filtros" class="filtros"><summary>Filtros do RMT <span id="nfiltros" class="tag" style="display:none"></span></summary>
+<div class="fgrupo"><b>Tipos</b><div class="fchips" id="tipos"><button type="button" class="fchip" data-tipo="NORMAL">Normal</button><button type="button" class="fchip" data-tipo="FIRE">Fogo</button><button type="button" class="fchip" data-tipo="WATER">Água</button><button type="button" class="fchip" data-tipo="GRASS">Planta</button><button type="button" class="fchip" data-tipo="ELECTRIC">Elétrico</button><button type="button" class="fchip" data-tipo="ICE">Gelo</button><button type="button" class="fchip" data-tipo="FIGHTING">Lutador</button><button type="button" class="fchip" data-tipo="POISON">Veneno</button><button type="button" class="fchip" data-tipo="GROUND">Terra</button><button type="button" class="fchip" data-tipo="FLYING">Voador</button><button type="button" class="fchip" data-tipo="PSYCHIC">Psíquico</button><button type="button" class="fchip" data-tipo="BUG">Inseto</button><button type="button" class="fchip" data-tipo="ROCK">Pedra</button><button type="button" class="fchip" data-tipo="GHOST">Fantasma</button><button type="button" class="fchip" data-tipo="DRAGON">Dragão</button><button type="button" class="fchip" data-tipo="DARK">Sombrio</button><button type="button" class="fchip" data-tipo="STEEL">Aço</button><button type="button" class="fchip" data-tipo="FAIRY">Fada</button></div>
+<label class="fchk" title="Ligado: só os pokémon que têm TODOS os tipos marcados (NORMAL e FLYING mostra um Pidgey). Desligado: os que têm QUALQUER um deles."><input type="checkbox" data-f="tiposUnidos" checked> Tipagens unidas</label></div>
+<div class="fgrupo"><b>Mostrar só</b><div class="fchips">
+<label class="fchk" title="Só as ofertas shiny"><input type="checkbox" data-f="soShiny"> Só shiny</label><label class="fchk" title="Só potência 5"><input type="checkbox" data-f="soP5"> Só P5</label><label class="fchk" title="Só pokémon já na forma Mega (#3001 em diante)"><input type="checkbox" data-f="soMega"> Mega Evolução</label><label class="fchk" title="Só lendários e míticos (os do ×4 nos stats), inclusive Ultra Beasts"><input type="checkbox" data-f="soLendario"> Lendários</label><label class="fchk" title="Só quem tem Z-Move"><input type="checkbox" data-f="soTmElemental"> Possui Z-Move</label><label class="fchk" title="Só quem tem TM AoE"><input type="checkbox" data-f="soTmAoe"> Possui TM AoE</label><label class="fchk" title="Tira as variantes de Outland (#2001 em diante)"><input type="checkbox" data-f="semOutland"> Omitir Outland</label>
+</div></div>
+<div class="fgrupo"><b>Faixas</b><div class="ffaixas"><label class="ffaixa" ><span>Nível</span><input data-f="nivelMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="nivelMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>Potência</span><input data-f="potenciaMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="potenciaMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>Qualidade</span><input data-f="qualidadeMin" type="text" inputmode="decimal" placeholder="mín"><i>–</i><input data-f="qualidadeMax" type="text" inputmode="decimal" placeholder="máx"></label><label class="ffaixa" ><span>Nota</span><input data-f="notaMin" type="text" inputmode="decimal" placeholder="mín"><i>–</i><input data-f="notaMax" type="text" inputmode="decimal" placeholder="máx"></label><label class="ffaixa" ><span>BST</span><input data-f="bstMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="bstMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" title=&quot;Na moeda escolhida. Pode digitar com ponto de milhar (1.500).&quot;><span>Preço</span><input data-f="precoMin" type="text" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="precoMax" type="text" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>IV HP</span><input data-f="ivHpMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="ivHpMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>IV ATK</span><input data-f="ivAtkMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="ivAtkMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>IV DEF</span><input data-f="ivDefMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="ivDefMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>IV Sp.ATK</span><input data-f="ivSpAtkMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="ivSpAtkMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>IV Sp.DEF</span><input data-f="ivSpDefMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="ivSpDefMax" type="number" inputmode="numeric" placeholder="máx"></label><label class="ffaixa" ><span>IV SPD</span><input data-f="ivSpdMin" type="number" inputmode="numeric" placeholder="mín"><i>–</i><input data-f="ivSpdMax" type="number" inputmode="numeric" placeholder="máx"></label></div></div>
+<div class="fgrupo"><b>Critérios de ordem <span class="mini">(até 6, na ordem em que marcar)</span></b><div class="fchips" id="criterios"><button type="button" class="fchip" data-crit="nota">Nota Calculadora</button><button type="button" class="fchip" data-crit="iv">IV somado</button><button type="button" class="fchip" data-crit="qualidade">Qualidade</button><button type="button" class="fchip" data-crit="potencia">Potência</button><button type="button" class="fchip" data-crit="nivel">Nível</button><button type="button" class="fchip" data-crit="refino">Refino</button><button type="button" class="fchip" data-crit="ivHp">IV HP</button><button type="button" class="fchip" data-crit="ivAtk">IV ATK</button><button type="button" class="fchip" data-crit="ivDef">IV DEF</button><button type="button" class="fchip" data-crit="ivSpAtk">IV Sp.ATK</button><button type="button" class="fchip" data-crit="ivSpDef">IV Sp.DEF</button><button type="button" class="fchip" data-crit="ivSpd">IV SPD</button></div></div>
+</details>
 <div id="status" class="mini"></div></div>
 <div id="analise"></div><div id="substitua"></div>
 <div id="lista"></div>
@@ -192,7 +208,7 @@ const N=n=>new Intl.NumberFormat('pt-BR').format(n);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let _id=0;const _esp={};
 window.chrome?.webview?.addEventListener('message',e=>{const m=e.data;if(m&&_esp[m.id]){_esp[m.id](m);delete _esp[m.id]}});
-function pedir(pagina,busca,gemas,shiny){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas,shiny:!!shiny});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
+function pedir(pagina,busca,gemas,shiny,filtro){const id=++_id;return new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'mercado',id,pagina,busca,gemas,shiny:!!shiny,filtro:filtro??{}});setTimeout(()=>falha(new Error('o app não respondeu')),20000)}).then(m=>{if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)})}
 async function api(path){const id=++_id;const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'api',id,path});setTimeout(()=>falha(new Error('o app não respondeu')),20000)});if(!m.ok)throw new Error(m.erro||'falhou');return JSON.parse(m.corpo)}
 async function nickDoApp(){const id=++_id;try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'nick',id});setTimeout(()=>falha(),8000)});return m.corpo||''}catch{return ''}}
 // Monta o catálogo como o jogo: junta os creatures*.json, aplica as correções e troca os golpes pelos das
@@ -333,8 +349,8 @@ const COLS=[['l','Pokémon','nome'],['','Nv','nivel'],['','⚔ Poder PvP','poder
 const chave={nome:x=>(x.e?.name??x.pk.nome??'').toLowerCase(),nivel:x=>x.pk.level??0,poder:x=>x.poder,hp:x=>x.hp,iv:x=>x.ivSoma??-1,qual:x=>Number(x.pk.quality)||0,pot:x=>Number(x.pk.potencia)||0,nota:x=>x.notaJogo??-1,notaPvp:x=>x.notaPvp??-1,uso:x=>x.uso.pf,rec:x=>x.rec,preco:x=>x.preco};
 function pintar(){
   const nomeMoeda=x=>x.moeda==='gold'?'coins':'gemas';
-  const min=Number($('min').value)||0,max=Number($('max').value)||Infinity,soShiny=$('shiny').checked,soP5=$('p5').checked,nivMin=Number($('nivmin').value)||0,tipoSel=$('tipo').value;
-  const passa=x=>x.preco>=min&&x.preco<=max&&(!soShiny||!!x.pk.shiny)&&(!soP5||Number(x.pk.potencia)===5)&&(!tipoSel||x.ts.includes(tipoSel))&&Number(x.pk.level??0)>=nivMin;
+  // Os filtros vão para o próprio mercado do jogo (os mesmos do RMT): aqui só se ordena o que veio.
+  const passa=()=>true;
   // Preço só se compara na mesma moeda: gemas primeiro, depois coins.
   const mesma=(p,q)=>p.moeda===q.moeda?0:p.moeda==='orb'?-1:1;
   const k=chave[ordem]??chave.poder;const sinal=desc?-1:1;
@@ -343,7 +359,7 @@ function pintar(){
   const alvo=A?.membros.find(m=>m.id===A.alvo);const m1=ordRec[0];
   $('substitua').innerHTML=alvo&&m1?`<div class="subst">🔁 <b>Para o lugar do ${esc(alvo.nome)}: ${esc(m1.e?.name??m1.pk.nome)}${m1.pk.shiny?' ✨':''}</b> (Nv ${N(m1.pk.level??0)}, ⚔ ${fmt.format(m1.poder)}, ${N(m1.preco)} ${nomeMoeda(m1)}) <button class="ver" data-anuncio="${m1.a.id}">Ver no jogo</button>
 <div class="mini">${esc(m1.motivo)}${ordRec[1]?` · Alternativas: ${ordRec.slice(1,3).map(x=>esc(x.e?.name??x.pk.nome)+(x.pk.shiny?' ✨':'')+` (${N(x.preco)} ${nomeMoeda(x)})`).join(', ')}`:''}</div></div>`:'';
-  if(!L.length){$('lista').innerHTML=`<div class="aviso">Nenhuma oferta nesse filtro.${($('shiny').checked||$('p5').checked||$('tipo').value||Number($('nivmin').value)>0)&&todas.length?' Com filtro de shiny, P5, tipo ou nível, aumente as Páginas ou busque pelo nome.':''}</div>`;return}
+  if(!L.length){$('lista').innerHTML=`<div class="aviso">${todas.length||$('ir').disabled?'Carregando…':'Nenhuma oferta com esses filtros do mercado.'}</div>`;return}
   $('lista').innerHTML=`<table class="tab"><thead><tr>${COLS.map(([c,t,o])=>`<th class="${c}${o===ordem?' on':''}"${o?` data-ord="${o}"`:''}>${t}${o===ordem?(desc?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>${L.map(x=>linha(x,top3,mr,nomeMoeda)).join('')}</tbody></table>`;
   document.documentElement.style.setProperty('--topo',$('topo').offsetHeight+'px');
 }
@@ -380,22 +396,46 @@ ${linhas.length?`<div class="stats" title="Status no nível que conta no PvP${x.
 ${x.motivo?`<div class="mot">${esc(x.motivo)}</div>`:''}<div class="fr">${x.fracos.length?'Leva 2× de '+x.fracos.join(', '):'Sem fraqueza contra o meta'}</div>`;
 }
 const vistos=new Set();
+let criterios=[];
+const filtroCampos=()=>[...document.querySelectorAll('#filtros [data-f]')];
+function filtroAtual(){
+  const f={ordem:$('ordemsrv').value,criterios:[...criterios],elementos:[...document.querySelectorAll('#tipos .fchip.on')].map(b=>b.dataset.tipo)};
+  for(const el of filtroCampos()){const k=el.dataset.f;f[k]=el.type==='checkbox'?el.checked:String(el.value??'').trim();
+    if(el.type!=='checkbox'&&f[k]!==''){if(k.startsWith('preco'))f[k]=f[k].replace(/[^0-9]/g,'');else if(/^(qualidade|nota)/.test(k))f[k]=f[k].replace(',','.')}}
+  return f}
+function contarFiltros(f){return f.elementos.length+f.criterios.length+['soShiny','soP5','soMega','soLendario','soTmElemental','soTmAoe','semOutland'].filter(k=>f[k]).length
+  +filtroCampos().filter(e=>e.type!=='checkbox'&&e.value!=='').length}
+function guardarFiltro(){const f=filtroAtual();localStorage.setItem('ti-mercado-filtro',JSON.stringify(f));const n=contarFiltros(f);const t=$('nfiltros');t.textContent=n+' ligado'+(n>1?'s':'');t.style.display=n?'':'none'}
+function restaurarFiltro(){let f={};try{f=JSON.parse(localStorage.getItem('ti-mercado-filtro')||'{}')}catch{}
+  if(f.ordem)$('ordemsrv').value=f.ordem;criterios=Array.isArray(f.criterios)?f.criterios.slice(0,6):[];
+  for(const b of document.querySelectorAll('#tipos .fchip'))b.classList.toggle('on',(f.elementos??[]).includes(b.dataset.tipo));
+  for(const el of filtroCampos()){const k=el.dataset.f;if(!(k in f))continue;if(el.type==='checkbox')el.checked=!!f[k];else el.value=f[k]??''}
+  pintarCriterios();guardarFiltro()}
+function pintarCriterios(){for(const b of document.querySelectorAll('#criterios .fchip')){const i=criterios.indexOf(b.dataset.crit);b.classList.toggle('on',i>=0);
+  b.querySelector('.n')?.remove();if(i>=0)b.insertAdjacentHTML('beforeend',`<span class="n">${i+1}º</span>`)}}
+let _busca=0;
 async function buscar(){
+  const minha=++_busca;guardarFiltro();
   $('ir').disabled=true;todas=[];aberto=null;vistos.clear();$('lista').innerHTML='';
   try{
     if(!window.chrome?.webview)throw new Error('Esta tela só funciona dentro do ThoseIdles.');
     if(!esp.size){$('status').textContent='Carregando o catálogo de espécies do jogo…';await carregarEspecies();}
-    const n=Number($('pags').value),sel=$('moeda').value,moedas=sel==='ambos'?['orb','gold']:[sel];
-    for(const m of moedas)for(let p=0;p<n;p++){
-      $('status').textContent=`Consultando o mercado em ${m==='orb'?'gemas':'coins'} (página ${p+1} de ${n})…`;
-      const r=await pedir(p,$('busca').value,m==='orb',$('shiny').checked);
-      const ls=(r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon');
-      todas.push(...ls.map(a=>avaliar({...a,__moeda:m})));pintar();
-      if(!(r.linhas?.length))break;
-    }
+    const n=Number($('pags').value)||999,sel=$('moeda').value,moedas=sel==='ambos'?['orb','gold']:[sel],filtro=filtroAtual();
+    for(const m of moedas){let total=0;
+      for(let p=0;p<n&&p<300;p++){
+        if(minha!==_busca)return;
+        const de=total?` de ${Math.min(n,total)}`:'';
+        $('status').textContent=`Consultando o mercado em ${m==='orb'?'gemas':'coins'} (página ${p+1}${de})… ${todas.length} ofertas até agora`;
+        const r=await pedir(p,$('busca').value,m==='orb',filtro.soShiny,filtro);
+        if(minha!==_busca)return;
+        const ls=(r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon');
+        todas.push(...ls.map(a=>avaliar({...a,__moeda:m})));pintar();
+        if(Number(r.total)>0)total=Math.ceil(Number(r.total)/Math.max(1,Number(r.porPagina)||ls.length||24));
+        if(!(r.linhas?.length)||(total&&p+1>=total))break;
+      }}
     $('status').textContent=`${todas.length} ofertas lidas.`;
   }catch(e){$('status').textContent='';$('lista').innerHTML=`<div class="aviso">${esc(e.message??e)}</div>`}
-  finally{$('ir').disabled=false}
+  finally{if(minha===_busca)$('ir').disabled=false}
 }
 $('ir').onclick=buscar;
 document.addEventListener('click',async ev=>{
@@ -407,7 +447,12 @@ document.addEventListener('click',async ev=>{
   try{const m=await new Promise((ok,falha)=>{_esp[id]=ok;window.chrome.webview.postMessage({t:'anuncio',id,anuncio:Number(b.dataset.anuncio)});setTimeout(()=>falha(new Error('o app não respondeu')),10000)});b.textContent=m.ok?'Aberto':'Não abriu';if(!m.ok)b.title=m.erro}
   catch(e){b.textContent='Não abriu';b.title=String(e.message??e)}finally{setTimeout(()=>{b.textContent=t0;b.disabled=false},2500)}});
 $('analisar').onclick=analisar;$('nick').onkeydown=e=>{if(e.key==='Enter')analisar()};$('busca').onkeydown=e=>{if(e.key==='Enter')buscar()};
-['min','max'].forEach(i=>$(i).addEventListener('input',pintar));$('nivmin').value=localStorage.getItem('ti-mercado-nivmin')||'';$('nivmin').addEventListener('input',()=>{localStorage.setItem('ti-mercado-nivmin',$('nivmin').value);pintar()});$('shiny').onchange=()=>{localStorage.setItem('ti-mercado-shiny',$('shiny').checked?'1':'');if(todas.length)buscar();else pintar()};$('shiny').checked=localStorage.getItem('ti-mercado-shiny')==='1';$('p5').onchange=()=>{localStorage.setItem('ti-mercado-p5',$('p5').checked?'1':'');pintar()};$('p5').checked=localStorage.getItem('ti-mercado-p5')==='1';$('moeda').onchange=buscar;$('tipo').value=localStorage.getItem('ti-mercado-tipo')||'';$('tipo').onchange=()=>{localStorage.setItem('ti-mercado-tipo',$('tipo').value);pintar()};
+$('moeda').onchange=buscar;$('ordemsrv').onchange=buscar;$('pags').onchange=buscar;
+document.getElementById('tipos').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;b.classList.toggle('on');guardarFiltro()};
+document.getElementById('criterios').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;const c=b.dataset.crit,i=criterios.indexOf(c);if(i>=0)criterios.splice(i,1);else if(criterios.length<6)criterios.push(c);pintarCriterios();guardarFiltro()};
+for(const el of filtroCampos()){el.addEventListener(el.type==='checkbox'?'change':'input',guardarFiltro);if(el.type!=='checkbox')el.addEventListener('keydown',e=>{if(e.key==='Enter')buscar()})}
+$('limpar').onclick=()=>{criterios=[];for(const b of document.querySelectorAll('#tipos .fchip'))b.classList.remove('on');for(const el of filtroCampos()){if(el.type==='checkbox')el.checked=el.dataset.f==='tiposUnidos';else el.value=''}$('ordemsrv').value='recentes';pintarCriterios();buscar()};
+restaurarFiltro();
 (async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script><!--ti-ui-js-->
 <script>

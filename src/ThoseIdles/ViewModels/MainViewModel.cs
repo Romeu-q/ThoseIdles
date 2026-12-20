@@ -91,12 +91,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 return erro;
             });
         };
-        ThoseIdles.Views.PaginaWebView.Mercado = (pagina, busca, gemas, shiny) =>
+        ThoseIdles.Views.PaginaWebView.Mercado = (pagina, busca, gemas, shiny, filtro) =>
         {
             var s = manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null && x.Status == SessionStatus.Connected)
                     ?? manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null);
             return s is null ? Task.FromResult<(string?, string?)>((null, "Abra uma conta com a página do jogo (fora do modo econômico) para consultar o mercado."))
-                             : System.Windows.Application.Current.Dispatcher.Invoke(() => s.ListarMercadoAsync(pagina, busca, gemas, shiny));
+                             : System.Windows.Application.Current.Dispatcher.Invoke(() => s.ListarMercadoAsync(pagina, busca, gemas, shiny, filtro));
         };
         _isFocusMode = _settings.FocusMode;
         _isSoloMode = _settings.SoloMode;

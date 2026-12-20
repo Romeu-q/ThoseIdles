@@ -136,3 +136,17 @@ Rodar/ver a tela só no Windows.
   `arquivos-4.0.0` (só o zip). Depois de criar a release, dá pra apagar esse branch. O zip local não é commitado no main.
 - PRÓXIMO LANÇAMENTO: o usuário tem `gh` logado no PC e quer que o Claude suba a release sozinho. Pela nuvem dá 403;
   conectar o PC (Remote Control) e rodar o `gh release create` lá. Ver notas-claude/release-zsync.md do pokeidlebr.
+
+## 14. Mercado PvP: todas as páginas + filtros do RMT do jogo (lançado na 4.0.1)
+- Ambiente de nuvem novo "PokeIdle" (pessoal) libera pokeidle.io: deu para ler o cliente (`/app.js`) do jogo.
+- Pedido `market.listar` do jogo (app.js ~54220): ordem (recentes|baratos|caros), criterios (até 6: nota, iv, qualidade, potencia,
+  nivel, refino, ivHp, ivAtk, ivDef, ivSpAtk, ivSpDef, ivSpd), elementos (tipos em MAIÚSCULAS), tiposUnidos, soShiny, soP5, soMega,
+  soLendario, soTmElemental, soTmAoe, semOutland, faixas (nivel/potencia/qualidade/nota/bst/preco/ivX Min|Max, strings), pagina.
+  Resposta da vitrine traz `total` e `porPagina` (24).
+- App: `ListarMercadoAsync(..., filtrosJson)` monta o pedido com JsonObject e copia só os campos conhecidos (`FiltrosDoMercado`).
+  `PaginaWebView.Mercado` ganhou o 5º parâmetro (filtro JSON da mensagem "mercado").
+- Página mercado-pvp.html: "Páginas: Todas" (padrão; lê até `total`, teto 300), "Ordenar por" do jogo, "Limpar filtros",
+  painel recolhível "Filtros do RMT" (tipos em chips + Tipagens unidas, Mostrar só, Faixas, Critérios de ordem numerados).
+  Filtros salvos em localStorage `ti-mercado-filtro`. Filtros locais antigos (preço/nível/tipo/P5) saíram: agora é o servidor que filtra.
+- Teste: Playwright com mercado falso (100 ofertas, 24/pág) → leu orb0..4 e gold0..4 (200), filtro enviado no formato do jogo.
+  Script: scratchpad teste-mercado.js (serve /jogo/ do pokeidle.io pelo proxy).

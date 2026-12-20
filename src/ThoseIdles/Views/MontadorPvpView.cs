@@ -23,7 +23,7 @@ public class PaginaWebView : Border
     private readonly WebView2 _web = new();
 
     /// Consulta do mercado do jogo (página, busca, só gemas) → JSON cru ou erro. Ligada pela janela principal.
-    public static Func<int, string, bool, bool, Task<(string? Json, string? Erro)>>? Mercado { get; set; }
+    public static Func<int, string, bool, bool, string?, Task<(string? Json, string? Erro)>>? Mercado { get; set; }
 
     public static Func<Task<string?>>? Nick { get; set; }
     public static Func<long, Task<string?>>? VerAnuncio { get; set; }
@@ -103,7 +103,8 @@ public class PaginaWebView : Border
                     {
                         id = raiz.GetProperty("id").GetInt32();
                         var (json, erro) = Mercado is { } m
-                            ? await m(raiz.GetProperty("pagina").GetInt32(), raiz.GetProperty("busca").GetString() ?? "", raiz.GetProperty("gemas").GetBoolean(), raiz.TryGetProperty("shiny", out var sh) && sh.ValueKind == System.Text.Json.JsonValueKind.True)
+                            ? await m(raiz.GetProperty("pagina").GetInt32(), raiz.GetProperty("busca").GetString() ?? "", raiz.GetProperty("gemas").GetBoolean(), raiz.TryGetProperty("shiny", out var sh) && sh.ValueKind == System.Text.Json.JsonValueKind.True,
+                                raiz.TryGetProperty("filtro", out var fl) && fl.ValueKind == System.Text.Json.JsonValueKind.Object ? fl.GetRawText() : null)
                             : (null, "Nenhuma conta disponível.");
                         core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { id, ok = json is not null, corpo = json ?? "", erro = erro ?? "" }));
                         return;

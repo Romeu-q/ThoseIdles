@@ -38,20 +38,37 @@ public sealed partial class BrowserSession
     private readonly SemaphoreSlim _mercadoLock = new(1, 1);
 
     /// <summary>Pede uma página das ofertas de Pokémon. Retorna o JSON da resposta do jogo, ou o motivo de não dar.</summary>
-    public async Task<(string? Json, string? Erro)> ListarMercadoAsync(int pagina, string busca, bool soGemas, bool soShiny = false)
+    /// <summary>Os filtros do RMT do jogo que a tela do app pode mandar (os mesmos campos do pedido da vitrine do jogo).</summary>
+    private static readonly HashSet<string> FiltrosDoMercado = new(StringComparer.Ordinal)
+    {
+        "ordem", "criterios", "elementos", "tiposUnidos", "soShiny", "soP5", "soMega", "soLendario", "soTmElemental", "soTmAoe", "semOutland",
+        "nivelMin", "nivelMax", "potenciaMin", "potenciaMax", "qualidadeMin", "qualidadeMax", "notaMin", "notaMax", "bstMin", "bstMax",
+        "precoMin", "precoMax", "ivHpMin", "ivHpMax", "ivAtkMin", "ivAtkMax", "ivDefMin", "ivDefMax", "ivSpAtkMin", "ivSpAtkMax",
+        "ivSpDefMin", "ivSpDefMax", "ivSpdMin", "ivSpdMax",
+    };
+
+    public async Task<(string? Json, string? Erro)> ListarMercadoAsync(int pagina, string busca, bool soGemas, bool soShiny = false, string? filtrosJson = null)
     {
         var core = _core;
         if (core is null) return (null, "A página do jogo desta conta não está aberta.");
         await _mercadoLock.WaitAsync();
         try
         {
-            var pedido = JsonSerializer.Serialize(new
+            var obj = new System.Text.Json.Nodes.JsonObject
             {
-                t = "market.listar", tipo = "pokemon", moeda = soGemas ? "orb" : "gold", busca = (busca ?? "").Trim(),
-                ordem = "recentes", criterios = Array.Empty<object>(), elementos = Array.Empty<object>(), tiposUnidos = true,
-                categoria = "", soShiny, soP5 = false, soMega = false, soLendario = false, soTmElemental = false,
-                soTmAoe = false, semOutland = false, pagina = Math.Max(0, pagina), especieId = 0,
-            });
+                ["t"] = "market.listar", ["tipo"] = "pokemon", ["moeda"] = soGemas ? "orb" : "gold", ["busca"] = (busca ?? "").Trim(),
+                ["ordem"] = "recentes", ["criterios"] = new System.Text.Json.Nodes.JsonArray(), ["elementos"] = new System.Text.Json.Nodes.JsonArray(),
+                ["tiposUnidos"] = true, ["categoria"] = "", ["soShiny"] = soShiny, ["soP5"] = false, ["soMega"] = false, ["soLendario"] = false,
+                ["soTmElemental"] = false, ["soTmAoe"] = false, ["semOutland"] = false,
+            };
+            foreach (var k in FiltrosDoMercado.Where(k => k.EndsWith("Min") || k.EndsWith("Max"))) obj[k] = "";
+            // Os filtros do RMT que a tela escolheu (só os campos conhecidos do pedido do jogo).
+            if (!string.IsNullOrWhiteSpace(filtrosJson) && System.Text.Json.Nodes.JsonNode.Parse(filtrosJson) is System.Text.Json.Nodes.JsonObject f)
+                foreach (var (k, v) in f.ToList())
+                    if (FiltrosDoMercado.Contains(k)) obj[k] = v?.DeepClone();
+            obj["pagina"] = Math.Max(0, pagina);
+            obj["especieId"] = 0;
+            var pedido = obj.ToJsonString();
             var enviar = $$"""
                 (() => {
                   const ws = window.__tiWs;
