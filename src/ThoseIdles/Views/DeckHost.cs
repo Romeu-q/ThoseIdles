@@ -37,7 +37,7 @@ public static class DeckHost
 
         var texto = new TextBlock { FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis };
         texto.SetBinding(TextBlock.TextProperty, new Binding(nameof(Window.Title)) { Source = win });
-        var fechar = new Button { Content = "✕", FontSize = 10, Width = 20, Height = 20, Margin = new Thickness(8, 0, 0, 0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Brushes.Gray, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Fechar" };
+        var fechar = new Button { Content = "✕", FontSize = 10, Width = 20, Height = 20, Margin = new Thickness(8, 0, 0, 0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = CartaoConta.MaisFraco, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Fechar" };
         fechar.Click += (_, _) => win.Close();
         var conteudo = new StackPanel { Orientation = Orientation.Horizontal };
         conteudo.Children.Add(texto); conteudo.Children.Add(fechar);
@@ -75,7 +75,7 @@ public static class DeckHost
         {
             var sel = w == _atual;
             v.Visibility = sel ? Visibility.Visible : Visibility.Collapsed;
-            a.Background = sel ? new SolidColorBrush(Color.FromRgb(0x27, 0x27, 0x2A)) : Brushes.Transparent;
+            a.Background = sel ? CartaoConta.Tk("SurfaceHover", "#2E2E2E") : Brushes.Transparent;
         }
         if (_painel is not null) _painel.Visibility = _itens.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }

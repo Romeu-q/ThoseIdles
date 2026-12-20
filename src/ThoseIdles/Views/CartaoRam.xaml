@@ -1,0 +1,258 @@
+<UserControl x:Class="ThoseIdles.Views.CartaoRam"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ThoseIdles.Views"
+             MinWidth="320">
+    <!-- O cartão de UMA conta no Modo -RAM: o visual do popup da ilha + tudo o que a sessão está fazendo (atualiza a cada 1 s). -->
+    <UserControl.Resources>
+        <Style x:Key="Rotulo" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+        </Style>
+        <Style x:Key="Secao" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+            <Setter Property="Margin" Value="2,14,0,6" />
+        </Style>
+        <Style x:Key="Vazio" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+        </Style>
+        <Style x:Key="AcaoCartao" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,7" BorderThickness="1" BorderBrush="{StaticResource BorderSubtle}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SurfaceHover}" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Ring}" /></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Chip de drop: raro em dourado. -->
+        <DataTemplate x:Key="ChipDrop">
+            <Border x:Name="chip" CornerRadius="6" Padding="5,3,9,3" Margin="0,0,6,6" Background="{StaticResource SurfaceElevated}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" local:Transicoes.Flutuar="True">
+                <StackPanel Orientation="Horizontal">
+                    <Image Width="20" Height="20" Margin="0,0,6,0" Source="{Binding Icone}" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                           Visibility="{Binding TemIcone, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="txt" Text="{Binding Texto}" FontSize="11.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Raro}" Value="True">
+                    <Setter TargetName="chip" Property="Background" Value="{StaticResource WarningSoft}" />
+                    <Setter TargetName="txt" Property="Foreground" Value="{StaticResource AccentGold}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+    <Border x:Name="Moldura" CornerRadius="12" Background="{StaticResource Surface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" Padding="18,16">
+        <StackPanel>
+            <!-- Cabeçalho -->
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SessaoTexto, StringFormat=sessão {0}}" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <local:PontoEstado DockPanel.Dock="Left" Estado="{Binding Estado}" Width="10" Height="10" Margin="0,0,10,0" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding DisplayName}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                    <TextBlock Text="{Binding NivelTexto}" FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <Border CornerRadius="6" Padding="6,1" Margin="8,0,0,0" Background="{StaticResource WarningSoft}" BorderBrush="{StaticResource AccentGold}" BorderThickness="1" VerticalAlignment="Center" Visibility="{Binding Vip, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="VIP" FontSize="10.5" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock Margin="20,4,0,0" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding HuntTexto, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding AtivoTexto, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding StatusText, Mode=OneWay}" />
+            </TextBlock>
+            <!-- Níveis: treinador e Pokémon em campo (só com o XP que o jogo mandou) -->
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <StackPanel ToolTip="{Binding ProgressoNivelTexto}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressoPct}" FontSize="11" Foreground="{StaticResource TextSecondary}" />
+                        <TextBlock Text="{Binding NivelTexto, StringFormat=Treinador · {0}}" Style="{StaticResource Rotulo}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <local:BarraShadcn Margin="0,6,0,0" Valor="{Binding ProgressoNivelValor}" Cor="{StaticResource AccentGold}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" ToolTip="{Binding PokemonProgressoTexto}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding PokemonPct}" FontSize="11" Foreground="{StaticResource TextSecondary}" />
+                        <TextBlock Text="{Binding PokemonNivelTexto}" Style="{StaticResource Rotulo}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <local:BarraShadcn Margin="0,6,0,0" Valor="{Binding PokemonProgressoValor}" Cor="{StaticResource Success}" />
+                    <TextBlock Text="{Binding ProximoNivelCurto}" FontSize="10.5" Foreground="{StaticResource TextMuted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Por hora, com mini-gráficos -->
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{StaticResource Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,1" Background="{StaticResource InfoSoft}" ToolTip="{Binding BonusXpDica}"
+                                    Visibility="{Binding TemBonusXp, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding BonusXpTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Info}" />
+                            </Border>
+                            <TextBlock Style="{StaticResource Rotulo}" Text="XP por hora" />
+                        </DockPanel>
+                        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Text="{Binding XpHoraTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
+                        <local:Sparkline Height="26" Margin="0,4,0,0" Valores="{Binding HistoricoXp}" Cor="#A970FF" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Background="{StaticResource Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Ouro por hora" />
+                        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AccentGold}" Text="{Binding OuroHoraTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
+                        <local:Sparkline Height="26" Margin="0,4,0,0" Valores="{Binding HistoricoOuro}" Cor="#EAB65D" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <!-- Bônus de XP completo: total e cada parte (evento em destaque) -->
+            <StackPanel Margin="0,10,0,0" Visibility="{Binding TemBonusXp, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding BonusTotalTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left"
+                           FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Info}" Margin="2,0,0,6" />
+                <ItemsControl ItemsSource="{Binding BonusPartes}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="b" CornerRadius="6" Padding="7,2" Margin="0,0,5,5" Background="{StaticResource SurfaceElevated}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1">
+                                <TextBlock x:Name="t" Text="{Binding Texto}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" />
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Evento}" Value="True">
+                                    <Setter TargetName="b" Property="Background" Value="{StaticResource WarningSoft}" />
+                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentGold}" />
+                                    <Setter TargetName="t" Property="Foreground" Value="{StaticResource AccentGold}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <TextBlock Margin="2,8,0,0" FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap">
+                <Run Text="{Binding AbatesHoraTexto, Mode=OneWay}" /><Run Text=" abates/h · " /><Run Text="{Binding CapturasTexto, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ShiniesTexto, Mode=OneWay}" Foreground="{StaticResource AccentGold}" /><Run Text=" · saldo " /><Run Text="{Binding OuroTexto, Mode=OneWay}" /><Run Text="{Binding RamRodape, Mode=OneWay}" />
+            </TextBlock>
+
+            <!-- O que a sessão rendeu -->
+            <Border Margin="0,12,0,0" Background="{StaticResource Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                <UniformGrid Columns="4">
+                    <StackPanel ToolTip="Ouro ganho nesta sessão (abates + venda das capturas)">
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Ouro ganho" />
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentGold}" Text="{Binding OuroSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <StackPanel ToolTip="Ouro estimado da autovenda das capturas (vão para o depot e são vendidas)">
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Autovenda" />
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentGold}" Text="{Binding OuroAutovendaTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <StackPanel ToolTip="XP do treinador ganho nesta sessão">
+                        <TextBlock Style="{StaticResource Rotulo}" Text="XP" />
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Text="{Binding XpSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <StackPanel ToolTip="Abates nesta sessão">
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Abates" />
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Text="{Binding AbatesSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+
+            <!-- Avisos da conta (sem bolas, parada, bônus acabando…) -->
+            <ItemsControl ItemsSource="{Binding AvisosConta}" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{StaticResource WarningSoft}" CornerRadius="10" Padding="10,5" Margin="0,0,0,4">
+                            <DockPanel>
+                                <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding Texto}" FontSize="11.5" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Pokébolas num chip (o resto fica em "Ver detalhes") -->
+            <Border HorizontalAlignment="Left" CornerRadius="6" Padding="5,3,9,3" Margin="0,8,0,0" Background="{StaticResource SurfaceElevated}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1"
+                    Visibility="{Binding TemBolas, Converter={StaticResource BoolToVis}}" ToolTip="Pokébolas e quanto duram no ritmo atual">
+                <StackPanel Orientation="Horizontal">
+                    <Image Width="18" Height="18" Margin="0,0,6,0" Source="{Binding BolaIcone}" RenderOptions.BitmapScalingMode="NearestNeighbor" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding BolasCurto}" FontSize="11.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Drops da sessão -->
+            <TextBlock Style="{StaticResource Secao}" Text="Drops da sessão" />
+            <TextBlock Style="{StaticResource Vazio}" Text="Nenhum drop ainda." Visibility="{Binding SemDropsSessao, Converter={StaticResource BoolToVis}}" />
+            <ItemsControl ItemsSource="{Binding DropsSessao}" ItemTemplate="{StaticResource ChipDrop}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+
+            <!-- Drops da Outland (guardados entre as sessões) -->
+            <DockPanel Margin="0,14,0,6">
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE74D;" FontSize="12" Command="{Binding ZerarDropsOutlandCommand}"
+                        ToolTip="Zerar os drops da Outland guardados desta conta" Visibility="{Binding SemDropsOutland, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                <TextBlock Text="{Binding DropsOutlandTitulo}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="2,0,0,0" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Vazio}" Text="Nenhum drop na Outland guardado." Visibility="{Binding SemDropsOutland, Converter={StaticResource BoolToVis}}" />
+            <ItemsControl ItemsSource="{Binding DropsOutland}" ItemTemplate="{StaticResource ChipDrop}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+
+            <!-- Detalhes (fechado): saldo, cura, bônus, metas… -->
+            <Button Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding AlternarDetalhesCommand}" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <TextBlock FontFamily="{StaticResource Icons}" FontSize="10" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="2,0,6,0">
+                                <TextBlock.Text><Binding Path="VerDetalhes"><Binding.Converter><local:TextoSeConverter Sim="&#xE70E;" Nao="&#xE70D;" /></Binding.Converter></Binding></TextBlock.Text>
+                            </TextBlock>
+                            <TextBlock FontSize="11.5" Foreground="{StaticResource TextSecondary}">
+                                <TextBlock.Text><Binding Path="VerDetalhes"><Binding.Converter><local:TextoSeConverter Sim="Esconder detalhes" Nao="Ver detalhes" /></Binding.Converter></Binding></TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+            <ItemsControl ItemsSource="{Binding LinhasCartao}" Margin="0,6,0,0" Visibility="{Binding VerDetalhes, Converter={StaticResource BoolToVis}}" local:Transicoes.Aparecer="True">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="2,0,0,8">
+                            <TextBlock Text="{Binding Rotulo}" FontSize="10.5" Foreground="{StaticResource TextMuted}" />
+                            <TextBlock Text="{Binding Valor}" FontSize="11.5" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" LineHeight="17" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Ações -->
+            <WrapPanel Margin="0,14,-6,-6">
+                <Button Style="{StaticResource AcaoCartao}" Command="{Binding ToggleEconomyCommand}" ToolTip="{Binding EconomyTooltip}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" /><TextBlock FontSize="12"><TextBlock.Text><Binding Path="IsEconomy"><Binding.Converter><local:TextoSeConverter Sim="Abrir o jogo" Nao="Modo -RAM" /></Binding.Converter></Binding></TextBlock.Text></TextBlock></StackPanel>
+                </Button>
+                <Button Style="{StaticResource AcaoCartao}" Command="{Binding AlternarJogarLeveCommand}" ToolTip="Jogar sem a página: caçar, time, Depot, Centro e bolas, gastando poucos MB">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A1;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" /><TextBlock Text="Tela mínima" FontSize="12" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource AcaoCartao}" Command="{Binding DataContext.MostrarContaCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Slot}"
+                        ToolTip="Mostra esta conta grande">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE740;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" /><TextBlock Text="Ver grande" FontSize="12" /></StackPanel>
+                </Button>
+            </WrapPanel>
+        </StackPanel>
+    </Border>
+    <!-- Confete ("juice") por cima do cartão -->
+    <Canvas x:Name="Palco" IsHitTestVisible="False" ClipToBounds="False" />
+    </Grid>
+</UserControl>

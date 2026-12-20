@@ -112,8 +112,10 @@ public sealed partial class BrowserSession
         var eco = new EconomyClient(Slot, endpoint, $"{start.Scheme}://{start.Authority}", userAgent, session) { Account = Account };
         eco.StateChanged += OnEconomyStateChanged;
         eco.TokenRenewed += OnEconomyTokenRenewed;
-        LigarTotalDoDia(eco.Stats);
+        eco.Stats = _pageStats; // o mesmo contador da página: entrar no modo leve não zera a sessão
         _eco = eco;
+        LigarStats();
+        LigarVendas(eco.Game, _pageStats);
         OnPropertyChanged(nameof(IsEconomy));
         OnPropertyChanged(nameof(IsRunning));
         SetStatus(SessionStatus.Loading, "Modo econômico: conectando…");

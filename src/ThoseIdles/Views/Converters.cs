@@ -27,3 +27,12 @@ public sealed class StringToVisibilityConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>bool → um de dois textos (ex.: ícone de recolher/expandir).</summary>
+public sealed class TextoSeConverter : IValueConverter
+{
+    public string Sim { get; set; } = "";
+    public string Nao { get; set; } = "";
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => value is true ? Sim : Nao;
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => Binding.DoNothing;
+}

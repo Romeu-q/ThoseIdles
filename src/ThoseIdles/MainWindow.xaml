@@ -10,483 +10,128 @@
         Background="{StaticResource WindowBg}" Foreground="{StaticResource Text}"
         FontFamily="{StaticResource PixelFont}" UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" FontWeight="Normal">
+    <Window.InputBindings>
+        <!-- Trocar de conta sem mouse (o jogo repassa as teclas que não usa para a janela). -->
+        <KeyBinding Modifiers="Ctrl" Key="D1" Command="{Binding MostrarContaCommand}" CommandParameter="1" />
+        <KeyBinding Modifiers="Ctrl" Key="D2" Command="{Binding MostrarContaCommand}" CommandParameter="2" />
+        <KeyBinding Modifiers="Ctrl" Key="D3" Command="{Binding MostrarContaCommand}" CommandParameter="3" />
+        <KeyBinding Modifiers="Ctrl" Key="D4" Command="{Binding MostrarContaCommand}" CommandParameter="4" />
+        <KeyBinding Modifiers="Ctrl" Key="NumPad1" Command="{Binding MostrarContaCommand}" CommandParameter="1" />
+        <KeyBinding Modifiers="Ctrl" Key="NumPad2" Command="{Binding MostrarContaCommand}" CommandParameter="2" />
+        <KeyBinding Modifiers="Ctrl" Key="NumPad3" Command="{Binding MostrarContaCommand}" CommandParameter="3" />
+        <KeyBinding Modifiers="Ctrl" Key="NumPad4" Command="{Binding MostrarContaCommand}" CommandParameter="4" />
+        <KeyBinding Modifiers="Ctrl" Key="Tab" Command="{Binding ProximaContaCommand}" />
+        <KeyBinding Modifiers="Ctrl+Shift" Key="Tab" Command="{Binding ContaAnteriorCommand}" />
+        <KeyBinding Modifiers="Ctrl" Key="G" Command="{Binding AlternarGradeCommand}" />
+        <KeyBinding Modifiers="Ctrl" Key="OemComma" Command="{Binding ToggleSettingsCommand}" />
+    </Window.InputBindings>
     <DockPanel>
-        <!-- Cabeçalho em duas faixas (v1.3):
-             1) madeira: quem é o app e como as contas estão (estado, RAM) · Ajuda e Configurações;
-             2) vão: o que dá para FAZER, em grupos nomeados — CONTAS (quantas, abrir, fechar), VER (como as contas aparecem)
-                e RESUMO (os números das contas). A faixa de grupos quebra linha em janela estreita: nada some da tela. -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="12,0">
-            <DockPanel Height="44">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Source="pack://application:,,,/Assets/pokeball.ico" Width="22" Height="22" Margin="0,0,8,0"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="ThoseIdles" FontFamily="{StaticResource TituloFont}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    <Border Style="{StaticResource Pill}" ToolTip="Como as contas estão agora">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="9" Height="9" Fill="{StaticResource Good}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding SummaryText}" FontSize="12" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Pill}" ToolTip="{Binding MemoryTooltip}" ToolTipService.ShowDuration="60000">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE964;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}"
-                                       VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding MemoryText}" FontSize="12" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Visibility="Collapsed" Style="{StaticResource BarButton}" Command="{Binding ToggleTemaCommand}" Content="{Binding TemaBotaoTexto}"
-                            ToolTip="Alterna entre o tema do PokeIdle (xadrez azul) e o modo escuro" />
-                    <Button Style="{StaticResource BarButton}" Command="{Binding ShowWelcomeCommand}" ToolTip="Mostra de novo o passo a passo">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE897;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="Ajuda" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource BarButton}" Command="{Binding ToggleSettingsCommand}" ToolTip="Configurações e diagnóstico">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="Configurações" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-                <Grid />
-            </DockPanel>
-        </Border>
-
-        <!-- Barra lateral (v1.3): as ações em grupos nomeados, empilhados, com botões largos. -->
-        <Border DockPanel.Dock="Left" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="0,0,2,0">
-            <Border.Style>
-                <Style TargetType="Border">
-                    <Setter Property="Width" Value="232" />
-                    <Style.Triggers>
-                        <!-- recolhe e abre deslizando -->
-                        <DataTrigger Binding="{Binding SidebarCompacta}" Value="True">
-                            <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="Width" To="60" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
-                            <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="Width" To="232" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="10,12,10,10">
-                <StackPanel.Resources>
-                    <!-- Some quando a barra está recolhida (rótulos, seletores largos); os ícones ficam. -->
-                    <Style x:Key="SoNaLarga" TargetType="FrameworkElement">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding SidebarCompacta}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
-                        <Setter Property="Margin" Value="0,0,0,2" />
-                        <Setter Property="HorizontalAlignment" Value="Stretch" />
-                        <Setter Property="MinHeight" Value="32" />
-                    </Style>
-                </StackPanel.Resources>
-                <Button Command="{Binding ToggleSidebarCommand}" HorizontalAlignment="Right" MinHeight="26" Padding="7,2" Margin="0,0,0,10"
-                        ToolTip="Recolher / abrir a barra lateral (recolhida, só os ícones; passe o mouse para ver o nome)">
-                    <TextBlock FontFamily="{StaticResource Icons}" FontSize="11">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Text" Value="&#xE76B;" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SidebarCompacta}" Value="True"><Setter Property="Text" Value="&#xE76C;" /></DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Button>
-                <!-- CONTAS -->
-                <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Contas" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
-                    <ItemsControl Style="{StaticResource SoNaLarga}" ItemsSource="{Binding Accounts}" Margin="0,0,0,8">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Padding="10,5" CornerRadius="8" Background="Transparent" Cursor="Hand" ToolTip="Abrir o jogo desta conta" MouseLeftButtonUp="OnContaClick" Visibility="{Binding IsVisibleInGrid, Converter={StaticResource BoolToVis}, FallbackValue=Visible}">
-                                    <DockPanel>
-                                        <Grid Width="26" Height="26" Margin="0,0,10,0">
-                                            <Border Background="#25282D" CornerRadius="13" />
-                                            <TextBlock Text="{Binding Initials, FallbackValue=?}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            <Ellipse Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Stroke="#15171A" StrokeThickness="2">
-                                                <Ellipse.Style>
-                                                    <Style TargetType="Ellipse">
-                                                        <Setter Property="Fill" Value="#4A4F56" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsRunning}" Value="True"><Setter Property="Fill" Value="#22C55E" /></DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Ellipse.Style>
-                                            </Ellipse>
-                                        </Grid>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock FontSize="11" Foreground="#7A8088">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Text" Value="Fechada" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsRunning}" Value="True"><Setter Property="Text" Value="Conectada" /></DataTrigger>
-                                                            <DataTrigger Binding="{Binding IsEconomy}" Value="True"><Setter Property="Text" Value="Modo leve" /></DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Border Style="{StaticResource SoNaLarga}" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="2" Margin="0,0,0,8" HorizontalAlignment="Left"
-                            ToolTip="Quantas contas usar. As que saem são fechadas, mas o login fica salvo: ao voltar, a conta abre logada.">
-                        <ItemsControl ItemsSource="{Binding AccountCountChoices}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <RadioButton Style="{StaticResource SegmentButton}" GroupName="contas" Content="{Binding Count}"
-                                                 IsChecked="{Binding IsSelected, Mode=TwoWay}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Border>
-                    <Button Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" HorizontalAlignment="Stretch" MinHeight="32" Command="{Binding StartAllCommand}" ToolTip="Abre todas as contas que estão fechadas">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Abrir todas" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding CloseAllCommand}" ToolTip="Fecha todas as contas (o login fica salvo)">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Fechar todas" />
-                        </StackPanel>
-                    </Button>
-                    <Border Height="1" Background="{StaticResource BorderSoft}" Margin="0,8,0,0" />
+        <!-- Topo (v4): o nome do app à esquerda, a ilha no centro e só três ícones à direita. -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Background}" BorderBrush="{StaticResource SurfaceElevated}" BorderThickness="0,0,0,1" Padding="14,0">
+            <Grid Height="52">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/pokeball.ico" Width="20" Height="20" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="ThoseIdles" FontFamily="{StaticResource TituloFont}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
                 </StackPanel>
 
-                <!-- VER: como as contas aparecem na janela -->
-                <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Ver" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
-                    <Button Command="{Binding ToggleLayoutCommand}" IsEnabled="{Binding CanToggleLayout}"
-                            ToolTip="Alterna entre a grade e uma conta em destaque. As outras continuam rodando como miniaturas.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE80A;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding LayoutButtonText}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding ToggleSoloCommand}" IsEnabled="{Binding CanToggleLayout}"
-                            ToolTip="Mostra só UMA conta, na janela inteira. As outras ficam ocultas e continuam conectadas e caçando; sem desenhar as páginas delas, o PC fica bem mais leve.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding SoloButtonText}" />
-                        </StackPanel>
-                    </Button>
-                    <!-- No "Uma só": qual conta aparece (as outras seguem conectadas) -->
-                    <Border Style="{StaticResource SoNaLarga}">
-<Border v:Transicoes.Aparecer="True" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="6,4,6,0" Margin="0,0,0,8"
-                            Visibility="{Binding IsSoloMode, Converter={StaticResource BoolToVis}}" Tag="solo">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Mostrar a conta:" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
-                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account1.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="1" ToolTip="Mostrar esta conta" />
-                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account2.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="2" ToolTip="Mostrar esta conta" />
-                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account3.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="3" ToolTip="Mostrar esta conta" />
-                            <Button Margin="0,0,0,6" Padding="7,2" HorizontalAlignment="Stretch" Content="{Binding Account4.DisplayName}" Command="{Binding ShowSoloCommand}" CommandParameter="4" ToolTip="Mostrar esta conta" />
-                        </StackPanel>
-                    </Border>
-                    </Border>
-                    <Border Height="1" Background="{StaticResource BorderSoft}" Margin="0,8,0,0" />
-                </StackPanel>
+                <v:IlhaDinamica x:Name="Ilha" Grid.Column="1" />
 
-                <!-- RESUMO: os números das contas -->
-                <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Resumo" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
-                    <Button Command="{Binding ToggleSummaryCommand}"
-                            ToolTip="Troca a grade de jogos pelo RESUMO: os números das quatro contas de uma vez (ouro/h, XP/h, abates, capturas, shinies, Outland e drops). As contas seguem rodando; funciona com o jogo aberto ou no modo econômico.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE9D2;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding SummaryButtonText}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding EconomySummaryCommand}"
-                            ToolTip="O jeito mais leve de deixar as quatro contas farmando: liga o modo econômico em todas as contas abertas (sem a página do jogo, poucos MB de RAM cada) e mostra o Resumo. Clicar de novo reabre os jogos.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="{Binding EconomySummaryText}" />
-                        </StackPanel>
-                    </Button>
-                    <Border Height="1" Background="{StaticResource BorderSoft}" Margin="0,8,0,0" />
-                </StackPanel>
-
-                <!-- FARMING: lives da Twitch e da Kick -->
-                <StackPanel Margin="0,0,0,10" Style="{StaticResource SoNaLarga}">
-                    <TextBlock Text="Farming" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
-                    <Button Command="{Binding AbrirCanaisCommand}" ToolTip="Canais: as lives, a meta de cada uma (bônus que resgata sozinho) e os pontos">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A1;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Canais e metas" /></StackPanel>
-                    </Button>
-                    <Button Command="{Binding AbrirObjetivosCommand}" ToolTip="Diárias e semanais do jogo">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73A;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Objetivos" /></StackPanel>
-                    </Button>
-                    <Button Command="{Binding AbrirPvpCommand}" ToolTip="Monte times do PvP e puxe os times de qualquer jogador pelo nick">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Montador PvP" /></StackPanel>
-                    </Button>
-                    <Button Command="{Binding AbrirOvoCommand}" ToolTip="Simulador de chocar ovo shiny com a nota oficial">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE734;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Gacha de ovo" /></StackPanel>
-                    </Button>
-                    <Button Command="{Binding AbrirMercadoCommand}" ToolTip="Ofertas de Pokémon do mercado com o Poder no PvP e a nota de tanque (só consulta, não compra)">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BF;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Mercado PvP" /></StackPanel>
-                    </Button>
-                    <DockPanel Margin="10,4,10,4">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding TwitchLivesText}" FontSize="11.5" Foreground="#7A8088" VerticalAlignment="Center" />
-                        <Ellipse Width="8" Height="8" Fill="#9146FF" Margin="0,0,10,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Twitch" FontSize="13" />
-                    </DockPanel>
-                    <DockPanel Margin="10,4,10,4">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding KickLivesText}" FontSize="11.5" Foreground="#7A8088" VerticalAlignment="Center" />
-                        <Ellipse Width="8" Height="8" Fill="#53FC18" Margin="0,0,10,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Kick" FontSize="13" />
-                    </DockPanel>
-                    <Border Height="1" Background="{StaticResource BorderSoft}" Margin="0,8,0,0" />
-                </StackPanel>
-
-                <!-- DECK: ferramentas integradas (PokéIdle Hub, PokeIdle Tracker e Brião Tools) -->
-                <StackPanel Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource SoNaLarga}" Text="Deck" FontSize="12" FontWeight="SemiBold" Foreground="#7A8088" Margin="10,0,0,6" />
-                    <Button Command="{Binding OpenDeckHubCommand}"
-                            ToolTip="PokéIdle Hub (pokeidleguide.io): Pokédex, Calculadora de XP, Vale a pena?, Mercado e Guias.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="📘" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="PokéIdle Hub" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding OpenDeckTrackerCommand}"
-                            ToolTip="PokeIdle Tracker (pokeidle.io/tracker): perfil PvP do treinador, partidas turno a turno, ranking e meta da temporada.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⚔" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Tracker PvP" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding OpenDeckToolsCommand}"
-                            ToolTip="Tools · PokeIdle (briaoale.github.io/tools): Precificador em Gemas, Tendências de vendas e Simulador de PvP.">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="💎" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource SoNaLarga}" Text="Tools / Preço" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </StackPanel>
-            </ScrollViewer>
-        </Border>
-
-        <!-- Configurações em cartões (ocupa espaço de layout; nunca é sobreposta aos jogos) -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
-                Visibility="{Binding ShowSettings, Converter={StaticResource BoolToVis}}">
-            <ScrollViewer MaxHeight="640" VerticalScrollBarVisibility="Auto" Padding="20,16,8,4">
-                <StackPanel>
-                <DockPanel Margin="2,0,10,8">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="Fechar configurações" Command="{Binding ToggleSettingsCommand}" />
-                    <TextBlock Text="Configurações" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-                </DockPanel>
-                <WrapPanel>
-                    <!-- Geral -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Geral" />
-                            <CheckBox Content="Abrir as contas ao iniciar" IsChecked="{Binding StartAllOnLaunch}"
-                                      Tag="Quando o app abre, já entra em todas as contas escolhidas." />
-                            <CheckBox Content="Avisar quando sair versão nova" IsChecked="{Binding CheckAppUpdates}"
-                                      Tag="Mostra uma faixa verde com link para baixar. Não instala nada sozinho." />
-                            <DockPanel Margin="0,2,0,6">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Command="{Binding CheckAppUpdateNowCommand}" Margin="0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE895;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                        <TextBlock Text="Procurar atualização" />
-                                    </StackPanel>
-                                </Button>
-                                <TextBlock Text="{Binding CurrentVersionText}" Style="{StaticResource Hint}" />
-                            </DockPanel>
-                            <TextBlock Text="Zoom de todas as contas" FontSize="12.5" Margin="0,8,0,2" />
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding GridZoomPercent, StringFormat={}{0:0}%}" FontSize="12" Width="40"
-                                           TextAlignment="Right" VerticalAlignment="Center" />
-                                <Slider Minimum="50" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True"
-                                        Value="{Binding GridZoomPercent}" VerticalAlignment="Center" />
-                            </DockPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Para uma conta só: botões &quot;Zoom&quot; na faixa de ações no topo dela." />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- No fundo e desempenho -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="No fundo e desempenho" />
-                            <CheckBox Content="Continuar rodando ao fechar" IsChecked="{Binding RunInBackground}"
-                                      Tag="O X só esconde o app (ícone perto do relógio). Contas e lives continuam. Para fechar de vez: botão direito no ícone → Sair." />
-                            <CheckBox Content="Ir sozinho para a melhor hunt" IsChecked="{Binding AutoMelhorHunt}"
-                                      Tag="Quando a melhor hunt de XP mudar (o ranking da aba Caçar), a conta vai para ela, tentando de novo a cada minuto até chegar." />
-                            <CheckBox Content="Pegar o passe sozinho" IsChecked="{Binding AutoPasse}"
-                                      Tag="Pega o prêmio do dia do passe de batalha de cada conta aberta (a partir do Nv 10), ao conectar e de novo a cada 3 h." />
-                            <CheckBox Content="Minimizar para a bandeja" IsChecked="{Binding MinimizeToTray}"
-                                      Tag="Minimizar esconde o app no ícone perto do relógio (sai da barra de tarefas). Clique duas vezes no ícone para abrir." />
-                            <CheckBox Content="Ultra economia fora da tela" IsChecked="{Binding UltraEconomy}"
-                                      Tag="A conta que fica 2 min fora da tela (minimizada, escondida, no Resumo ou fora do foco no modo &quot;Uma só&quot;) vai para o modo econômico: sem a página do jogo, poucos MB, e segue farmando. Volta a abrir o jogo quando aparece. Só nas contas que já entraram uma vez no modo econômico." />
-                            <DockPanel Margin="0,6,0,0">
-                                <TextBlock Text="Quadros por segundo nos jogos" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <ComboBox ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding GameFps}" Width="64" HorizontalAlignment="Right" />
-                            </DockPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Menos quadros deixam o PC mais leve; o jogo e o farming seguem iguais. 0 = sem limite." Margin="0,2,0,6" />
-                            <TextBlock Text="Avisos no celular (webhook do Discord)" FontSize="12.5" Margin="0,4,0,2" />
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="Testar" Command="{Binding TestDiscordCommand}" Margin="6,0,0,0" />
-                                <TextBox Text="{Binding DiscordWebhook, UpdateSourceTrigger=LostFocus}" FontSize="12" />
-                            </DockPanel>
-                            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" HorizontalAlignment="Left" Margin="0,2,0,6"
-                                       Text="No Discord: Configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL. Chega aviso de shiny (capturado ou visto) e de conta com problema." />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Ferramentas no jogo -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Ferramentas no jogo" />
-                            <CheckBox Content="Exportar shinies para TXT" IsChecked="{Binding EnableShinyExport}"
-                                      Tag="Botão &quot;Exportar TXT&quot; na página Shinies: espécie, potência, qualidade, IVs e valor no RMT." />
-                            <CheckBox Content="Não deixar o computador dormir" IsChecked="{Binding KeepAwake}"
-                                      Tag="Enquanto houver conta aberta, o Windows não entra em repouso (a tela ainda pode apagar). As contas e as lives seguem farmando." />
-                            <CheckBox Content="Resumo de todas as contas (números)" IsChecked="{Binding EnableResumo}"
-                                      Tag="Alimenta o botão &quot;Resumo&quot; da barra de cima: ouro/h, XP/h, abates, capturas e shinies de cada conta. Com a página do jogo aberta, um script repassa ao app o que o servidor já manda (só leitura). No modo econômico não precisa." />
-                            <CheckBox Content="Deck no jogo (PokéIdle Hub, Tracker PvP e Tools / Precificador)" IsChecked="{Binding EnablePokeIdleHub}"
-                                      Tag="No perfil (abaixo das moedas): &quot;📘 PokéIdle Hub&quot;, &quot;📈 Calcular XP&quot;, &quot;⚔ Tracker PvP&quot; e &quot;💎 Tools / Preço&quot;. Na ficha de qualquer Pokémon: Pokédex, Calcular XP, Vale a pena?, &quot;💎 Precificar&quot; (em Gemas) e &quot;⚔ PvP&quot;." />
-                            <CheckBox Content="Rotom Sniper (sniper do Mercado, extensão oficial)" IsChecked="{Binding EnableSniper}"
-                                      Tag="Baixa a extensão &quot;Rotom Sniper - Assistente PokéIdle&quot; da loja do Google e carrega em cada conta. O painel dela abre no botão &quot;🎯 Rotom&quot; no topo da conta. Ela compra sozinha no Mercado pelas regras que você configurar: use por sua conta e risco." />
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                       Text="Depois de mudar, use &quot;↻ Reiniciar esta conta&quot; (faixa de ações no topo da conta) para valer." />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Twitch -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Lives da Twitch e da Kick (bônus)" />
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6"
-                                       Text="Abra a tela &quot;Twitch&quot; ou &quot;Kick&quot; dentro do jogo e clique num canal: a live abre escondida, embaixo da conta, e continua assistindo (na Kick, rendendo os pontos do canal)." />
-                            <CheckBox Content="Abrir sem som" IsChecked="{Binding LiveMutedByDefault}" />
-                            <CheckBox Content="Qualidade mais baixa" IsChecked="{Binding LiveLowestQuality}"
-                                      Tag="Gasta menos internet e computador." />
-                            <CheckBox Content="Reabrir as lives junto com a conta" IsChecked="{Binding ReopenLives}" />
-                        </StackPanel>
-                    </Border>
-                </WrapPanel>
-
-                <!-- Avançado: escondido até o usuário pedir -->
-                <CheckBox Content="Mostrar opções avançadas" IsChecked="{Binding ShowAdvanced}" Margin="2,2,0,10"
-                          Tag="Desempenho, extensão /hunt, diagnóstico. Não precisa mexer para jogar." />
-                <WrapPanel Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolToVis}}">
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Lives da Twitch — avançado" />
-                            <CheckBox Content="Economizar memória com a live escondida" IsChecked="{Binding LiveHiddenLowMemory}" />
-                            <DockPanel Margin="0,6,0,0">
-                                <TextBlock Text="Recarregar lives a cada" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock DockPanel.Dock="Right" Text="min" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
-                                <ComboBox ItemsSource="{Binding LiveReloadOptions}" SelectedItem="{Binding LiveReloadMinutes}" Width="64" HorizontalAlignment="Right" />
-                            </DockPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="Recarregar evita travar o vídeo e libera memória (padrão 5 min). 0 = nunca." Margin="0,2,0,6" />
-                            <Button Style="{StaticResource BarButton}" Content="Recarregar lives agora" Command="{Binding ReloadLivesNowCommand}"
-                                    HorizontalAlignment="Left" Margin="0,0,0,4" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- /hunt -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Extensão /hunt for PokeIdle" />
-                            <TextBlock Style="{StaticResource Hint}" Text="Guia de hunts dentro do jogo (só leitura)." Margin="0,0,0,6" />
-                            <CheckBox Content="Usar nas contas" IsChecked="{Binding EnableHuntExtension}"
-                                      Tag="Reabre as contas abertas (continuam logadas). A lupa em cada conta liga/desliga só nela." />
-                            <CheckBox Content="Atualizar automaticamente" IsChecked="{Binding AutoUpdateHuntExtension}"
-                                      Tag="Confere a loja ao abrir e a cada 12 h." />
-                            <DockPanel Margin="0,6,0,0">
-                                <Button Style="{StaticResource BarButton}" Content="Baixar / atualizar" Command="{Binding DownloadHuntCommand}" Margin="0,0,8,0" />
-                                <TextBlock Text="{Binding HuntStatusText}" Style="{StaticResource Hint}" />
-                            </DockPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Desempenho -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Desempenho" />
-                            <CheckBox Content="Miniaturas com zoom reduzido" IsChecked="{Binding ScaleThumbnails}"
-                                      Tag="No modo destaque, as contas pequenas mostram a página inteira." />
-                            <CheckBox Content="Memória baixa nas miniaturas (experimental)" IsChecked="{Binding LowMemoryTargetForThumbnails}"
-                                      Tag="Não pausa o jogo, mas a volta ao destaque pode ficar mais lenta." />
-                            <CheckBox Content="Interface por software" IsChecked="{Binding SoftwareRenderingForUi}"
-                                      Tag="Economiza memória do app; os jogos continuam com GPU. Vale na próxima abertura." />
-                            <CheckBox Content="Indicador de conexão do jogo" IsChecked="{Binding MonitorGameConnection}"
-                                      Tag="Mostra &quot;Conectada&quot; no topo de cada conta." />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Diagnóstico -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Diagnóstico" />
-                            <DockPanel Margin="0,0,0,4">
-                                <TextBlock Text="Medir memória a cada" FontSize="12.5" VerticalAlignment="Center" />
-                                <TextBlock DockPanel.Dock="Right" Text="s" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
-                                <ComboBox ItemsSource="{Binding PollIntervals}" SelectedItem="{Binding MemoryPollSeconds}" Width="64" HorizontalAlignment="Right" />
-                            </DockPanel>
-                            <CheckBox Content="Gravar CSV de memória" IsChecked="{Binding RecordBenchmarkCsv}" />
-                            <CheckBox Content="Modo desenvolvedor (DevTools)" IsChecked="{Binding DeveloperMode}" />
-                            <WrapPanel Margin="0,6,0,6">
-                                <Button Style="{StaticResource BarButton}" Content="Snapshot (CSV)" Command="{Binding ExportSnapshotCommand}" Margin="0,0,6,6" />
-                                <Button Style="{StaticResource BarButton}" Content="Pasta de logs" Command="{Binding OpenLogsCommand}" Margin="0,0,6,6" />
-                                <Button Style="{StaticResource BarButton}" Content="Pasta de dados" Command="{Binding OpenDataCommand}" Margin="0,0,6,6" />
-                            </WrapPanel>
-                            <TextBlock Style="{StaticResource Hint}">
-                                <Run Text="WebView2" /> <Run Text="{Binding RuntimeVersion, Mode=OneWay}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                            <Setter Property="Width" Value="34" />
+                            <Setter Property="Height" Value="34" />
+                            <Setter Property="FontSize" Value="15" />
+                            <Setter Property="Margin" Value="4,0,0,0" />
+                        </Style>
+                    </StackPanel.Resources>
+                    <Border CornerRadius="8" Height="26" Padding="10,0" Margin="0,0,6,0" VerticalAlignment="Center" Background="{StaticResource Surface}"
+                            BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" ToolTip="Contas conectadas (jogando ou no -RAM) e memória usada pelo app">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource Icons}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="&#xE8C9;" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TodasConectadas}" Value="True">
+                                                <Setter Property="Text" Value="&#xE73E;" />
+                                                <Setter Property="Foreground" Value="{StaticResource Success}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
                             </TextBlock>
+                            <TextBlock Text="{Binding ConectadasTexto}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                            <Border Width="1" Height="12" Margin="10,0" Background="{StaticResource BorderSubtle}" />
+                            <TextBlock Text="&#xE964;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="{Binding RamTotalTexto}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                </WrapPanel>
+                    <Button x:Name="FerramentasBotao" Click="OnFerramentas" Content="&#xE8FD;" ToolTip="Ferramentas e atalhos (Ctrl+K)">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Lives abertas" Command="{Binding AbrirLivesCommand}" />
+                                <MenuItem Header="Canais e metas (lives)" Command="{Binding AbrirCanaisCommand}" />
+                                <MenuItem Header="Objetivos (diárias e semanais)" Command="{Binding AbrirObjetivosCommand}" />
+                                <MenuItem Header="Montador PvP" Command="{Binding AbrirPvpCommand}" />
+                                <MenuItem Header="Gacha de ovo shiny" Command="{Binding AbrirOvoCommand}" />
+                                <MenuItem Header="Mercado PvP (só consulta)" Command="{Binding AbrirMercadoCommand}" />
+                                <Separator />
+                                <MenuItem Header="PokéIdle Hub" Command="{Binding OpenDeckHubCommand}" />
+                                <MenuItem Header="Tracker PvP" Command="{Binding OpenDeckTrackerCommand}" />
+                                <MenuItem Header="Tools / Preço" Command="{Binding OpenDeckToolsCommand}" />
+                                <Separator />
+                                <MenuItem Header="{Binding EconomySummaryText}" Command="{Binding ModoRamCommand}" ToolTip="Liga o Modo -RAM em todas as contas (com os cartões) ou volta aos jogos." />
+                                <MenuItem Header="Relatório flutuante" Command="{Binding FloatingReportCommand}" />
+                                <Separator />
+                                <MenuItem Header="Abrir todas as contas" Command="{Binding StartAllCommand}" />
+                                <MenuItem Header="Fechar todas as contas" Command="{Binding CloseAllCommand}" />
+                                <MenuItem Header="Quantas contas usar" ItemsSource="{Binding AccountCountChoices}">
+                                    <MenuItem.ItemContainerStyle>
+                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                            <Setter Property="Header" Value="{Binding Count}" />
+                                            <Setter Property="IsCheckable" Value="True" />
+                                            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                        </Style>
+                                    </MenuItem.ItemContainerStyle>
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="Como usar" Command="{Binding ShowWelcomeCommand}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
                 </StackPanel>
-            </ScrollViewer>
+            </Grid>
         </Border>
 
-        <!-- Como usar (primeira vez; volta pelo botão "Ajuda") -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource BarBg}" BorderBrush="#25282D" BorderThickness="0,0,0,2" Padding="16,12"
+        <!-- Como usar (primeira vez; volta em Ferramentas → Como usar) -->
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource Background}" BorderBrush="{StaticResource SurfaceElevated}" BorderThickness="0,0,0,1" Padding="16,10"
                 Visibility="{Binding ShowWelcome, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Entendi" Command="{Binding DismissWelcomeCommand}"
                         VerticalAlignment="Center" Padding="18,6" />
-                <StackPanel>
-                    <TextBlock Text="Como usar — é só 3 passos" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
-                    <WrapPanel>
-                        <Border Background="#25282D" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
-                            <TextBlock FontSize="12.5"><Run Text="1." FontWeight="Bold" /> Na barra à esquerda, em <Run Text="Contas" FontWeight="SemiBold" />, clique no número de contas.</TextBlock>
-                        </Border>
-                        <Border Background="#25282D" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
-                            <TextBlock FontSize="12.5"><Run Text="2." FontWeight="Bold" /> Clique no botão de latão <Run Text="Abrir todas" FontWeight="Normal" />.</TextBlock>
-                        </Border>
-                        <Border Background="#25282D" CornerRadius="10" Padding="10,6" Margin="0,0,8,4">
-                            <TextBlock FontSize="12.5"><Run Text="3." FontWeight="Bold" /> Entre no jogo em cada quadro. O login fica salvo: da próxima vez já abre logado.</TextBlock>
-                        </Border>
-                    </WrapPanel>
-                    <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Text}" Margin="0,2,0,0"
-                               Text="Algo travou? Clique em &quot;Recarregar&quot; no topo da conta. As outras opções (reiniciar, modo econômico, zoom…) estão na faixa de ações no topo de cada conta." />
-                </StackPanel>
+                <WrapPanel>
+                    <Border Background="{StaticResource SurfaceElevated}" CornerRadius="8" Padding="10,6" Margin="0,0,8,4">
+                        <TextBlock FontSize="12.5"><Run Text="1." FontWeight="Bold" /> Embaixo, o <Run Text="+" FontWeight="Bold" /> acrescenta contas (até 4).</TextBlock>
+                    </Border>
+                    <Border Background="{StaticResource SurfaceElevated}" CornerRadius="8" Padding="10,6" Margin="0,0,8,4">
+                        <TextBlock FontSize="12.5"><Run Text="2." FontWeight="Bold" /> Entre no jogo em cada uma. O login fica salvo.</TextBlock>
+                    </Border>
+                    <Border Background="{StaticResource SurfaceElevated}" CornerRadius="8" Padding="10,6" Margin="0,0,8,4">
+                        <TextBlock FontSize="12.5"><Run Text="3." FontWeight="Bold" /> Troque de conta nas pílulas, com Ctrl+1…4 ou a roda do mouse na ilha. Clique na ilha para os números e as ações.</TextBlock>
+                    </Border>
+                </WrapPanel>
             </DockPanel>
         </Border>
 
         <!-- Versão nova no GitHub -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#1F3A2A" BorderBrush="#2F6B45" BorderThickness="0,0,0,1" Padding="14,6"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource SuccessSoft}" BorderBrush="{StaticResource Success}" BorderThickness="0,0,0,1" Padding="14,6"
                 Visibility="{Binding AppUpdateText, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissAppUpdateCommand}"
@@ -507,7 +152,7 @@
         </Border>
 
         <!-- O PokeIdle (o jogo) atualizou: changelog e o que pode ter afetado o app -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#1C1810" BorderBrush="#C8954A" BorderThickness="0,0,0,2" Padding="14,6"
+        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="{StaticResource WarningSoft}" BorderBrush="{StaticResource AccentGold}" BorderThickness="0,0,0,2" Padding="14,6"
                 Visibility="{Binding GameNewsText, Converter={StaticResource StrToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissGameNewsCommand}"
@@ -521,28 +166,191 @@
             </DockPanel>
         </Border>
 
-        <!-- Barra de status: CPU, RAM, lives e contas; e o relatório flutuante -->
-        <Border DockPanel.Dock="Bottom" Background="#0B0C0E" BorderBrush="#25282D" BorderThickness="0,1,0,0" Padding="12,3">
+        <!-- Doca de baixo: as pílulas das contas (clique troca), o + e, à direita, CPU/RAM. -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource Background}" BorderBrush="{StaticResource SurfaceElevated}" BorderThickness="0,1,0,0" Padding="12,0">
+            <Grid Height="50">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ItemsControl ItemsSource="{Binding ContasEmUso}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="pilula" CornerRadius="8" Height="32" Padding="12,0" Margin="4,0" Cursor="Hand" Background="{StaticResource Surface}"
+                                        BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" MouseLeftButtonUp="OnPilulaConta">
+                                    <Border.ToolTip>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding LinhaCurta}" />
+                                            <TextBlock><Run Text="Ouro/h " /><Run Text="{Binding OuroHoraTexto, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding HuntTexto, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock Text="{Binding Slot, StringFormat=Ctrl+{0}}" Opacity="0.6" />
+                                        </StackPanel>
+                                    </Border.ToolTip>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <v:PontoEstado Estado="{Binding Estado}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" MaxWidth="140" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding NivelTexto}" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding EhAtiva}" Value="True">
+                                        <Setter TargetName="pilula" Property="Background" Value="{StaticResource BorderSubtle}" />
+                                        <Setter TargetName="pilula" Property="BorderBrush" Value="{StaticResource Ring}" />
+                                    </DataTrigger>
+                                    <Trigger SourceName="pilula" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="pilula" Property="Background" Value="{StaticResource SurfaceElevated}" />
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Style="{StaticResource IconButton}" Width="32" Height="32" Margin="4,0" Content="&#xE710;" Command="{Binding AdicionarContaCommand}"
+                            ToolTip="Usar mais uma conta (até 4)" Visibility="{Binding PodeAdicionarConta, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusBarText}" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               MaxWidth="420" ToolTip="{Binding MemoryTooltip}" ToolTipService.ShowDuration="60000" />
+                    <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" Content="&#xE8A7;" Command="{Binding FloatingReportCommand}"
+                            ToolTip="Relatório flutuante: uma janelinha por cima de tudo com os números das contas" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- O palco: a conta grande (ou a grade), os cartões, o Resumo detalhado, as Configurações e as páginas. -->
+        <!-- Barra lateral: fina (só ícones) ou aberta (ícones + nomes). Ferramentas agrupadas. -->
+        <Border DockPanel.Dock="Left" Background="{StaticResource Background}" BorderBrush="{StaticResource SurfaceElevated}" BorderThickness="0,0,1,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Width" Value="56" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding MenuLateralAberto}" Value="True"><Setter Property="Width" Value="212" /></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Border.Resources>
+                <Style x:Key="IconeLateral" TargetType="TextBlock">
+                    <Setter Property="FontFamily" Value="{StaticResource Icons}" />
+                    <Setter Property="FontSize" Value="16" />
+                    <Setter Property="Width" Value="22" />
+                    <Setter Property="TextAlignment" Value="Center" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                </Style>
+                <Style x:Key="NomeLateral" TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Margin" Value="12,0,0,0" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="Visibility" Value="{Binding DataContext.MenuLateralAberto, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+                </Style>
+                <Style x:Key="GrupoLateral" TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="10.5" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+                    <Setter Property="Margin" Value="14,14,0,4" />
+                    <Setter Property="Visibility" Value="{Binding DataContext.MenuLateralAberto, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+                </Style>
+                <Style x:Key="ItemLateral" TargetType="Button">
+                    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+                    <Setter Property="Height" Value="38" />
+                    <Setter Property="Margin" Value="8,2" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    <Setter Property="HorizontalContentAlignment" Value="Left" />
+                    <Setter Property="ToolTipService.Placement" Value="Right" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid>
+                                    <Border x:Name="fundo" CornerRadius="6" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="9,0">
+                                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                    </Border>
+                                    <Border x:Name="marca" Width="0" Visibility="Collapsed" />
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="fundo" Property="Background" Value="{StaticResource SurfaceHover}" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="fundo" Property="BorderBrush" Value="{StaticResource Ring}" />
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="fundo" Property="Background" Value="{StaticResource SurfaceElevated}" />
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                        <Setter TargetName="fundo" Property="Background" Value="{StaticResource SurfaceElevated}" />
+                                        <Setter TargetName="marca" Property="Visibility" Value="Visible" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+                                    </DataTrigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Border.Resources>
             <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Margin="0" Padding="8,1" FontSize="11.5"
-                        Content="▣ Relatório flutuante" Command="{Binding FloatingReportCommand}"
-                        ToolTip="Abre (ou fecha) uma janelinha por cima de tudo com os números de todas as contas, as lives e a RAM." />
-                <TextBlock Text="{Binding StatusBarText}" FontSize="11.5" Foreground="#9AA0AC" VerticalAlignment="Center" ToolTip="{Binding MemoryTooltip}" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,10">
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding ShowWelcomeCommand}" ToolTip="Como usar">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE897;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Como usar" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding ToggleSettingsCommand}" ToolTip="Configurações (Ctrl+,)" Tag="{Binding ShowSettings}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Configurações" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AlternarMenuLateralCommand}" ToolTip="Mostrar/esconder os nomes do menu">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconeLateral}"><TextBlock.Text><Binding Path="MenuLateralAberto"><Binding.Converter><v:TextoSeConverter Sim="&#xE76B;" Nao="&#xE76C;" /></Binding.Converter></Binding></TextBlock.Text></TextBlock><TextBlock Text="Recolher" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,8,0,0">
+                    <StackPanel>
+                    <TextBlock Text="SESSÃO" Style="{StaticResource GrupoLateral}" />
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding IrParaPainelCommand}" ToolTip="Painel: um cartão de cada conta com tudo da sessão" Tag="{Binding MostrarResumoDetalhado}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80F;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Painel" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding IrParaContasCommand}" ToolTip="As contas (uma grande ou todas lado a lado)" Tag="{Binding TelaContas}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xF0E2;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Contas" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AlternarGradeCommand}" ToolTip="Alternar entre uma conta grande e todas lado a lado (Ctrl+G)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A9;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Grade / uma grande" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <TextBlock Text="FERRAMENTAS" Style="{StaticResource GrupoLateral}" />
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AbrirLivesCommand}" ToolTip="Lives abertas de todas as contas: ver, som, fechar, painel">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE93E;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Lives" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AbrirCanaisCommand}" ToolTip="Canais e metas (lives)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE714;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Canais e metas" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AbrirObjetivosCommand}" ToolTip="Objetivos (diárias e semanais)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Objetivos" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AbrirPvpCommand}" ToolTip="Montador PvP">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Montador PvP" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AbrirOvoCommand}" ToolTip="Gacha de ovo shiny">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE734;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Gacha de ovo" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AbrirMercadoCommand}" ToolTip="Mercado PvP (só consulta)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BF;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Mercado PvP" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <TextBlock Text="SITES" Style="{StaticResource GrupoLateral}" />
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding OpenDeckHubCommand}" ToolTip="PokéIdle Hub">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" Style="{StaticResource IconeLateral}" /><TextBlock Text="PokéIdle Hub" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding OpenDeckTrackerCommand}" ToolTip="Tracker PvP">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D9;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Tracker PvP" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding OpenDeckToolsCommand}" ToolTip="Tools / Preço">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8EF;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Tools / Preço" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
-        <!-- Avisos curtos -->
-        <Border v:Transicoes.Aparecer="True" DockPanel.Dock="Top" Background="#15171A" BorderBrush="#25282D" BorderThickness="0,0,0,1" Padding="14,6"
-                Visibility="{Binding Notice, Converter={StaticResource StrToVis}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="OnDismissNotice" ToolTip="Fechar aviso" />
-                <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" Foreground="#7FA2FF"
-                           VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBlock Text="{Binding Notice}" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </DockPanel>
-        </Border>
-
-        <!-- As contas: sempre presentes e visíveis; o modo só muda a disposição -->
         <Grid>
             <Border x:Name="GradeHost">
             <v:SessionLayoutPanel Margin="6" IsFocusMode="{Binding IsFocusMode}" IsSoloMode="{Binding IsSoloMode}" FocusedIndex="{Binding FocusedIndex}" VisibleCount="{Binding VisibleAccounts}"
@@ -555,15 +363,42 @@
                 <v:AccountPanel DataContext="{Binding Account4}" />
             </v:SessionLayoutPanel>
             </Border>
-            <!-- O RESUMO: a função que observa as 4 contas de uma vez, no lugar da grade (as contas seguem rodando) -->
-            <v:SummaryView v:Transicoes.Aparecer="True" Visibility="{Binding IsSummaryMode, Converter={StaticResource BoolToVis}}" />
+            <!-- Modo -RAM / cartões: as contas em cartões pequenos (as contas seguem rodando) -->
+            <v:ResumoCompactoView v:Transicoes.Aparecer="True" Visibility="{Binding MostrarResumoCompacto, Converter={StaticResource BoolToVis}}" />
+            <!-- O Resumo detalhado de antes -->
+            <!-- O resumo antigo fica fora da tela (o autoteste ainda o usa); o Modo -RAM mostra os cartões abaixo. -->
+            <v:SummaryView Visibility="Collapsed" />
+            <!-- Modo -RAM: um cartão por conta com tudo da sessão (atualiza a cada 1 s). -->
+            <ScrollViewer x:Name="ModoRamTela" v:Transicoes.Aparecer="True" Background="{StaticResource Background}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Visibility="{Binding MostrarResumoDetalhado, Converter={StaticResource BoolToVis}}">
+                <StackPanel Margin="24,20,24,24">
+                    <DockPanel Margin="0,0,0,18">
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource BarButton}" Content="↺  Resetar sessão"
+                                Command="{Binding ResetarSessaoCommand}" ToolTip="Zera ouro, XP, abates, vendas, drops e taxas da sessão de todas as contas (o total do dia e os drops da Outland ficam)" />
+                        <StackPanel>
+                            <TextBlock Text="Painel" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                            <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,3,0,0">
+                                <Run Text="{Binding ConectadasTexto, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding TotalXpHoraTexto, Mode=OneWay}" /><Run Text=" XP/h · " /><Run Text="{Binding TotalOuroHoraTexto, Mode=OneWay}" Foreground="{StaticResource AccentGold}" /><Run Text=" ouro/h · RAM " /><Run Text="{Binding RamTotalTexto, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding ContasEmUso}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:GradeCartoes LarguraMinima="340" Espaco="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><v:CartaoRam VerticalAlignment="Top" v:Transicoes.Entrada="{Binding Slot}" v:Transicoes.Flutuar="True" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+            <!-- Configurações: por cima de tudo (a conta some enquanto isso: o jogo é uma janela nativa e cobriria a página) -->
+            <v:ConfiguracoesView x:Name="ConfigPainel" v:Transicoes.Aparecer="True" Visibility="{Binding ShowSettings, Converter={StaticResource BoolToVis}}" />
             <!-- Páginas do app por cima das contas (Canais, Objetivos); as contas seguem rodando atrás -->
-            <Border x:Name="PaginaPainel" Visibility="Collapsed" Background="#0B0C0E">
+            <Border x:Name="PaginaPainel" Visibility="Collapsed" Background="{StaticResource Background}">
                 <DockPanel>
-                    <Border DockPanel.Dock="Top" BorderBrush="#25282D" BorderThickness="0,0,0,1" Padding="10,6">
+                    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,6">
                         <DockPanel>
                             <Button x:Name="PaginaFechar" DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="✕ Voltar às contas" Margin="0" Padding="10,2" />
-                            <TextBlock x:Name="PaginaTitulo" FontSize="13" Foreground="#9BA1A9" VerticalAlignment="Center" Margin="4,0,0,0" />
+                            <TextBlock x:Name="PaginaTitulo" FontSize="13" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="4,0,0,0" />
                         </DockPanel>
                     </Border>
                     <ContentControl x:Name="PaginaConteudo" />
@@ -571,9 +406,9 @@
             </Border>
 
             <!-- O Deck (Hub, Tracker, Tools) dentro da janela: abas no topo, a página embaixo; as contas seguem rodando atrás -->
-            <Border x:Name="DeckPainel" Visibility="Collapsed" Background="#0B0C0E">
+            <Border x:Name="DeckPainel" Visibility="Collapsed" Background="{StaticResource Background}">
                 <DockPanel>
-                    <Border DockPanel.Dock="Top" BorderBrush="#25282D" BorderThickness="0,0,0,1" Padding="10,6">
+                    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,6">
                         <DockPanel>
                             <Button x:Name="DeckFechar" DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="✕ Voltar às contas" Margin="0" Padding="10,2" />
                             <StackPanel x:Name="DeckAbas" Orientation="Horizontal" VerticalAlignment="Center" />

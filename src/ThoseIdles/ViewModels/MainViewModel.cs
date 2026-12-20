@@ -28,7 +28,7 @@ public sealed class AccountCountChoice : ObservableObject
     public void Refresh() => OnPropertyChanged(nameof(IsSelected));
 }
 
-public sealed class MainViewModel : ObservableObject, IDisposable
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly SettingsService _settingsService;
     private readonly AppSettings _settings;
@@ -130,6 +130,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _memory.Sampled += OnMemorySampled;
         OnSessionStatusChanged();
+        IniciarIlha();
     }
 
     public IReadOnlyList<AccountViewModel> Accounts { get; }
@@ -203,7 +204,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool EconomySummaryActive =>
         IsSummaryMode && Accounts.Where(a => a.Slot <= VisibleAccounts && a.IsRunning).ToList() is { Count: > 0 } abertas && abertas.All(a => a.IsEconomy);
 
-    public string EconomySummaryText => EconomySummaryActive ? "✓ Econômica resumida" : "Econômica resumida";
+    public string EconomySummaryText => EconomySummaryActive ? "Voltar aos jogos" : "Ligar Modo -RAM";
 
     /// <summary>
     /// "Econômica resumida" = o Resumo + o modo econômico em todas as contas abertas (sem a página do jogo, quase sem RAM).
@@ -440,7 +441,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string Notice
     {
         get => _notice;
-        set => Set(ref _notice, value);
+        set { if (Set(ref _notice, value) && !string.IsNullOrWhiteSpace(value)) MostrarNaIlha(value); }
     }
 
     public void OnSessionStatusChanged()
@@ -677,6 +678,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Página aberta por cima das contas: null, "canais" ou "objetivos".</summary>
     public event Action<string?>? AbrirPagina;
+    public ICommand AbrirLivesCommand => _abrirLives ??= new RelayCommand(_ => AbrirPagina?.Invoke("lives"));
+    private ICommand? _abrirLives;
     public ICommand AbrirCanaisCommand => _abrirCanais ??= new RelayCommand(_ => AbrirPagina?.Invoke("canais"));
     public ICommand AbrirObjetivosCommand => _abrirObj ??= new RelayCommand(_ => AbrirPagina?.Invoke("objetivos"));
     public ICommand AbrirPvpCommand => _abrirPvp ??= new RelayCommand(_ => AbrirPagina?.Invoke("pvp"));
@@ -903,6 +906,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged();
             SaveSettings();
             Notice = "O botão \"Exportar TXT\" da página Shinies muda nas contas abertas a partir de agora (reinicie a conta ↻ para aplicar já).";
+        }
+    }
+
+    public bool ReduzirAnimacoes
+    {
+        get => _settings.ReduzirAnimacoes;
+        set
+        {
+            if (_settings.ReduzirAnimacoes == value) return;
+            _settings.ReduzirAnimacoes = value;
+            ThoseIdles.Views.SessionLayoutPanel.Animar = !value;
+            OnPropertyChanged();
+            SaveSettings();
         }
     }
 
@@ -1294,6 +1310,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             SetHuntBusy(false);
         }
+    }
+
+    /// <summary>Na abertura do app: baixa a /hunt se ela está ligada e ainda não existe (sem reabrir contas, que ainda não abriram).</summary>
+    public async Task BaixarHuntSozinhaAsync()
+    {
+        if (_hunt is null || _hunt.InstalledFolder is not null) return;
+        SetHuntBusy(true);
+        try
+        {
+            Notice = "Baixando a extensão /hunt da loja do Google…";
+            var (ok, message) = await _hunt.DownloadLatestAsync(RuntimeVersion);
+            Notice = ok ? message : $"/hunt: {message} (tento de novo na próxima abertura).";
+            if (ok) _hunt.CleanupOldVersions();
+            OnHuntChanged();
+        }
+        catch (Exception ex) { LoggingService.Log.Warn($"Download automático da /hunt falhou: {ex.Message}"); }
+        finally { SetHuntBusy(false); }
     }
 
     public bool AutoUpdateHuntExtension

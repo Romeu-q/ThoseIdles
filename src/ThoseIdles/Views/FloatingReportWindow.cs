@@ -23,7 +23,7 @@ public sealed class FloatingReportWindow : Window
     private readonly TextBlock _titulo = new() { FontWeight = FontWeights.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
     private bool _mini;
 
-    private static readonly Brush Fundo = Cor("#15171A"), Cartao = Cor("#0B0C0E"), Borda = Cor("#25282D"), Texto = Cor("#F2F2F5"), Fraco = Cor("#9AA0AC");
+    private static readonly Brush Fundo = CartaoConta.Tk("Background", "#0A0A0A"), Cartao = CartaoConta.Tk("Surface", "#171717"), Borda = CartaoConta.Tk("BorderSubtle", "#2A2A2A"), Texto = CartaoConta.Tk("TextPrimary", "#FAFAFA"), Fraco = CartaoConta.Tk("TextSecondary", "#A1A1A1");
 
     public static void Toggle(MainViewModel vm)
     {
@@ -85,12 +85,12 @@ public sealed class FloatingReportWindow : Window
             // Cabeçalho: contas, RAM, Twitch e Kick.
             var cab = new StackPanel();
             cab.Children.Add(Linha($"{abertas.Count} contas abertas", _vm.MemoryText));
-            foreach (var (nome, kick, cor) in new[] { ("Twitch", false, "#9146FF"), ("Kick", true, "#53FC18") })
+            foreach (var (nome, kick, cor) in new[] { ("Twitch", false, "Twitch"), ("Kick", true, "Kick") })
             {
                 var lives = _vm.Accounts.SelectMany(a => a.Session.Lives).Where(l => l.IsKick == kick).ToList();
                 if (lives.Count == 0) continue;
                 var pts = lives.Sum(l => l.Pontos ?? 0);
-                cab.Children.Add(Linha($"● {nome}", $"{lives.Count} lives · {pts:N0} pontos · {string.Join(", ", lives.Select(l => l.Rotulo))}", Cor(cor)));
+                cab.Children.Add(Linha($"● {nome}", $"{lives.Count} lives · {pts:N0} pontos · {string.Join(", ", lives.Select(l => l.Rotulo))}", CartaoConta.Tk(cor, "#A1A1A1")));
             }
             _corpo.Children.Add(Caixa(cab));
 
@@ -126,7 +126,7 @@ public sealed class FloatingReportWindow : Window
 
     private static Border Caixa(UIElement filho, Thickness? margem = null) => new()
     {
-        Background = Cartao, BorderBrush = Borda, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
+        Background = Cartao, BorderBrush = Borda, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
         Padding = new Thickness(10, 8, 10, 8), Margin = margem ?? new Thickness(0, 0, 0, 2), Child = filho,
     };
 

@@ -143,13 +143,13 @@ public sealed class AccountViewModel : ObservableObject
     public string StatusText => Session.Status switch
     {
         SessionStatus.Closed => "Fechada",
-        SessionStatus.Loading => "Abrindo…",
-        SessionStatus.AwaitingConnection => "Esperando você entrar no jogo",
+        SessionStatus.Loading => "Carregando…",
+        SessionStatus.AwaitingConnection => "Aguardando login",
         SessionStatus.Loaded => "Aberta",
-        SessionStatus.Connected => "Jogando",
+        SessionStatus.Connected => "Conectada",
         SessionStatus.Disconnected => "Reconectando…",
-        SessionStatus.Offline => "Sem internet",
-        SessionStatus.Error => "Deu erro",
+        SessionStatus.Offline => "Offline",
+        SessionStatus.Error => "Erro",
         _ => "",
     };
 
@@ -170,8 +170,26 @@ public sealed class AccountViewModel : ObservableObject
     public string MemoryText
     {
         get => _memoryText;
-        set => Set(ref _memoryText, value);
+        set { if (Set(ref _memoryText, value)) OnPropertyChanged(nameof(RamRodape)); }
     }
+
+    /// <summary>" · 312 MB" no rodapé do cartão; vazio quando ainda não há medida (sem o "·" sobrando).</summary>
+    public string RamRodape => string.IsNullOrEmpty(_memoryText) ? "" : " · " + _memoryText;
+
+    /// <summary>
+    /// Cor fixa da conta nos gráficos do painel (segue a conta, nunca a posição). Paleta validada para daltonismo
+    /// no fundo escuro: azul, laranja, verde-água, âmbar.
+    /// </summary>
+    public static readonly string[] CoresContas = { "#338CED", "#E76624", "#00A888", "#D28E05" };
+    public string CorContaHex => CoresContas[(Slot - 1) % CoresContas.Length];
+    public Brush CorConta => _corConta ??= Congelar((Color)ColorConverter.ConvertFromString(CorContaHex));
+    private Brush? _corConta;
+    private static Brush Congelar(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+
+    /// <summary>Números crus para o painel (somas e gráficos).</summary>
+    public double XpHora { get; private set; }
+    public double OuroHora { get; private set; }
+    public double AbatesHora { get; private set; }
 
     public bool IsEditingName
     {
@@ -265,8 +283,20 @@ public sealed class AccountViewModel : ObservableObject
 
     public bool IsEconomy => Session.IsEconomy;
 
-    /// <summary>Página do jogo fechada mas conta aberta (modo econômico): mostra o aviso no lugar da página.</summary>
-    public bool ShowEconomyNotice => Session.IsEconomy;
+    /// <summary>Modo leve com a "tela mínima" do jogo (caçar, time, Depot…). Falso = só o cartão pequeno com os números.</summary>
+    public bool JogarLeve
+    {
+        get => _jogarLeve;
+        set { if (Set(ref _jogarLeve, value)) { OnPropertyChanged(nameof(ShowEconomyNotice)); OnPropertyChanged(nameof(MostrarCartaoLeve)); } }
+    }
+    private bool _jogarLeve;
+    public ICommand AlternarJogarLeveCommand => _alternarJogarLeve ??= new RelayCommand(() => JogarLeve = !JogarLeve);
+    private ICommand? _alternarJogarLeve;
+
+    /// <summary>Modo leve: a tela mínima do jogo, quando o usuário pediu para jogar por ela.</summary>
+    public bool ShowEconomyNotice => Session.IsEconomy && _jogarLeve;
+    /// <summary>Modo leve: o cartão pequeno com os números (padrão).</summary>
+    public bool MostrarCartaoLeve => Session.IsEconomy && !_jogarLeve;
 
     public string EconomyTooltip => Session.IsEconomy
         ? "Modo econômico LIGADO: a conta segue conectada e caçando sem a página do jogo. Clique para abrir o jogo."
@@ -281,6 +311,38 @@ public sealed class AccountViewModel : ObservableObject
     public ICommand CloseLiveTabCommand { get; }
     public ICommand ToggleLiveMuteCommand { get; }
     public ICommand OpenLiveExternallyCommand { get; }
+
+    // ---------- Gerenciador de lives (janela "Lives") ----------
+    /// <summary>Mostra esta live: escolhe a aba, abre o painel e mostra a conta grande.</summary>
+    public ICommand VerLiveCommand => _verLive ??= new RelayCommand(p =>
+    {
+        if (p is not LiveTab t) return;
+        Session.SelectLive(t);
+        Session.SetLiveVisible(true);
+        _main.MostrarConta(Slot);
+    });
+    private ICommand? _verLive;
+    /// <summary>Liga/desliga o som de UMA live (sem precisar escolher a aba).</summary>
+    public ICommand MutarLiveCommand => _mutarLive ??= new RelayCommand(p =>
+    {
+        if (p is not LiveTab { Core: { } core } t) return;
+        core.IsMuted = !t.Muted;
+        t.Muted = core.IsMuted;
+        OnPropertyChanged(nameof(LiveMuted));
+    });
+    private ICommand? _mutarLive;
+    /// <summary>Mostra/esconde o painel das lives desta conta (escondidas, seguem rodando e juntando pontos).</summary>
+    public ICommand AlternarPainelLivesCommand => _altPainelLives ??= new RelayCommand(() => Session.SetLiveVisible(!Session.IsLiveVisible), () => Session.IsLiveOpen);
+    private ICommand? _altPainelLives;
+    /// <summary>Fecha todas as lives desta conta; os canais continuam guardados (reabrem com "Reabrir").</summary>
+    public ICommand FecharTodasLivesCommand => _fecharTodas ??= new RelayCommand(() => Session.CloseLive(forget: false), () => Session.IsLiveOpen);
+    private ICommand? _fecharTodas;
+    public ICommand ReabrirLivesCommand => _reabrirLives ??= new AsyncCommand(() => Session.OpenSavedLivesAsync(), () => Session.IsRunning && Session.SavedLiveChannels.Count > 0);
+    private ICommand? _reabrirLives;
+    public string LivesResumoTexto => Session.IsLiveOpen
+        ? $"{Session.LiveCount} aberta(s){(LiveMemoryText.Length > 0 ? " · " + LiveMemoryText : "")}{(Session.IsLiveVisible ? " · painel na tela" : " · em segundo plano")}"
+        : Session.SavedLiveChannels.Count > 0 ? $"nenhuma aberta · {Session.SavedLiveChannels.Count} canal(is) guardado(s)" : "nenhuma live";
+    public string PainelLivesTexto => Session.IsLiveVisible ? "Esconder painel" : "Mostrar painel";
 
     private string _liveMemoryText = "";
 
@@ -337,7 +399,7 @@ public sealed class AccountViewModel : ObservableObject
         get => _liveMemoryText;
         set
         {
-            if (Set(ref _liveMemoryText, value)) OnPropertyChanged(nameof(LiveToggleTooltip));
+            if (Set(ref _liveMemoryText, value)) { OnPropertyChanged(nameof(LiveToggleTooltip)); OnPropertyChanged(nameof(LivesResumoTexto)); }
         }
     }
 
@@ -390,6 +452,8 @@ public sealed class AccountViewModel : ObservableObject
         OnPropertyChanged(nameof(GameRowHeight));
         OnPropertyChanged(nameof(LiveRowHeight));
         if (!Session.IsLiveOpen) LiveMemoryText = "";
+        OnPropertyChanged(nameof(LivesResumoTexto));
+        OnPropertyChanged(nameof(PainelLivesTexto));
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -414,12 +478,41 @@ public sealed class AccountViewModel : ObservableObject
         _main.SaveSettingsSoon();
     }
 
+    /// <summary>
+    /// Sem nome escolhido à mão, a conta se chama pelo nick do jogador (lido do jogo). Chamado pelo relógio da janela.
+    /// Para voltar ao nick depois de renomear: renomear deixando o campo vazio.
+    /// </summary>
+    public void AtualizarNick()
+    {
+        if (Session.Account.NomeManual) return;
+        var nick = Session.Game.Nick?.Trim();
+        if (string.IsNullOrEmpty(nick) || nick == Session.Account.DisplayName) return;
+        Session.Account.DisplayName = nick.Length > 40 ? nick[..40] : nick;
+        Session.Account.NomeAutomatico = true;
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(Initials));
+        _main.SaveSettingsSoon();
+        LoggingService.Log.Info($"[conta{Slot}] Nome automático pelo nick: {Session.Account.DisplayName}.");
+    }
+
     private void CommitRename()
     {
         var name = (EditName ?? "").Trim();
-        if (name.Length > 0)
+        if (name.Length == 0 && Session.Account.NomeManual)
+        {
+            // Campo vazio: volta a usar o nick do jogo.
+            Session.Account.NomeManual = false;
+            Session.Account.DisplayName = Session.Game.Nick?.Trim() is { Length: > 0 } n ? n : $"Conta {Slot}";
+            Session.Account.NomeAutomatico = true;
+            OnPropertyChanged(nameof(DisplayName));
+            OnPropertyChanged(nameof(Initials));
+            _main.SaveSettings();
+        }
+        else if (name.Length > 0)
         {
             Session.Account.DisplayName = name.Length > 40 ? name[..40] : name;
+            Session.Account.NomeManual = true;
+            Session.Account.NomeAutomatico = false;
             OnPropertyChanged(nameof(DisplayName));
             _main.SaveSettings();
             LoggingService.Log.Info($"[conta{Slot}] Renomeada (perfil {ProfileName} inalterado).");
@@ -435,6 +528,8 @@ public sealed class AccountViewModel : ObservableObject
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(StatusBrush));
                 OnPropertyChanged(nameof(ShowBanner));
+                OnPropertyChanged(nameof(Estado));
+                OnPropertyChanged(nameof(LinhaCurta));
                 _main.OnSessionStatusChanged();
                 break;
             case nameof(BrowserSession.TopCatchLigado):
@@ -450,13 +545,17 @@ public sealed class AccountViewModel : ObservableObject
             case nameof(BrowserSession.IsEconomy):
                 OnPropertyChanged(nameof(IsEconomy));
                 OnPropertyChanged(nameof(ShowEconomyNotice));
+                OnPropertyChanged(nameof(MostrarCartaoLeve));
                 OnPropertyChanged(nameof(EconomyTooltip));
+                OnPropertyChanged(nameof(Estado));
                 CommandManager.InvalidateRequerySuggested();
                 break;
             case nameof(BrowserSession.IsRunning):
                 OnPropertyChanged(nameof(IsRunning));
                 OnPropertyChanged(nameof(ShowBanner));
                 if (!Session.IsRunning) MemoryText = "";
+                OnPropertyChanged(nameof(Estado));
+                OnPropertyChanged(nameof(LinhaCurta));
                 CommandManager.InvalidateRequerySuggested();
                 break;
             case nameof(BrowserSession.IsLiveOpen):
@@ -484,6 +583,281 @@ public sealed class AccountViewModel : ObservableObject
                 if (Session.WebView is not null) ApplyView();
                 break;
         }
+    }
+
+    // ------------------------------------------------------------------ ilha, pílulas e cartão mini
+
+    private const int HistoricoMax = 40; // 40 amostras de 30 s = os últimos 20 min no mini-gráfico
+    private readonly List<double> _histXp = new(), _histOuro = new();
+    private DateTime _ultimaAmostra = DateTime.MinValue;
+    private int _shiniesVistos = -1, _shiniesCapturados = -1;
+
+    /// <summary>Mini-gráfico de XP/h (amostras a cada 30 s). Uma lista nova a cada amostra, para o binding redesenhar.</summary>
+    public IReadOnlyList<double> HistoricoXp { get; private set; } = Array.Empty<double>();
+    public IReadOnlyList<double> HistoricoOuro { get; private set; } = Array.Empty<double>();
+
+    public string NivelTexto => Session.Game.Level > 0 ? $"Nv {Session.Game.Level}" : "";
+    public string NivelNumero => Session.Game.Level > 0 ? Session.Game.Level.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) : "—";
+    public string XpHoraTexto { get; private set; } = "—";
+    public string OuroHoraTexto { get; private set; } = "—";
+    public string AbatesHoraTexto { get; private set; } = "—";
+    public string HuntTexto => Session.Game.HuntAtual?.Nome ?? (Session.IsRunning ? "sem hunt" : "");
+    public string AtivoTexto => Session.Game.Ativo is { } p ? $"{p.Nome} Nv {p.Level}" : "";
+    public string OuroTexto => Session.Game.Gold > 0 ? SummaryBuilder.Curto(Session.Game.Gold) : "";
+    public bool Vip => Session.Game.Vip;
+    public string ShiniesTexto
+    {
+        get
+        {
+            var st = Session.Stats;
+            return st.ShiniesVistos == 0 ? "0 shiny" : $"{st.ShiniesCapturados}/{st.ShiniesVistos} shiny";
+        }
+    }
+    public string CapturasTexto => $"{Session.Stats.Capturas} capt.";
+    public string SessaoTexto => Session.IsRunning ? SummaryBuilder.Duracao(DateTime.UtcNow - Session.Stats.Inicio) : "";
+    /// <summary>Uma linha para a pílula e a ilha: "Nv 245 · 1,2M XP/h".</summary>
+    public string LinhaCurta => !Session.IsRunning ? "fechada"
+        : NivelTexto.Length == 0 ? StatusText
+        : $"{NivelTexto} · {XpHoraTexto} XP/h";
+    /// <summary>Estado em uma palavra para o ponto colorido das pílulas: jogando, leve (-RAM), fechada, atenção.</summary>
+    public string Estado => !Session.IsRunning ? "fechada"
+        : Session.IsEconomy ? "leve"
+        : Session.Status is SessionStatus.Error or SessionStatus.Offline or SessionStatus.Disconnected ? "atencao"
+        : Session.Status == SessionStatus.Connected ? "jogando" : "abrindo";
+    public bool EhAtiva => _main.FocusedAccount == this;
+
+    // ---------- Cartão do Modo -RAM (tudo da sessão; atualiza a cada 1 s enquanto aparece) ----------
+    public sealed record ChipDrop(string Texto, bool Raro, string? Icone)
+    {
+        public bool TemIcone => Icone is not null;
+    }
+    public sealed record Aviso(string Texto, string Cor);
+
+    public string OuroSessaoTexto { get; private set; } = "—";
+    public string OuroAutovendaTexto { get; private set; } = "—";
+    public string XpSessaoTexto { get; private set; } = "—";
+    public string AbatesSessaoTexto { get; private set; } = "—";
+    public IReadOnlyList<ChipDrop> DropsSessao { get; private set; } = Array.Empty<ChipDrop>();
+    public IReadOnlyList<ChipDrop> DropsOutland { get; private set; } = Array.Empty<ChipDrop>();
+    public string DropsOutlandTitulo { get; private set; } = "Drops da Outland";
+    public bool SemDropsSessao => DropsSessao.Count == 0;
+    public bool SemDropsOutland => DropsOutland.Count == 0;
+    public IReadOnlyList<Services.CartaoLinha> LinhasCartao { get; private set; } = Array.Empty<Services.CartaoLinha>();
+    public IReadOnlyList<Aviso> AvisosConta { get; private set; } = Array.Empty<Aviso>();
+    /// <summary>"Nv 2.122 em ~6h35": previsão do próximo nível do POKÉMON (começo da linha "Próx. nível"); vazio sem previsão.</summary>
+    public string ProximoNivelCurto { get; private set; } = "";
+    /// <summary>"Ultra Ball 784 · ~45 min" (pokébolas, sem o resto).</summary>
+    public string BolasCurto { get; private set; } = "";
+    public string? BolaIcone { get; private set; }
+    public bool TemBolas => BolasCurto.Length > 0;
+    /// <summary>"+45% XP": o bônus total do treinador agora (do servidor); vazio sem dados.</summary>
+    public string BonusXpTexto { get; private set; } = "";
+    public string BonusXpDica { get; private set; } = "";
+    public bool TemBonusXp => BonusXpTexto.Length > 0;
+    /// <summary>"Evento +20% · 10h26" quando há evento de XP ligado.</summary>
+    public string EventoTexto { get; private set; } = "";
+    public bool TemEvento => EventoTexto.Length > 0;
+    public sealed record ParteBonus(string Texto, bool Evento);
+    /// <summary>Cada parte do bônus (VIP +50%, Evento +20% · 10h21, Guild 2º +5%…).</summary>
+    public IReadOnlyList<ParteBonus> BonusPartes { get; private set; } = Array.Empty<ParteBonus>();
+    /// <summary>"Treinador +108% · Pokémon +90%" (ou só o total quando é igual).</summary>
+    public string BonusTotalTexto { get; private set; } = "";
+
+    private static string NomeBonus(string id) => id switch
+    {
+        "vip" => "VIP", "boostXp" => "XP Boost", "boostPokexp" => "Boost Pokémon", "guildBoost" => "Boost Guild", "guild" => "Guild",
+        "twitch" => "Twitch", "kick" => "Kick", "atrasados" => "Atrasados", "sacrificio" => "Sacrifício", "evento" => "Evento",
+        "raid" => "Raid", "outros" => "Outros", _ => id,
+    };
+
+    private string _sigBonus = "";
+
+    /// <summary>"Juice": shiny, drop raro ou nível novo — o cartão solta confete. O texto é o motivo.</summary>
+    public event Action<string>? Celebrar;
+    private long _ultimoNivel = -1, _ultimoNivelPkm = -1, _ultimosRaros = -1;
+
+    private void VerCelebracoes(string? eventoShiny)
+    {
+        var g = Session.Game; var st = Session.Stats;
+        if (eventoShiny is not null) Celebrar?.Invoke("shiny");
+        if (g.Level > 0) { if (_ultimoNivel > 0 && g.Level > _ultimoNivel) Celebrar?.Invoke("nivel"); _ultimoNivel = g.Level; }
+        if (g.Ativo is { } p) { if (_ultimoNivelPkm > 0 && p.Level > _ultimoNivelPkm) Celebrar?.Invoke("nivelPkm"); _ultimoNivelPkm = p.Level; }
+        var raros = st.Drops(false).Where(d => d.Raro).Sum(d => d.Qtd);
+        if (_ultimosRaros >= 0 && raros > _ultimosRaros) Celebrar?.Invoke("raro");
+        _ultimosRaros = raros;
+    }
+    private void AtualizarBonus()
+    {
+        string bonus = "", dica = "", evento = "";
+        if (Session.IsRunning && Session.Game.BonusXp() is { } bx)
+        {
+            static string P(double m) => $"+{Math.Round((m - 1) * 100):0}%";
+            bonus = $"{P(bx.Treinador)} XP";
+            dica = Math.Abs(bx.Treinador - bx.Pokemon) < 1e-6 ? $"Bônus de XP agora: {P(bx.Treinador)}" : $"Bônus de XP agora: {P(bx.Treinador)} treinador · {P(bx.Pokemon)} Pokémon";
+            if (bx.Partes.FirstOrDefault(pt => pt.Id == "evento") is { } ev)
+            {
+                var resta = ev.Resta is { } r ? (r.TotalHours >= 24 ? $"{r.TotalDays:0.#}d" : r.TotalHours >= 1 ? $"{(int)r.TotalHours}h{r.Minutes:00}" : $"{Math.Max(1, r.Minutes)} min") : "";
+                evento = $"Evento {P(Math.Max(ev.Treinador, ev.Pokemon))}{(resta.Length > 0 ? " · " + resta : "")}";
+            }
+        }
+        var partes = new List<ParteBonus>(); var total = "";
+        if (Session.IsRunning && Session.Game.BonusXp() is { } bx2)
+        {
+            static string P2(double m) => $"+{Math.Round((m - 1) * 100):0}%";
+            total = Math.Abs(bx2.Treinador - bx2.Pokemon) < 1e-6 ? $"Bônus de XP {P2(bx2.Treinador)}" : $"Treinador {P2(bx2.Treinador)} · Pokémon {P2(bx2.Pokemon)}";
+            foreach (var pt in bx2.Partes)
+            {
+                var val = Math.Abs(pt.Treinador - pt.Pokemon) < 1e-6 ? P2(pt.Treinador) : pt.Pokemon == 1 ? $"{P2(pt.Treinador)} trein." : pt.Treinador == 1 ? $"{P2(pt.Pokemon)} Pkm" : $"{P2(pt.Treinador)}/{P2(pt.Pokemon)}";
+                var resta = pt.Resta is { } r ? (r.TotalHours >= 24 ? $" · {r.TotalDays:0.#}d" : r.TotalHours >= 1 ? $" · {(int)r.TotalHours}h{r.Minutes:00}" : $" · {Math.Max(1, r.Minutes)} min") : "";
+                partes.Add(new ParteBonus($"{NomeBonus(pt.Id)} {val}{resta}", pt.Id == "evento"));
+            }
+        }
+        var sigB = total + string.Join("|", partes.Select(x => x.Texto));
+        if (bonus == BonusXpTexto && evento == EventoTexto && dica == BonusXpDica && sigB == _sigBonus) return;
+        _sigBonus = sigB;
+        BonusXpTexto = bonus; BonusXpDica = dica; EventoTexto = evento; BonusPartes = partes; BonusTotalTexto = total;
+        foreach (var n in new[] { nameof(BonusXpTexto), nameof(BonusXpDica), nameof(TemBonusXp), nameof(EventoTexto), nameof(TemEvento), nameof(BonusPartes), nameof(BonusTotalTexto) }) OnPropertyChanged(n);
+    }
+    private bool _verDetalhes;
+    public bool VerDetalhes { get => _verDetalhes; set => Set(ref _verDetalhes, value); }
+    public ICommand AlternarDetalhesCommand => _altDet ??= new RelayCommand(() => VerDetalhes = !VerDetalhes);
+    private ICommand? _altDet;
+    public IReadOnlyList<string> UltimosEventos { get; private set; } = Array.Empty<string>();
+    public bool SemEventos => UltimosEventos.Count == 0;
+    private string _sigDetalhes = "";
+
+    public ICommand ZerarDropsOutlandCommand => _zerarDrops ??= new RelayCommand(() =>
+    {
+        Services.DropsOutlandSalvos.Instance.Zerar(Slot);
+        _sigDetalhes = "";
+        AtualizarDetalhes(null, Array.Empty<Services.Alerta>());
+    });
+    private ICommand? _zerarDrops;
+
+    /// <summary>Atualiza o cartão grande do -RAM. Só avisa a tela do que mudou (as listas não são recriadas à toa).</summary>
+    public void AtualizarDetalhes(Services.ContaCartao? cartao, IEnumerable<Services.Alerta> alertas)
+    {
+        Session.Game.FecharVendas();
+        var st = Session.Stats;
+        static string N(long v) => v.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+        // Ouro ganho = abates/boss + o que entrou de verdade com as vendas (não a estimativa das capturas).
+        var ouroReal = st.Ouro - st.OuroCapturas + st.OuroVendas;
+        OuroSessaoTexto = ouroReal == 0 && st.Abates == 0 ? "—" : Services.SummaryBuilder.Curto(ouroReal, true);
+        OuroAutovendaTexto = st.OuroVendas > 0 ? "+" + Services.SummaryBuilder.Curto(st.OuroVendas, true) : "—";
+        XpSessaoTexto = st.XpTreinador > 0 ? "+" + Services.SummaryBuilder.Curto(st.XpTreinador) : "—";
+        AbatesSessaoTexto = st.Abates > 0 ? N(st.Abates) : "—";
+        foreach (var n in new[] { nameof(OuroSessaoTexto), nameof(OuroAutovendaTexto), nameof(XpSessaoTexto), nameof(AbatesSessaoTexto) }) OnPropertyChanged(n);
+
+        static string? Icone(string nome) => Services.ItemIcones.Url(nome, Services.EconomySessionStats.IdDoEspecial(nome));
+        var drops = st.Drops(false).Select(d => new ChipDrop($"{d.Nome} ×{N(d.Qtd)}", d.Raro, Icone(d.Nome))).ToList();
+        var outl = Services.DropsOutlandSalvos.Instance.Da(Slot).Select(d => new ChipDrop($"{d.Nome} ×{N(d.Qtd)}", d.Raro, Icone(d.Nome))).ToList();
+        var linhas = cartao?.Linhas.Where(l => l.Rotulo != "Sessão").ToList() ?? (IReadOnlyList<Services.CartaoLinha>)LinhasCartao;
+        var avisos = alertas.Where(a => a.Slot == Slot).Select(a => new Aviso(a.Texto, a.TextoCor)).ToList();
+        var eventos = new List<string>(); // o registro não aparece no cartão (pedido do usuário)
+        var sig = string.Join("|", drops.Select(d => d.Texto + d.Icone)) + "#" + string.Join("|", outl.Select(d => d.Texto + d.Icone)) + "#"
+                  + string.Join("|", linhas.Select(l => l.Rotulo + l.Valor + l.Cor)) + "#" + string.Join("|", avisos.Select(a => a.Texto)) + "#" + string.Join("|", eventos);
+        static string Curta(string v, int partes) => string.Join(" · ", v.Split(" · ").Take(partes)
+            .Select(x => System.Text.RegularExpressions.Regex.Replace(x, @"\s*\(.*?\)", "").Replace(" no ritmo atual", "").Trim()));
+        var prox = linhas.FirstOrDefault(l => l.Rotulo.Contains("nível", StringComparison.OrdinalIgnoreCase) && l.Rotulo.Contains("Próx", StringComparison.OrdinalIgnoreCase));
+        ProximoNivelCurto = prox is null ? "" : Curta(prox.Valor, 1);
+        var bolas = linhas.FirstOrDefault(l => l.Rotulo == "Pokébolas");
+        BolasCurto = bolas is null ? "" : Curta(bolas.Valor.Replace(" — acabaram", " · acabaram"), 2);
+        var nomeBola = BolasCurto.Split(" · ")[0];
+        nomeBola = System.Text.RegularExpressions.Regex.Replace(nomeBola, @"\s+[\d.,]+$", "");
+        BolaIcone = nomeBola.Length > 0 ? Services.ItemIcones.Url(nomeBola) : null;
+        foreach (var n in new[] { nameof(ProximoNivelCurto), nameof(BolasCurto), nameof(BolaIcone), nameof(TemBolas) }) OnPropertyChanged(n);
+        if (sig == _sigDetalhes) return;
+        _sigDetalhes = sig;
+        DropsSessao = drops; DropsOutland = outl; LinhasCartao = linhas; AvisosConta = avisos; UltimosEventos = eventos;
+        DropsOutlandTitulo = $"Drops da Outland · desde {Services.DropsOutlandSalvos.Instance.Desde:dd/MM}";
+        foreach (var n in new[] { nameof(DropsSessao), nameof(DropsOutland), nameof(DropsOutlandTitulo), nameof(SemDropsSessao), nameof(SemDropsOutland),
+                     nameof(LinhasCartao), nameof(AvisosConta), nameof(UltimosEventos), nameof(SemEventos) })
+            OnPropertyChanged(n);
+    }
+
+
+    /// <summary>Progresso do treinador no nível (0–1), só quando o jogo mandou os números de XP; senão null (sem barra inventada).</summary>
+    public double? ProgressoNivel
+    {
+        get
+        {
+            var g = Session.Game;
+            if (!Session.IsRunning || g.XpProximo <= g.XpNivel || g.XpProximo <= 0) return null;
+            return Math.Clamp((double)(g.Xp - g.XpNivel) / (g.XpProximo - g.XpNivel), 0, 1);
+        }
+    }
+    public bool TemProgresso => ProgressoNivel.HasValue;
+    public string ProgressoPct => ProgressoNivel is { } pp ? $"{pp:P0}" : "";
+
+    /// <summary>Pokémon em campo: progresso no nível (0–1) só quando o jogo mandou o XP dele.</summary>
+    public double? PokemonProgresso
+    {
+        get
+        {
+            if (!Session.IsRunning || Session.Game.Ativo is not { } p) return null;
+            if (p.Xp is not { } x || p.XpNivel is not { } a || p.XpProximo is not { } b || b <= a) return null;
+            return Math.Clamp((double)(x - a) / (b - a), 0, 1);
+        }
+    }
+    public bool TemPokemonProgresso => PokemonProgresso.HasValue;
+    public double PokemonProgressoValor => PokemonProgresso ?? 0;
+    public string PokemonPct => PokemonProgresso is { } pp ? $"{pp:P0}" : "";
+    public string PokemonNivelTexto => Session.Game.Ativo is { } p ? $"{p.Nome} · Nv {p.Level.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}" : "";
+    public string PokemonProgressoTexto => PokemonProgresso is { } pp && Session.Game.Ativo is { } p2 ? $"{pp:P0} para o nível {p2.Level + 1:N0}" : "XP do Pokémon ainda não chegou";
+
+    public double ProgressoNivelValor => ProgressoNivel ?? 0;
+    public string ProgressoNivelTexto => ProgressoNivel is { } p ? $"{p:P0} para o nível {Session.Game.Level + 1}" : "XP do nível ainda não chegou";
+    public void AvisarAtiva() => OnPropertyChanged(nameof(EhAtiva));
+
+    /// <summary>
+    /// O relógio da janela (a cada 5 s) chama: nick, números do cartão e da ilha; a cada 30 s guarda uma amostra no
+    /// mini-gráfico. Devolve um evento curto para a ilha quando aparece um shiny novo (ou null).
+    /// </summary>
+    public string? AtualizarNumeros()
+    {
+        AtualizarNick();
+        try { AtualizarBonus(); } catch { }
+        string? evento = null;
+        var st = Session.Stats;
+        if (Session.IsRunning)
+        {
+            var (ouro, xp, abates) = st.PorHoraNaHunt();
+            XpHora = xp; OuroHora = ouro; AbatesHora = abates;
+            XpHoraTexto = SummaryBuilder.Curto(xp);
+            OuroHoraTexto = SummaryBuilder.Curto(ouro);
+            AbatesHoraTexto = SummaryBuilder.Curto(abates);
+            if (DateTime.UtcNow - _ultimaAmostra >= TimeSpan.FromSeconds(30))
+            {
+                _ultimaAmostra = DateTime.UtcNow;
+                Amostra(_histXp, xp); Amostra(_histOuro, ouro);
+                HistoricoXp = _histXp.ToArray(); HistoricoOuro = _histOuro.ToArray();
+                OnPropertyChanged(nameof(HistoricoXp)); OnPropertyChanged(nameof(HistoricoOuro));
+            }
+            if (_shiniesVistos >= 0 && st.ShiniesVistos > _shiniesVistos)
+                evento = $"✨ Shiny em {DisplayName}!";
+            if (_shiniesCapturados >= 0 && st.ShiniesCapturados > _shiniesCapturados)
+                evento = $"✨ {DisplayName} capturou um shiny!";
+            _shiniesVistos = st.ShiniesVistos;
+            _shiniesCapturados = st.ShiniesCapturados;
+        }
+        else
+        {
+            XpHoraTexto = OuroHoraTexto = AbatesHoraTexto = "—";
+            XpHora = OuroHora = AbatesHora = 0;
+        }
+        foreach (var n in new[] { nameof(XpHoraTexto), nameof(OuroHoraTexto), nameof(AbatesHoraTexto), nameof(NivelTexto), nameof(NivelNumero), nameof(HuntTexto),
+                     nameof(AtivoTexto), nameof(OuroTexto), nameof(Vip), nameof(ShiniesTexto), nameof(CapturasTexto), nameof(SessaoTexto),
+                     nameof(LinhaCurta), nameof(Estado), nameof(TemProgresso), nameof(ProgressoNivelValor), nameof(ProgressoNivelTexto), nameof(ProgressoPct),
+                     nameof(TemPokemonProgresso), nameof(PokemonProgressoValor), nameof(PokemonPct), nameof(PokemonNivelTexto), nameof(PokemonProgressoTexto) })
+            OnPropertyChanged(n);
+        if (Session.IsRunning) try { VerCelebracoes(evento); } catch { }
+        return evento;
+    }
+
+    private static void Amostra(List<double> h, double v)
+    {
+        h.Add(v);
+        if (h.Count > HistoricoMax) h.RemoveAt(0);
     }
 
     private static Brush Freeze(byte r, byte g, byte b)

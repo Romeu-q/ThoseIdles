@@ -64,6 +64,7 @@ public sealed class AccountGameState
     public void Evento(JsonElement root)
     {
         if (!root.TryGetProperty("ev", out var ev) || ev.ValueKind != JsonValueKind.Array) return;
+        FecharVendas();
         lock (_lock)
         {
             foreach (var e in ev.EnumerateArray())
@@ -86,10 +87,10 @@ public sealed class AccountGameState
                             _items[(int)iid] = qi - 1;
                         break;
                     case "morte" when Str(e, "quem") == "selvagem":
-                        if (Num(e, "ouro") is { } ouro and > 0) Gold += ouro;
+                        if (Num(e, "ouro") is { } ouro and > 0) Gold += DescontarDaSobra(ouro);
                         break;
                     case "bossMorto":
-                        if (Num(e, "valor") is { } val and > 0) Gold += val;
+                        if (Num(e, "valor") is { } val and > 0) Gold += DescontarDaSobra(val);
                         break;
                     case "levelup" when Str(e, "quem") == "treinador":
                         if (Num(e, "level") is { } nv && nv > Level) Level = nv;
@@ -227,6 +228,33 @@ public sealed class AccountGameState
         }
     }
     public long Gold { get; private set; }
+
+    /// <summary>Chamado com o ouro de cada venda (subida do ouro que não veio de abate nem de boss).</summary>
+    public Action<long>? AoVender { get; set; }
+    private bool _goldLido;
+    private long _sobraOuro;
+    private DateTime? _sobraDesde;
+
+    private long DescontarDaSobra(long ouro)
+    {
+        if (_sobraOuro <= 0) return ouro;
+        var c = Math.Min(_sobraOuro, ouro);
+        _sobraOuro -= c;
+        if (_sobraOuro == 0) _sobraDesde = null;
+        return ouro - c;
+    }
+
+    /// <summary>Entrega as vendas que já passaram da espera (chamado a cada mensagem e pelo relógio da tela).</summary>
+    public void FecharVendas()
+    {
+        long v = 0;
+        lock (_lock)
+        {
+            if (_sobraOuro > 0 && _sobraDesde is { } d && DateTime.UtcNow - d > TimeSpan.FromSeconds(2))
+            { v = _sobraOuro; _sobraOuro = 0; _sobraDesde = null; }
+        }
+        if (v > 0) AoVender?.Invoke(v);
+    }
     public long Diamonds { get; private set; }
     public long Orbs { get; private set; }
     public long Xp { get; private set; }
@@ -488,10 +516,13 @@ public sealed class AccountGameState
     public void Apply(JsonElement root)
     {
         if (root.ValueKind != JsonValueKind.Object) return;
-        if (root.TryGetProperty("t", out var tipo) && tipo.ValueKind == JsonValueKind.String && tipo.GetString() == "welcome")
-            GameUpdateWatcher.ConferirWelcome(root);
+        var ehWelcome = root.TryGetProperty("t", out var tipo) && tipo.ValueKind == JsonValueKind.String && tipo.GetString() == "welcome";
+        if (ehWelcome) GameUpdateWatcher.ConferirWelcome(root);
+        else FecharVendas();
         lock (_lock)
         {
+            // Welcome = (re)conexão: o ouro de agora é a nova base (o que entrou com a conta fora não é venda).
+            if (ehWelcome) { _goldLido = false; _sobraOuro = 0; _sobraDesde = null; }
             foreach (var chave in ChavesDoWelcome)
                 if (root.TryGetProperty(chave, out var wv) && wv.ValueKind != JsonValueKind.Undefined)
                 {
@@ -615,7 +646,13 @@ public sealed class AccountGameState
         if (Str(est, "nick") is { } nick) Nick = nick;
         if (Num(est, "level") is { } lv) Level = lv;
         if (Num(est, "outlandTier") is { } otier && otier > 0) OutlandTierEscolhido = (int)otier;
-        if (Num(est, "gold") is { } g) Gold = g;
+        if (Num(est, "gold") is { } g)
+        {
+            // Ouro que subiu sem abate/boss = venda (a autovenda do Depot, o NPC, o Market). Fica na "sobra" ~2 s:
+            // se o abate chegar depois do estado, ele desconta daqui em vez de somar duas vezes.
+            if (_goldLido && g > Gold) { _sobraOuro += g - Gold; _sobraDesde ??= DateTime.UtcNow; }
+            Gold = g; _goldLido = true;
+        }
         if (Num(est, "diamonds") is { } d) Diamonds = d;
         if (Num(est, "orbs") is { } o) Orbs = o;
         if (Num(est, "xp") is { } xp) Xp = xp;

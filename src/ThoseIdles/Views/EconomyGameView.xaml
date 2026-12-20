@@ -2,29 +2,29 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:ThoseIdles.Views"
-             Foreground="{StaticResource Text}" FontFamily="{StaticResource PixelFont}" FontWeight="Bold">
+             Foreground="{StaticResource TextPrimary}" FontFamily="{StaticResource PixelFont}" FontWeight="Bold">
     <UserControl.Resources>
         <!-- Abas (uma só marcada por vez: os RadioButtons dividem o mesmo painel pai) -->
         <Style x:Key="AbaBt" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="12,4" Margin="0,0,4,0">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="8" Padding="12,5" Margin="0,0,4,0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Hover}" />
-                                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceHover}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{StaticResource OuroBotao}" />
-                                <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceElevated}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -38,15 +38,15 @@
             <Setter Property="FontSize" Value="12.5" />
         </Style>
         <Style x:Key="Linha" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource CardBg}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Madeira}" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{StaticResource Surface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="10,6" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
         <Style x:Key="Mudo" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
             <Setter Property="FontSize" Value="12" />
         </Style>
     </UserControl.Resources>
@@ -66,11 +66,11 @@
                 <TextBlock x:Name="Gemas" Text="◆ —" FontSize="13" Foreground="#F26DB0" ToolTip="Gemas" />
             </StackPanel>
             <TextBlock x:Name="Nick" Text="—" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBlock x:Name="Nivel" Text="" FontSize="13" Foreground="{StaticResource Muted}" Margin="8,0,0,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="Nivel" Text="" FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
         </DockPanel>
         <Grid Grid.Row="1" Margin="0,5,0,0" Height="14">
-            <ProgressBar x:Name="BarraXp" Minimum="0" Maximum="1" Value="0" Foreground="{StaticResource XpBar}" Background="#0B0C0E" BorderThickness="0" />
-            <TextBlock x:Name="TextoXp" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+            <v:BarraShadcn x:Name="BarraXp" Height="14" Cor="{StaticResource XpBar}" />
+            <TextBlock x:Name="TextoXp" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
         </Grid>
 
         <!-- O que está acontecendo -->
@@ -78,7 +78,7 @@
             <StackPanel>
                 <TextBlock x:Name="Situacao" Text="Conectando…" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock x:Name="Detalhe" Style="{StaticResource Mudo}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                <TextBlock x:Name="Aviso" FontSize="12.5" Foreground="#F0B429" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="Collapsed" />
+                <TextBlock x:Name="Aviso" FontSize="12.5" Foreground="{StaticResource Warning}" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="Collapsed" />
             </StackPanel>
         </Border>
 
@@ -106,9 +106,8 @@
             <DockPanel x:Name="PainelCacar" v:Transicoes.Aparecer="True">
 
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <TextBox x:Name="Filtro" Padding="6,4" FontSize="13" Background="{StaticResource CardBg}" Foreground="{StaticResource Text}"
-                             BorderBrush="{StaticResource Border}" CaretBrush="{StaticResource Text}" TextChanged="OnFiltro" />
-                    <TextBlock Text="🔎 Buscar hunt ou região…" IsHitTestVisible="False" Foreground="{StaticResource Muted}" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <TextBox x:Name="Filtro" TextChanged="OnFiltro" />
+                    <TextBlock Text="🔎 Buscar hunt ou região…" IsHitTestVisible="False" Foreground="{StaticResource TextSecondary}" FontSize="13" Margin="11,0,0,0" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -120,12 +119,12 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                     <!-- A melhor hunt de XP agora, para o Pokémon em campo (a conta do PokéIdle Hub) -->
-                    <Border x:Name="CartaoMelhores" Style="{StaticResource Linha}" BorderBrush="#F0B429" Margin="0,0,0,8">
+                    <Border x:Name="CartaoMelhores" Style="{StaticResource Linha}" Margin="0,0,0,8">
                         <StackPanel>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Mini}" Content="↻ Recalcular" Click="OnRecalcular"
                                         ToolTip="Recalcula agora (leva alguns segundos; o app abre o Hub escondido, sem login)." />
-                                <TextBlock Text="Melhores hunts de XP agora" FontSize="12" FontWeight="SemiBold" Foreground="#F0B429" VerticalAlignment="Center" />
+                                <TextBlock Text="Melhores hunts de XP agora" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
                             </DockPanel>
                             <TextBlock x:Name="MelhoresInfo" Style="{StaticResource Mudo}" TextWrapping="Wrap" Margin="0,3,0,4" />
                             <ItemsControl x:Name="ListaMelhores">
@@ -179,8 +178,8 @@
                                         <StackPanel>
                                             <TextBlock Text="{Binding Titulo}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Mudo}" />
-                                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding HpFrac, Mode=OneWay}" Height="4" Margin="0,4,0,0"
-                                                         Foreground="{Binding HpCor}" Background="#15171A" BorderThickness="0" Visibility="{Binding HpVisivel}" />
+                                            <v:BarraShadcn Valor="{Binding HpFrac, Mode=OneWay}" Height="6" Margin="0,4,0,0"
+                                                         Cor="{Binding HpCor}" Visibility="{Binding HpVisivel}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
@@ -197,9 +196,8 @@
                     <Button DockPanel.Dock="Right" Style="{StaticResource Mini}" Content="‹" Click="OnDepotAnterior" ToolTip="Página anterior" />
                     <TextBlock x:Name="DepotPagina" DockPanel.Dock="Right" Style="{StaticResource Mudo}" VerticalAlignment="Center" Margin="8,0,0,0" />
                     <Grid>
-                        <TextBox x:Name="FiltroDepot" Padding="6,4" FontSize="13" Background="{StaticResource CardBg}" Foreground="{StaticResource Text}"
-                                 BorderBrush="{StaticResource Border}" CaretBrush="{StaticResource Text}" TextChanged="OnFiltroDepot" />
-                        <TextBlock Text="🔎 Buscar no Depot…" IsHitTestVisible="False" Foreground="{StaticResource Muted}" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <TextBox x:Name="FiltroDepot" TextChanged="OnFiltroDepot" />
+                        <TextBlock Text="🔎 Buscar no Depot…" IsHitTestVisible="False" Foreground="{StaticResource TextSecondary}" FontSize="13" Margin="11,0,0,0" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -237,7 +235,7 @@
             <!-- Market (loja NPC de ouro: pokébolas, poções, revives e ovos — sem RMT e sem loja de diamantes) -->
             <ScrollViewer x:Name="PainelMarket" v:Transicoes.Aparecer="True" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <Border Style="{StaticResource Linha}" BorderBrush="#3FC46E" Margin="0,0,0,8">
+                    <Border Style="{StaticResource Linha}" Margin="0,0,0,8">
                         <StackPanel>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -246,7 +244,7 @@
                                     <Button x:Name="BtRegraItensMarket" Style="{StaticResource Mini}" Content="💊 &lt; 30 → +100" Click="OnCiclarRegraItens"
                                             ToolTip="Clique para mudar o estoque mínimo e o lote de reposição de Poções e Revives." />
                                 </StackPanel>
-                                <TextBlock Text="Compra automática quando estiver acabando" FontSize="12" FontWeight="SemiBold" Foreground="#3FC46E" VerticalAlignment="Center" />
+                                <TextBlock Text="Compra automática quando estiver acabando" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Success}" VerticalAlignment="Center" />
                             </DockPanel>
                             <WrapPanel Orientation="Horizontal" Margin="0,5,0,3">
                                 <CheckBox x:Name="AutoCompraBolasMarket" Content="Repor Pokébolas" Margin="0,0,14,0" Click="OnAutoCompraCategoria" />
@@ -349,7 +347,7 @@
                     <CheckBox x:Name="AutoPotion" Content="Usar poção sozinho" Click="OnAutoSimples" />
                     <CheckBox x:Name="AutoVoltar" Content="Voltar para a hunt depois de curar" Click="OnAutoSimples" />
                     <CheckBox x:Name="AutoOutlandTier" Content="🌌 Ir sempre para a melhor Outland liberada (por nível)" Click="OnAutoOutlandTier" />
-                    <Border Style="{StaticResource Linha}" BorderBrush="#3FC46E" Margin="0,8,0,0">
+                    <Border Style="{StaticResource Linha}" Margin="0,8,0,0">
                         <StackPanel>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -358,7 +356,7 @@
                                     <Button x:Name="BtRegraItens" Style="{StaticResource Mini}" Content="💊 &lt; 30 → +100" Click="OnCiclarRegraItens"
                                             ToolTip="Clique para mudar o estoque mínimo e o lote de reposição de Poções e Revives." />
                                 </StackPanel>
-                                <TextBlock Text="Comprar automático quando estiver acabando" FontSize="12" FontWeight="SemiBold" Foreground="#3FC46E" VerticalAlignment="Center" />
+                                <TextBlock Text="Comprar automático quando estiver acabando" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Success}" VerticalAlignment="Center" />
                             </DockPanel>
                             <WrapPanel Orientation="Horizontal" Margin="0,5,0,0">
                                 <CheckBox x:Name="AutoCompraBolas" Content="Repor Pokébolas marcadas" Margin="0,0,14,0" Click="OnAutoCompraCategoria" />
@@ -379,7 +377,7 @@
                                     <Button Style="{StaticResource BarButton}" HorizontalContentAlignment="Stretch" Margin="0" BorderBrush="{Binding Borda}"
                                             Tag="{Binding Id}" Click="OnBola" ToolTip="Liga ou desliga esta bola na automação.">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quantidade}" Foreground="{StaticResource Muted}" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quantidade}" Foreground="{StaticResource TextSecondary}" />
                                             <TextBlock Text="{Binding Titulo}" />
                                         </DockPanel>
                                     </Button>
@@ -400,7 +398,7 @@
                                     <Button Style="{StaticResource BarButton}" HorizontalContentAlignment="Stretch" Margin="0" BorderBrush="{Binding Borda}"
                                             Tag="{Binding Id}" Click="OnPocaoAuto" ToolTip="Liga ou desliga esta poção na automação.">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quantidade}" Foreground="{StaticResource Muted}" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quantidade}" Foreground="{StaticResource TextSecondary}" />
                                             <TextBlock Text="{Binding Titulo}" />
                                         </DockPanel>
                                     </Button>
@@ -421,7 +419,7 @@
                                     <Button Style="{StaticResource BarButton}" HorizontalContentAlignment="Stretch" Margin="0" BorderBrush="{Binding Borda}"
                                             Tag="{Binding Id}" Click="OnReviveAuto" ToolTip="Liga ou desliga este revive na automação.">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quantidade}" Foreground="{StaticResource Muted}" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Quantidade}" Foreground="{StaticResource TextSecondary}" />
                                             <TextBlock Text="{Binding Titulo}" />
                                         </DockPanel>
                                     </Button>
@@ -434,7 +432,7 @@
 
             <!-- Registro -->
             <ScrollViewer x:Name="PainelRegistro" v:Transicoes.Aparecer="True" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                <TextBlock x:Name="TextoRegistro" FontFamily="{StaticResource PixelFont}" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="17" />
+                <TextBlock x:Name="TextoRegistro" FontFamily="{StaticResource PixelFont}" FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" LineHeight="17" />
             </ScrollViewer>
         </Grid>
 

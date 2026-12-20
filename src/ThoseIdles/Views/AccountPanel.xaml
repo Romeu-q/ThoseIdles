@@ -7,10 +7,12 @@
              xmlns:local="clr-namespace:ThoseIdles.Views"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:AccountViewModel}"
              SizeChanged="OnSizeChanged" FontWeight="Bold">
-    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
         <DockPanel>
             <!-- Cabeçalho -->
-            <Grid DockPanel.Dock="Top" Height="32" Background="{StaticResource HeaderBg}">
+            <!-- Na conta grande o cabeçalho some (a ilha do topo mostra tudo); na grade fica fino. -->
+            <Grid DockPanel.Dock="Top" Height="32" Background="{StaticResource HeaderBg}"
+                  Visibility="{Binding IsFocused, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -48,9 +50,9 @@
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,4,0"
                             Visibility="{Binding IsConfirmingClear, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                     <!-- Selo do modo econômico (só aparece quando ligado) -->
-                    <Border Background="#1F3A2A" CornerRadius="10" Padding="8,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                    <Border Background="{StaticResource SuccessSoft}" CornerRadius="6" Padding="8,1" Margin="0,0,6,0" VerticalAlignment="Center"
                             Visibility="{Binding IsEconomy, Converter={StaticResource BoolToVis}}" ToolTip="{Binding EconomyTooltip}">
-                        <TextBlock Text="Modo econômico" Foreground="{StaticResource Good}" FontSize="11" FontWeight="SemiBold" />
+                        <TextBlock Text="Modo econômico" Foreground="{StaticResource Success}" FontSize="11" FontWeight="SemiBold" />
                     </Border>
                     <!-- Lives da Twitch desta conta -->
                     <Button Command="{Binding ToggleLiveCommand}" ToolTip="{Binding LiveToggleTooltip}"
@@ -66,7 +68,7 @@
                                             <TextBlock Text="{Binding LiveCountText, StringFormat={}{0} live(s)}" FontFamily="{StaticResource PixelFont}" FontSize="11" FontWeight="SemiBold"
                                                        Margin="4,0,0,0" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding PontosText, StringFormat={} · {0}}" FontFamily="{StaticResource PixelFont}" FontSize="11" FontWeight="SemiBold"
-                                                       Foreground="#F2C14E" Margin="2,0,0,0" VerticalAlignment="Center" ToolTip="{Binding PontosTooltip}">
+                                                       Foreground="{StaticResource AccentGold}" Margin="2,0,0,0" VerticalAlignment="Center" ToolTip="{Binding PontosTooltip}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Style.Triggers>
@@ -81,7 +83,7 @@
                                 <Setter Property="Opacity" Value="0.55" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsLiveOpen}" Value="True">
-                                        <Setter Property="Foreground" Value="#A970FF" />
+                                        <Setter Property="Foreground" Value="{StaticResource Twitch}" />
                                         <Setter Property="Opacity" Value="1" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -95,43 +97,14 @@
                                 <Setter Property="Width" Value="Auto" />
                                 <Setter Property="Content">
                                     <Setter.Value>
-                                        <StackPanel Orientation="Horizontal" Margin="6,0">
-                                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" />
-                                            <TextBlock Text="Recarregar" FontFamily="{StaticResource PixelFont}" FontSize="11.5" Margin="5,0,0,0" VerticalAlignment="Center" />
-                                        </StackPanel>
+                                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="6,0" />
                                     </Setter.Value>
                                 </Setter>
                             </Style>
                         </Button.Style>
                     </Button>
-                    <!-- Rotom Sniper: abre o painel dela (Cockpit) no perfil desta conta -->
-                    <Button Command="{Binding RotomCommand}" ToolTip="Abre o painel da Rotom Sniper (sniper do Mercado) desta conta"
-                            Visibility="{Binding RotomAtiva, Converter={StaticResource BoolToVis}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
-                                <Setter Property="Width" Value="Auto" />
-                                <Setter Property="Content">
-                                    <Setter.Value>
-                                        <TextBlock Text="🎯 Rotom" FontFamily="{StaticResource PixelFont}" FontSize="11.5" Margin="6,0" VerticalAlignment="Center" />
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Button Command="{Binding FocusCommand}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
-                                <Setter Property="Content" Value="&#xE740;" />
-                                <Setter Property="ToolTip" Value="Deixar esta conta grande (as outras continuam rodando)" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsFocused}" Value="True">
-                                        <Setter Property="Content" Value="&#xE73F;" />
-                                        <Setter Property="ToolTip" Value="Voltar a ver todas as contas" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                    <Button Style="{StaticResource IconButton}" Content="&#xE740;" ToolTip="Ver esta conta grande (as outras continuam rodando)"
+                            Command="{Binding DataContext.MostrarContaCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Slot}" />
                 </StackPanel>
 
                 <!-- Confirmação de limpeza (inline: nada de janela externa) -->
@@ -144,88 +117,6 @@
                 </StackPanel>
             </Grid>
 
-            <!-- TODAS as ações da conta à mostra (antes ficavam escondidas no menu "Mais"); quebram de linha se o painel é estreito -->
-            <Border DockPanel.Dock="Top" Background="#15171A" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="6,3,6,3"
-                    Visibility="{Binding IsCompact, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
-                <WrapPanel>
-                    <WrapPanel.Resources>
-                        <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
-                            <Setter Property="MinHeight" Value="24" />
-                            <Setter Property="Padding" Value="8,1" />
-                            <Setter Property="Margin" Value="2" />
-                            <Setter Property="FontSize" Value="11.5" />
-                        </Style>
-                    </WrapPanel.Resources>
-                    <Button Command="{Binding ToggleOpenCommand}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
-                                <Setter Property="MinHeight" Value="24" /><Setter Property="Padding" Value="8,1" /><Setter Property="Margin" Value="2" /><Setter Property="FontSize" Value="11.5" />
-                                <Setter Property="Content" Value="⏻ Fechar esta conta" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsRunning}" Value="False"><Setter Property="Content" Value="▶ Abrir esta conta" /></DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Button Content="↻ Reiniciar esta conta" Command="{Binding RestartCommand}" ToolTip="Fecha e abre de novo só esta conta." />
-                    <Button Command="{Binding ToggleEconomyCommand}" ToolTip="Fecha a página do jogo e deixa a conta conectada com quase nada de RAM; dá para jogar pela tela mínima.">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
-                                <Setter Property="MinHeight" Value="24" /><Setter Property="Padding" Value="8,1" /><Setter Property="Margin" Value="2" /><Setter Property="FontSize" Value="11.5" />
-                                <Setter Property="Content" Value="Modo econômico" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsEconomy}" Value="True">
-                                        <Setter Property="Content" Value="✓ Modo econômico (ligado)" />
-                                        <Setter Property="Background" Value="#1F3A2A" /><Setter Property="Foreground" Value="{StaticResource Good}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Button Command="{Binding ToggleHuntCommand}" Visibility="{Binding ShowHuntToggle, Converter={StaticResource BoolToVis}}" ToolTip="A extensão /hunt (guia de hunts) nesta conta.">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
-                                <Setter Property="MinHeight" Value="24" /><Setter Property="Padding" Value="8,1" /><Setter Property="Margin" Value="2" /><Setter Property="FontSize" Value="11.5" />
-                                <Setter Property="Content" Value="Extensão /hunt" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HuntEnabled}" Value="True">
-                                        <Setter Property="Content" Value="✓ Extensão /hunt (ligada)" />
-                                        <Setter Property="Background" Value="#25282D" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Button Command="{Binding ToggleTopCatchCommand}" ToolTip="{Binding TopCatchTooltip}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource BarButton}">
-                                <Setter Property="MinHeight" Value="24" /><Setter Property="Padding" Value="8,1" /><Setter Property="Margin" Value="2" /><Setter Property="FontSize" Value="11.5" />
-                                <Setter Property="Content" Value="Bot do Top Catch" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding TopCatchLigado}" Value="True">
-                                        <Setter Property="Content" Value="✓ Bot do Top Catch (ligado)" />
-                                        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
-                                        <Setter Property="Foreground" Value="{StaticResource AccentText}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Border Width="1" Height="18" Background="{StaticResource Border}" Margin="5,0" />
-                    <Button Content="📘 Hub" Command="{Binding OpenHubCommand}" ToolTip="Abre o PokéIdle Hub (Pokédex, XP, Vale a pena?, Guias) no perfil desta conta." />
-                    <Button Content="⚔ Tracker" Command="{Binding OpenTrackerCommand}" ToolTip="Abre o PokeIdle Tracker (perfil PvP desta conta, partidas, ranking e meta)." />
-                    <Button Content="💎 Tools" Command="{Binding OpenToolsCommand}" ToolTip="Abre o Tools · PokeIdle (Precificador em Gemas, Tendências e Simulador de PvP)." />
-                    <Border Width="1" Height="18" Background="{StaticResource Border}" Margin="5,0" />
-                    <Button Content="− Zoom" Command="{Binding ZoomOutCommand}" ToolTip="Diminuir o zoom desta conta" />
-                    <Button Content="+ Zoom" Command="{Binding ZoomInCommand}" ToolTip="Aumentar o zoom desta conta" />
-                    <Button Content="Zoom 100%" Command="{Binding ResetZoomCommand}" ToolTip="Voltar o zoom ao normal" />
-                    <Border Width="1" Height="18" Background="{StaticResource Border}" Margin="5,0" />
-                    <Button Content="✎ Mudar o nome" Command="{Binding BeginRenameCommand}" />
-                    <Button Content="🛠 Ferramentas de desenvolvedor" Command="{Binding DevToolsCommand}" />
-                    <Button Content="⎋ Sair desta conta (apaga o login)" Command="{Binding RequestClearCommand}" Background="#3A1A1E" Foreground="#FF8A8D"
-                            ToolTip="Apaga o login, os cookies e os dados SÓ desta conta (pede confirmação)." />
-                </WrapPanel>
-            </Border>
             <!-- Faixa de estado (erro/offline/fechada). Fica ACIMA da página: o WebView2 é um HWND e
                  nada do WPF consegue ser desenhado por cima dele. -->
             <Border DockPanel.Dock="Top" Background="{StaticResource BannerBg}" Padding="10,5"
@@ -272,22 +163,26 @@
                     <!-- Modo econômico: a página do jogo está fechada, mas a conta segue conectada -->
                     <!-- A versão mínima do jogo: caçar, time, Depot, Centro, bolas e registro (sem a página do jogo) -->
                     <local:EconomyGameView Visibility="{Binding ShowEconomyNotice, Converter={StaticResource BoolToVis}}" />
+                    <!-- Modo -RAM (padrão): o cartão com tudo da sessão, centralizado; a tela mínima do jogo fica a um clique -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="{Binding MostrarCartaoLeve, Converter={StaticResource BoolToVis}}">
+                        <local:CartaoRam HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12" />
+                    </ScrollViewer>
                     <TextBlock Visibility="Collapsed" Text="{Binding StatusDetail}" />
                     <ContentPresenter Content="{Binding Session.WebView}" />
                 </Grid>
 
                 <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                              Background="#25282D" Cursor="SizeNS" ToolTip="Arraste para dividir o espaço entre o jogo e a live"
+                              Background="{StaticResource BorderSubtle}" Cursor="SizeNS" ToolTip="Arraste para dividir o espaço entre o jogo e a live"
                               Visibility="{Binding ShowLiveSplitter, Converter={StaticResource BoolToVis}}" />
 
                 <DockPanel Grid.Row="2" Visibility="{Binding ShowLive, Converter={StaticResource BoolToVis}}">
-                    <Grid DockPanel.Dock="Top" Height="24" Background="#15171A">
+                    <Grid DockPanel.Dock="Top" Height="24" Background="{StaticResource Surface}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <DockPanel VerticalAlignment="Center" Margin="6,0" ClipToBounds="True">
-                            <TextBlock DockPanel.Dock="Left" Text="&#xE714;" FontFamily="{StaticResource Icons}" Foreground="#A970FF" FontSize="12" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE714;" FontFamily="{StaticResource Icons}" Foreground="{StaticResource Twitch}" FontSize="12" VerticalAlignment="Center" Margin="0,0,4,0" />
                             <TextBlock DockPanel.Dock="Right" Text="{Binding LiveMemoryText}" Foreground="{StaticResource Muted}" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center"
                                        ToolTip="Memória de todas as lives desta conta (privada em RAM)." />
                             <!-- Uma aba por live: clique mostra, × fecha e esquece o canal -->
@@ -297,7 +192,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="tab" CornerRadius="10" Margin="0,0,3,0" Padding="6,0,2,0" Background="#15171A">
+                                        <Border x:Name="tab" CornerRadius="6" Margin="0,0,3,0" Padding="6,0,2,0" Background="{StaticResource Surface}">
                                             <StackPanel Orientation="Horizontal">
                                                 <!-- Conferência da live (Twitch): verde = logada e com chat; vermelha = o bônus não está contando -->
                                                 <Ellipse x:Name="saude" Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center" Fill="Transparent"
@@ -314,17 +209,17 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                <Setter TargetName="tab" Property="Background" Value="#15171A" />
+                                                <Setter TargetName="tab" Property="Background" Value="{StaticResource SurfaceElevated}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Healthy}" Value="True">
-                                                <Setter TargetName="saude" Property="Fill" Value="#3FC46E" />
+                                                <Setter TargetName="saude" Property="Fill" Value="{StaticResource Success}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Healthy}" Value="False">
-                                                <Setter TargetName="saude" Property="Fill" Value="#E5484D" />
+                                                <Setter TargetName="saude" Property="Fill" Value="{StaticResource Danger}" />
                                             </DataTrigger>
                                             <!-- Já dá para resgatar 1 hora de +15% XP com os pontos deste canal -->
                                             <DataTrigger Binding="{Binding PodeResgatar}" Value="True">
-                                                <Setter TargetName="tab" Property="BorderBrush" Value="#F2C14E" />
+                                                <Setter TargetName="tab" Property="BorderBrush" Value="{StaticResource AccentGold}" />
                                                 <Setter TargetName="tab" Property="BorderThickness" Value="1" />
                                                 <Setter TargetName="tab" Property="ToolTip" Value="Pontos suficientes: abra a live (📺) e resgate o bônus nas recompensas do canal." />
                                             </DataTrigger>

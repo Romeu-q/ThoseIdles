@@ -12,12 +12,33 @@ namespace ThoseIdles.Services;
 /// </summary>
 public sealed partial class BrowserSession
 {
-    private readonly EconomySessionStats _pageStats = new();
+    // UM contador de sessão por conta, nos dois modos: trocar entre o jogo aberto e o modo leve NÃO zera os números.
+    // Só "Resetar sessão" (ResetarSessao) começa outro.
+    private EconomySessionStats _pageStats = new();
     private readonly AccountGameState _pageGame = new();
     private bool _resumoLigado;
+    private EconomySessionStats? _statsLigadas;
 
-    /// <summary>As estatísticas da sessão da conta (do cliente leve no modo econômico; senão, da página).</summary>
-    public EconomySessionStats Stats => _eco?.Stats ?? _pageStats;
+    /// <summary>As estatísticas da sessão da conta (as mesmas no modo leve e com a página do jogo aberta).</summary>
+    public EconomySessionStats Stats => _pageStats;
+
+    /// <summary>Liga o contador da sessão (total do dia, drops da Outland, vendas) uma vez por contador.</summary>
+    private void LigarStats()
+    {
+        if (ReferenceEquals(_statsLigadas, _pageStats)) return;
+        _statsLigadas = _pageStats;
+        LigarTotalDoDia(_pageStats);
+        LigarVendas(_pageGame, _pageStats);
+        if (_eco is { } eco) LigarVendas(eco.Game, _pageStats);
+    }
+
+    /// <summary>Começa uma sessão nova (zera ouro, XP, abates, drops da sessão, vendas e taxas). Não mexe no total do dia.</summary>
+    public void ResetarSessao()
+    {
+        _pageStats = new EconomySessionStats();
+        if (_eco is { } eco) eco.Stats = _pageStats;
+        LigarStats();
+    }
 
     /// <summary>O estado da conta (nível, moedas, hunt, time…).</summary>
     public AccountGameState Game => _eco?.Game ?? _pageGame;
@@ -27,14 +48,18 @@ public sealed partial class BrowserSession
         stats.Somou += soma => DailyTotals.Instance.Somar(Slot, soma);
         // Os drops da OUTLAND: a hunt de agora (do estado da conta, no modo em que ela estiver) diz se é de lá.
         stats.EmOutland = () => Game.HuntAtual is { Outland: true };
+        stats.AoDropOutland = (nome, qtd, raro) => DropsOutlandSalvos.Instance.Somar(Slot, nome, qtd, raro);
     }
+
+    /// <summary>Liga as vendas medidas no ouro da conta às estatísticas da sessão.</summary>
+    private static void LigarVendas(AccountGameState game, EconomySessionStats stats) => game.AoVender = stats.SomarVenda;
 
     private static readonly Lazy<string> ContaRelayScript = new(() => ReadResource("ContaRelay.js"));
 
     private async Task EnableResumoRelayAsync(CoreWebView2 core)
     {
         if (ContaRelayScript.Value is not { Length: > 0 } script) return;
-        if (!_resumoLigado) { _resumoLigado = true; LigarTotalDoDia(_pageStats); }
+        if (!_resumoLigado) { _resumoLigado = true; LigarStats(); }
         await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
     }
 

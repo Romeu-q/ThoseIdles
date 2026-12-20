@@ -411,7 +411,7 @@ public sealed partial class BrowserSession : ObservableObject
     public async Task AbrirCockpitRotomAsync()
     {
         if (!RotomAtiva || Account.RotomExtensionId is not { Length: > 0 } id) return;
-        var wv = new Microsoft.Web.WebView2.Wpf.WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(18, 18, 22) };
+        var wv = new Microsoft.Web.WebView2.Wpf.WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 10, 10, 10) };
         var win = new System.Windows.Window
         {
             Title = $"{Account.DisplayName} — Rotom Sniper (Cockpit)",

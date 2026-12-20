@@ -96,7 +96,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="#25282D" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#2A313C" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -134,7 +134,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid>
-                            <Border x:Name="PART_Track" Background="#25282D" CornerRadius="10" />
+                            <Border x:Name="PART_Track" Background="#2A313C" CornerRadius="10" />
                             <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="10" HorizontalAlignment="Left" />
                         </Grid>
                     </ControlTemplate>
@@ -161,7 +161,7 @@
             <!-- O que precisa de atenção agora (ou "tudo certo") -->
             <Border x:Name="CartaoAvisos" Background="#241E14" BorderBrush="#6B5320" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Secao}" Foreground="#F0B429" Text="Precisa de atenção (clique para abrir a conta)" Margin="6,0,0,4" />
+                    <TextBlock Style="{StaticResource Secao}" Foreground="#EAB65D" Text="Precisa de atenção (clique para abrir a conta)" Margin="6,0,0,4" />
                     <ItemsControl x:Name="Avisos">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -283,7 +283,7 @@
             <!-- Quem está na Outland mostra os drops -->
             <Border x:Name="CartaoOutland" Background="{StaticResource CardBg}" BorderBrush="#C8954A" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Secao}" Foreground="#E2BC7C" Text="Drops da Outland nesta sessão" />
+                    <TextBlock Style="{StaticResource Secao}" Foreground="#EAB65D" Text="Drops da Outland nesta sessão" />
                     <ItemsControl x:Name="ListaOutland">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -295,7 +295,7 @@
                                             <TextBlock Text="{Binding Local}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Itens}" TextWrapping="Wrap" FontSize="13.5" Foreground="#ECEDEF" LineHeight="20" />
+                                    <TextBlock Text="{Binding Itens}" TextWrapping="Wrap" FontSize="13.5" Foreground="#F2F4F7" LineHeight="20" />
                                 </DockPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

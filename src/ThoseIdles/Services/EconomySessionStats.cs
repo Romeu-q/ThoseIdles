@@ -34,6 +34,24 @@ public sealed class EconomySessionStats
         (70000, "Boss Token", "Boss Token"),
     };
 
+    /// <summary>Os drops que só existem na Outland (Boss Token, fragmentos, osso). Só eles entram em "Drops da Outland".</summary>
+    private static readonly HashSet<string> SoDaOutland = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Bronze Boss Token", "Boss Token", "Key Fragment", "Shiny Stone Fragment", "Bicycle Fragment", "Mega Stone Fragment",
+        "Mega Shiny Stone Fragment", "Shiny Egg Fragment", "Sacrifice Bone",
+    };
+    private static readonly HashSet<int> SoDaOutlandIds = new() { 70000, 70011, 70012, 70013, 70014, 70015, 70017, 70018 };
+
+    /// <summary>O id de um drop especial pelo nome (0 se não for um deles) — para achar o ícone fixo.</summary>
+    public static int IdDoEspecial(string nome) => Raros.FirstOrDefault(r => r.Id != 0 && string.Equals(r.Nome, nome, StringComparison.OrdinalIgnoreCase)).Id;
+
+    /// <summary>O item é um drop exclusivo da Outland?</summary>
+    public static bool EhDropDaOutland(string? nome, int id = 0)
+    {
+        if (id == 0 && nome is not null && nome.StartsWith("item #") && int.TryParse(nome[6..], out var n)) id = n;
+        return (id != 0 && SoDaOutlandIds.Contains(id)) || (nome is not null && SoDaOutland.Contains(nome));
+    }
+
     private readonly object _lock = new();
     public DateTime Inicio { get; } = DateTime.UtcNow;
     public int Abates { get; private set; }
@@ -45,6 +63,9 @@ public sealed class EconomySessionStats
     public long Ouro { get; private set; }
     /// <summary>A parte do <see cref="Ouro"/> que é o valor de venda dos capturados (o preço do NPC, conta do jogo).</summary>
     public long OuroCapturas { get; private set; }
+    /// <summary>O ouro REAL que entrou por venda (autovenda do Depot, NPC, Market): medido no ouro da conta.</summary>
+    public long OuroVendas { get; private set; }
+    public void SomarVenda(long ouro) { if (ouro > 0) lock (_lock) OuroVendas += ouro; }
     public List<string> UltimosShinies { get; } = new();
 
     public long? NivelTreinador { get; private set; }
@@ -402,6 +423,9 @@ public sealed class EconomySessionStats
     /// <summary>A hunt de agora é da Outland? (quem cria as estatísticas liga isto ao estado da conta.)</summary>
     public Func<bool> EmOutland { get; set; } = () => false;
 
+    /// <summary>Chamado a cada drop na Outland (nome, quantidade, raro) — para guardar entre as sessões.</summary>
+    public Action<string, long, bool>? AoDropOutland { get; set; }
+
     /// <summary>Os drops da sessão (ou só os da Outland): os raros primeiro, depois do mais para o menos.</summary>
     public IReadOnlyList<(string Nome, long Qtd, bool Raro)> Drops(bool soOutland)
     {
@@ -424,7 +448,7 @@ public sealed class EconomySessionStats
                 var raro = Raros.Any(r => (r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)));
                 var q = Math.Max(1, qtd);
                 _dropsSessao[chave] = (_dropsSessao.GetValueOrDefault(chave).Qtd + q, raro);
-                if (EmOutland()) _dropsOutland[chave] = (_dropsOutland.GetValueOrDefault(chave).Qtd + q, raro);
+                if (EmOutland() && EhDropDaOutland(nome, id)) { _dropsOutland[chave] = (_dropsOutland.GetValueOrDefault(chave).Qtd + q, raro); try { AoDropOutland?.Invoke(chave, q, raro); } catch { } }
             }
             foreach (var r in Raros)
                 if ((r.Id != 0 && r.Id == id) || (nome is not null && string.Equals(nome, r.Nome, StringComparison.OrdinalIgnoreCase)))

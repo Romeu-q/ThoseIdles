@@ -63,7 +63,8 @@ public sealed partial class EconomyClient : IAsyncDisposable
     public bool? IsVip { get; private set; }
 
     /// <summary>A prancheta da sessão (abates, shinies, drops raros, pokébolas) desde que o modo entrou.</summary>
-    public EconomySessionStats Stats { get; } = new();
+    /// <summary>O contador da sessão da conta (vem da BrowserSession: o mesmo nos dois modos).</summary>
+    public EconomySessionStats Stats { get; set; } = new();
 
     /// <summary>Capturas anunciadas pelo servidor desde que o modo econômico entrou.</summary>
     public int Captures => Stats.Capturas;

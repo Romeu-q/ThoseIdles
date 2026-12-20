@@ -1,0 +1,251 @@
+<UserControl x:Class="ThoseIdles.Views.IlhaDinamica"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:ThoseIdles.ViewModels"
+             xmlns:local="clr-namespace:ThoseIdles.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
+             FontWeight="Normal" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <UserControl.Resources>
+        <!-- Botões da ilha aberta: cartõezinhos com ícone em cima e o nome embaixo -->
+        <Style x:Key="AcaoIlha" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Width" Value="84" />
+            <Setter Property="Height" Value="58" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SurfaceHover}" /></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SurfaceHover}" /></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="IconeAcao" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Icons}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,0,5" />
+        </Style>
+        <Style x:Key="NomeAcao" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <!-- Botões de texto pequenos (menu ⋯) -->
+        <Style x:Key="LinkIlha" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="10,6">
+                            <ContentPresenter HorizontalAlignment="Left" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource BorderSubtle}" /></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- A pílula (fechada): a conta à vista ou o aviso do momento. Clique abre; roda do mouse troca de conta. -->
+        <Border x:Name="Pilula" Height="34" CornerRadius="17" Background="{StaticResource Background}" BorderBrush="{StaticResource SurfaceHover}" BorderThickness="1"
+                Padding="14,0" Cursor="Hand" ClipToBounds="True" HorizontalAlignment="Center"
+                MouseLeftButtonUp="OnPilulaClick" MouseWheel="OnPilulaRoda"
+                ToolTip="Clique para abrir · roda do mouse troca de conta · Ctrl+1…4 / Ctrl+Tab">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="0" Opacity="0.5" Color="Black" />
+            </Border.Effect>
+            <Grid x:Name="Conteudo" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <!-- Normal: ● nick · Nv · XP/h e o mini-gráfico -->
+                <StackPanel x:Name="Normal" Orientation="Horizontal" DataContext="{Binding FocusedAccount}">
+                    <local:PontoEstado Estado="{Binding Estado}" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding LinhaCurta}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <local:Sparkline Width="46" Height="16" Margin="10,0,0,0" Valores="{Binding HistoricoXp}" Cor="#A970FF" VerticalAlignment="Center" />
+                </StackPanel>
+                <!-- Aviso: some sozinho em alguns segundos -->
+                <StackPanel x:Name="Evento" Orientation="Horizontal" Visibility="Collapsed">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource Info}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding EventoIlha}" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" MaxWidth="560" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- A ilha aberta: um Popup (janela própria) para poder ficar por cima do jogo (o WebView2 cobre o resto do WPF). -->
+        <Popup x:Name="Aberta" PlacementTarget="{Binding ElementName=Pilula}" Placement="Bottom" HorizontalOffset="0" VerticalOffset="6"
+               StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" Opened="OnAbertaOpened">
+            <Border x:Name="Painel" Width="470" CornerRadius="12" Background="{StaticResource Surface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" Padding="16,14" Margin="12"
+                    DataContext="{Binding FocusedAccount}" RenderTransformOrigin="0.5,0">
+                <Border.RenderTransform><ScaleTransform x:Name="Escala" /></Border.RenderTransform>
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.6" Color="Black" />
+                </Border.Effect>
+                <StackPanel>
+                    <!-- Cabeçalho: nick (editável), nível e chips -->
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding SessaoTexto, StringFormat=sessão {0}}" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                        <local:PontoEstado DockPanel.Dock="Left" Estado="{Binding Estado}" Width="10" Height="10" Margin="0,0,10,0" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding DisplayName}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"
+                                       Visibility="{Binding IsEditingName, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                            <TextBox x:Name="NomeBox" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Width="190" FontSize="13" MaxLength="40"
+                                     Visibility="{Binding IsEditingName, Converter={StaticResource BoolToVis}}" IsVisibleChanged="OnNomeBoxVisivel"
+                                     ToolTip="Enter salva · Esc cancela · vazio volta a usar o nick do jogo">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding CommitRenameCommand}" />
+                                    <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <TextBlock Text="{Binding NivelTexto}" FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <Border CornerRadius="8" Padding="6,1" Margin="8,0,0,0" Background="{StaticResource WarningSoft}" VerticalAlignment="Center" Visibility="{Binding Vip, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="VIP" FontSize="10.5" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Margin="20,4,0,0" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding HuntTexto, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding AtivoTexto, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding StatusText, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <!-- Números com mini-gráficos -->
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                            <StackPanel>
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Text="XP por hora" />
+                                <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Text="{Binding XpHoraTexto}" />
+                                <local:Sparkline Height="26" Margin="0,4,0,0" Valores="{Binding HistoricoXp}" Cor="#A970FF" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{StaticResource Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                            <StackPanel>
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Text="Ouro por hora" />
+                                <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AccentGold}" Text="{Binding OuroHoraTexto}" />
+                                <local:Sparkline Height="26" Margin="0,4,0,0" Valores="{Binding HistoricoOuro}" Cor="#EAB65D" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <TextBlock Margin="2,8,0,0" FontSize="11" Foreground="{StaticResource TextMuted}">
+                        <Run Text="{Binding AbatesHoraTexto, Mode=OneWay}" /><Run Text=" abates/h · " /><Run Text="{Binding CapturasTexto, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ShiniesTexto, Mode=OneWay}" Foreground="{StaticResource AccentGold}" /><Run Text=" · ouro " /><Run Text="{Binding OuroTexto, Mode=OneWay}" /><Run Text=" · RAM " /><Run Text="{Binding MemoryText, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <!-- Último aviso (inteiro) -->
+                    <Border Margin="0,10,0,0" Background="{StaticResource Background}" CornerRadius="8" Padding="10,6"
+                            DataContext="{Binding DataContext, ElementName=Pilula}"
+                            Visibility="{Binding UltimoAviso, Converter={StaticResource StrToVis}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DispensarEventoCommand}" Click="OnAcao" ToolTip="Limpar o aviso" />
+                            <TextBlock Text="{Binding UltimoAviso}" FontSize="11.5" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Confirmação de "Sair desta conta" -->
+                    <Border Margin="0,10,0,0" Background="{StaticResource DangerSoft}" CornerRadius="8" Padding="10,6" Visibility="{Binding IsConfirmingClear, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="Cancelar" Command="{Binding CancelClearCommand}" Padding="8,1" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="Apagar" Command="{Binding ConfirmClearCommand}" Click="OnAcao" Padding="8,1" Margin="0,0,6,0" />
+                            <TextBlock Text="Apagar login, cookies e dados SÓ desta conta?" FontSize="12" Foreground="{StaticResource Danger}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Ações da conta: as que se usam de verdade; o resto no ⋯ -->
+                    <WrapPanel Margin="0,12,-6,-6">
+                        <Button Style="{StaticResource AcaoIlha}" Command="{Binding ReloadCommand}" Click="OnAcao" ToolTip="Recarrega o jogo (resolve a maioria dos travamentos)">
+                            <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE72C;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Recarregar" /></StackPanel>
+                        </Button>
+                        <Button Command="{Binding ToggleEconomyCommand}" Click="OnAcao" ToolTip="{Binding EconomyTooltip}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AcaoIlha}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEconomy}" Value="True"><Setter Property="Background" Value="{StaticResource SurfaceHover}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE945;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Modo -RAM" /></StackPanel>
+                        </Button>
+                        <Button Command="{Binding ToggleLiveCommand}" Click="OnAcao" ToolTip="{Binding LiveToggleTooltip}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AcaoIlha}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsLiveOpen}" Value="True"><Setter Property="Background" Value="{StaticResource SurfaceHover}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE714;" /><TextBlock Style="{StaticResource NomeAcao}" Text="{Binding LiveCountText, StringFormat=Lives {0}}" /></StackPanel>
+                        </Button>
+                        <Button Command="{Binding ToggleTopCatchCommand}" Click="OnAcao" ToolTip="{Binding TopCatchTooltip}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AcaoIlha}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TopCatchLigado}" Value="True"><Setter Property="Background" Value="{StaticResource SuccessSoft}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE7B7;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Top Catch" /></StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource AcaoIlha}" Command="{Binding RotomCommand}" Click="OnAcao" ToolTip="Abre o painel da Rotom Sniper desta conta"
+                                Visibility="{Binding RotomAtiva, Converter={StaticResource BoolToVis}}">
+                            <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE7C1;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Sniper" /></StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource AcaoIlha}" Click="OnMais" ToolTip="Mais opções desta conta">
+                            <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE712;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Mais" /></StackPanel>
+                        </Button>
+                    </WrapPanel>
+
+                    <!-- ⋯ Mais: o que quase não se usa -->
+                    <Border x:Name="MaisPainel" Visibility="Collapsed" Margin="0,8,0,0" Background="{StaticResource Background}" CornerRadius="8" Padding="4">
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding RestartCommand}" Click="OnAcao" Content="↻  Reiniciar esta conta" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding ToggleHuntCommand}" Click="OnAcao" Content="🔍  /hunt nesta conta" ToolTip="{Binding HuntTooltip}" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding AlternarJogarLeveCommand}" Click="OnAcao" Content="▤  Tela mínima (modo -RAM)"
+                                    ToolTip="No modo -RAM: troca o cartão pela tela mínima do jogo (caçar, time, Depot, Centro)." />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding OpenHubCommand}" Click="OnAcao" Content="📘  PokéIdle Hub" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding OpenTrackerCommand}" Click="OnAcao" Content="⚔  Tracker PvP" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding OpenToolsCommand}" Click="OnAcao" Content="💎  Tools / Preço" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding ZoomOutCommand}" Content="−  Diminuir zoom" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding ZoomInCommand}" Content="+  Aumentar zoom" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding ResetZoomCommand}" Content="⟲  Zoom 100%" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding BeginRenameCommand}" Content="✎  Mudar o nome" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding DevToolsCommand}" Click="OnAcao" Content="🛠  DevTools" />
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding ToggleOpenCommand}" Click="OnAcao">
+                                <Button.Content>
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="⏻  Fechar esta conta" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsRunning}" Value="False"><Setter Property="Text" Value="▶  Abrir esta conta" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Button.Content>
+                            </Button>
+                            <Button Style="{StaticResource LinkIlha}" Command="{Binding RequestClearCommand}" Foreground="{StaticResource Danger}" Content="⎋  Sair desta conta" ToolTip="Apaga o login SÓ desta conta (pede confirmação)" />
+                        </UniformGrid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

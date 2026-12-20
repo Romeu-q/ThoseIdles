@@ -1392,6 +1392,7 @@ public sealed class SelfTestRunner
         await Test("resumo das contas: uma conta com a página aberta é somada (hunt, taxas, capturas, shiny, total de hoje)", async () =>
         {
             DailyTotals.Instance.Reiniciar();
+            DropsOutlandSalvos.Instance.Reiniciar();
             var s = _manager[1];
             var core = s.Core!;
             // O servidor manda o estado da conta e a caça; o script do app repassa uma cópia e o app soma.
@@ -1405,19 +1406,19 @@ public sealed class SelfTestRunner
             var vm = (ThoseIdles.ViewModels.MainViewModel)_window.DataContext;
             var vista = Visuais<SummaryView>(_window).First();
             var gradeVisivelAntes = Visuais<SessionLayoutPanel>(_window).First().IsVisible;
-            await _window.Dispatcher.InvokeAsync(() => vm.IsSummaryMode = true);
+            await _window.Dispatcher.InvokeAsync(() => { vm.ResumoCompacto = false; vm.IsSummaryMode = true; }); // resumo detalhado (o painel é o padrão)
             await Task.Delay(300);
-            var gradeSumiu = !Visuais<SessionLayoutPanel>(_window).First().IsVisible && vista.IsVisible;
+            var gradeSumiu = !Visuais<SessionLayoutPanel>(_window).First().IsVisible && _window.FindName("ModoRamTela") is System.Windows.UIElement ram && ram.IsVisible; // o Modo -RAM substituiu o resumo detalhado
             SummarySnapshot snap = (await _window.Dispatcher.InvokeAsync(() => vista.Atualizar()))!;
             await Task.Delay(400);
-            await _window.Dispatcher.InvokeAsync(() => FotoDe(vista, "foto-resumo.png"));
+            await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.FindName("ModoRamTela"), "foto-resumo.png"));
             await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.Content, "foto-janela.png"));
             {
                 var vmFoto = (ThoseIdles.ViewModels.MainViewModel)_window.DataContext;
-                await _window.Dispatcher.InvokeAsync(() => vmFoto.SidebarCompacta = true);
+                await _window.Dispatcher.InvokeAsync(() => vmFoto.MenuLateralAberto = !vmFoto.MenuLateralAberto);
                 await Task.Delay(300);
                 await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.Content, "foto-janela-compacta.png"));
-                await _window.Dispatcher.InvokeAsync(() => vmFoto.SidebarCompacta = false);
+                await _window.Dispatcher.InvokeAsync(() => vmFoto.MenuLateralAberto = !vmFoto.MenuLateralAberto);
                 var aoVivo = await _window.Dispatcher.InvokeAsync(() => ThoseIdles.Views.Tema.Aplicar(true));
                 await Task.Delay(300);
                 await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.Content, "foto-janela-escura.png"));
@@ -1486,6 +1487,7 @@ public sealed class SelfTestRunner
             var segundos = (DateTime.UtcNow - inicio).TotalSeconds;
             BrowserSession.RankingSoHub = false;
             var lista = s.MelhoresHunts;
+            await _window.Dispatcher.InvokeAsync(() => { foreach (var a in ((ThoseIdles.ViewModels.MainViewModel)_window.DataContext).Accounts) if (a.Slot == 4) a.JogarLeve = true; }); // a tela mínima agora é opcional no -RAM
             var vista = Visuais<EconomyGameView>(_window).First(v => (v.DataContext as ThoseIdles.ViewModels.AccountViewModel)?.Slot == 4);
             await _window.Dispatcher.InvokeAsync(() => { vista.AbaCacar.IsChecked = true; vista.Atualizar(); });
             await Task.Delay(300);
@@ -1616,7 +1618,7 @@ public sealed class SelfTestRunner
             var paginas = await WaitUntil(() => vm.Accounts.All(a => a.Session.Core is not null), TimeSpan.FromSeconds(40));
             var gradeVolta = Visuais<SessionLayoutPanel>(_window).First().IsVisible;
 
-            var ok = ligou && conectadas && !grade && texto == "✓ Econômica resumida" && caçando == 3 && snap.Linhas.Count == 4 && voltou && paginas && gradeVolta;
+            var ok = ligou && conectadas && !grade && texto == "Voltar aos jogos" && caçando == 3 && snap.Linhas.Count == 4 && voltou && paginas && gradeVolta;
             return ok
                 ? Pass($"um clique: as 4 contas em modo econômico (sem página: renderers por conta {string.Join("/", renderers)}), grade trocada pelo Resumo (3 contas \"Caçando\" nos números), botão “{texto}”; outro clique: os jogos reabriram e a grade voltou")
                 : Fail($"ligou={ligou} conectadas={conectadas} grade={grade} texto={texto} caçando={caçando} linhas={snap.Linhas.Count} voltou={voltou} páginas={paginas} gradeVolta={gradeVolta} econ=[{string.Join(",", vm.Accounts.Select(a => a.Session.IsEconomy))}]");
@@ -1839,6 +1841,7 @@ public sealed class SelfTestRunner
                 var pronto = await WaitUntil(() => s.IsEconomy && s.Game.Recebeu && s.Status == SessionStatus.Connected, TimeSpan.FromSeconds(15));
                 if (problema is not null || !pronto) return Fail($"problema={problema} pronto={pronto} ({s.StatusDetail})");
 
+                await _window.Dispatcher.InvokeAsync(() => { foreach (var a in ((ThoseIdles.ViewModels.MainViewModel)_window.DataContext).Accounts) if (a.Slot == 4) a.JogarLeve = true; }); // a tela mínima agora é opcional no -RAM
                 var vista = Visuais<EconomyGameView>(_window).FirstOrDefault(v => (v.DataContext as ThoseIdles.ViewModels.AccountViewModel)?.Slot == 4);
                 if (vista is null) return Fail("não achei a tela mínima da conta 4 na janela");
                 var d = _window.Dispatcher;

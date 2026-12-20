@@ -188,6 +188,8 @@ public partial class App : Application
 
         // Tema claro/escuro antes da janela carregar (os pincéis do tema são lidos ao montar a tela).
         ThoseIdles.Views.Tema.Aplicar(settings.ModoEscuro);
+        ThoseIdles.Views.Transicoes.LigarMolaNosBotoes(); // "juice": botões afundam e voltam com mola
+        ThoseIdles.MainWindow.EstilizarTodasAsJanelas(); // barra escura e cantos arredondados em toda janela (extensões incluídas)
         var window = new MainWindow(_vm, settings, ShutdownServicesAsync);
         if (isSelfTest)
         {
@@ -211,10 +213,20 @@ public partial class App : Application
             }
             else
             {
+                // /hunt e Rotom Sniper vêm ligadas: na primeira abertura desta versão, liga as duas (uma vez só).
+                if (!settings.ExtensoesPorPadrao)
+                {
+                    settings.EnableHuntExtension = true;
+                    settings.EnableSniper = true;
+                    settings.ExtensoesPorPadrao = true;
+                    _settingsService.Save();
+                }
+                // Ligadas e ainda não baixadas: baixa antes de abrir as contas, sem precisar clicar em nada.
+                if (settings.EnableHuntExtension && hunt.InstalledFolder is null) await _vm.BaixarHuntSozinhaAsync();
                 // Antes de abrir as contas (no máx. 8 s), para elas já carregarem a versão nova da /hunt.
                 await _vm.CheckHuntUpdateAsync(TimeSpan.FromSeconds(8));
                 _vm.StartHuntUpdateTimer();
-                // Sniper ligado e a Rotom ainda não baixada (ex.: vinda do sniper antigo): baixa antes de abrir as contas.
+                // Sniper ligado e a Rotom ainda não baixada: baixa antes de abrir as contas.
                 if (settings.EnableSniper && rotom.InstalledFolder is null) await _vm.AplicarRotomAsync(baixar: true);
                 _vm.StartAppUpdateChecks();
                 _vm.StartGameUpdateChecks();
@@ -273,6 +285,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         if (_exitCode is int code) e.ApplicationExitCode = code;
+        try { DailyTotals.Instance.Gravar(); DropsOutlandSalvos.Instance.Gravar(); } catch { }
         LoggingService.Log.Info($"==== Encerrado (código {e.ApplicationExitCode}) ====");
         LoggingService.Log.Dispose();
         try { _singleInstance?.ReleaseMutex(); } catch { }

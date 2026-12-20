@@ -1,0 +1,258 @@
+<UserControl x:Class="ThoseIdles.Views.ResumoCompactoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:ThoseIdles.ViewModels"
+             xmlns:local="clr-namespace:ThoseIdles.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}" FontWeight="Normal">
+    <!-- O painel (dashboard): indicadores no topo, gráficos por conta, a tabela das contas e a atividade. -->
+    <UserControl.Resources>
+        <Style x:Key="Cartao" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Surface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceElevated}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+        <Style x:Key="Rotulo" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+        </Style>
+        <Style x:Key="Valor" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style x:Key="TituloCartao" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+        </Style>
+        <Style x:Key="Cab" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Cel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="CelNum" TargetType="TextBlock" BasedOn="{StaticResource Cel}">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+        </Style>
+        <!-- A legenda de um gráfico: quadradinho da cor da conta + nick (o texto fica na cor de texto) -->
+        <DataTemplate x:Key="ItemLegenda">
+            <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                <Border Width="9" Height="9" CornerRadius="2" Background="{Binding Cor}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding Nome}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource Background}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,22,28,28" MaxWidth="1680">
+                <!-- Cabeçalho -->
+                <DockPanel Margin="0,0,0,18">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding IrParaModoRamCommand}" Padding="14,5"
+                                ToolTip="Modo -RAM: todas as contas sem a página do jogo, com um cartão de cada (tudo da sessão)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="Modo -RAM" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Visão geral" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                        <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,3,0,0">
+                            <Run Text="{Binding ContasAtivasTexto, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding HojeTexto, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Indicadores (somas de todas as contas) -->
+                <UniformGrid Columns="5" Margin="-6,0,-6,0">
+                    <Border Style="{StaticResource Cartao}" Margin="6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Rotulo}" Text="XP por hora (todas)" />
+                            <TextBlock Style="{StaticResource Valor}" Text="{Binding TotalXpHoraTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" />
+                            <local:Sparkline Height="30" Margin="0,8,0,0" Valores="{Binding HistTotalXp}" Cor="#77A9F7" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Cartao}" Margin="6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Rotulo}" Text="Ouro por hora (todas)" />
+                            <TextBlock Style="{StaticResource Valor}" Text="{Binding TotalOuroHoraTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" />
+                            <local:Sparkline Height="30" Margin="0,8,0,0" Valores="{Binding HistTotalOuro}" Cor="#77A9F7" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Cartao}" Margin="6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Rotulo}" Text="Abates por hora" />
+                            <TextBlock Style="{StaticResource Valor}" Text="{Binding TotalAbatesHoraTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" />
+                            <local:Sparkline Height="30" Margin="0,8,0,0" Valores="{Binding HistTotalAbates}" Cor="#77A9F7" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Cartao}" Margin="6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Rotulo}" Text="Shinies na sessão" />
+                            <TextBlock Style="{StaticResource Valor}" Text="{Binding ShiniesSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" />
+                            <TextBlock Text="{Binding ShiniesSessaoDetalhe}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,14,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Cartao}" Margin="6">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CpuTexto}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" />
+                                <TextBlock Style="{StaticResource Rotulo}" Text="RAM do app" />
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Valor}" Text="{Binding RamTotalTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" ToolTip="{Binding MemoryTooltip}" />
+                            <local:Sparkline Height="30" Margin="0,8,0,0" Valores="{Binding HistRam}" Cor="#77A9F7" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Gráficos por conta: um para XP, outro para ouro (escalas diferentes: nunca no mesmo eixo) -->
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Cartao}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding SeriesXp}" ItemTemplate="{StaticResource ItemLegenda}" VerticalAlignment="Center">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource TituloCartao}" Text="XP por hora, por conta" />
+                            </DockPanel>
+                            <local:GraficoLinhas Height="230" Series="{Binding SeriesXp}" Unidade="XP/h" />
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Cartao}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding SeriesOuro}" ItemTemplate="{StaticResource ItemLegenda}" VerticalAlignment="Center">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource TituloCartao}" Text="Ouro por hora, por conta" />
+                            </DockPanel>
+                            <local:GraficoLinhas Height="230" Series="{Binding SeriesOuro}" Unidade="ouro/h" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Tabela das contas + atividade -->
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.3*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" MinWidth="280" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Cartao}" Padding="0,14,0,6">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TituloCartao}" Text="Contas" Margin="16,0,16,10" />
+                            <!-- Cabeçalho da tabela -->
+                            <Grid Margin="16,0,16,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MinWidth="120" /><ColumnDefinition Width="110" /><ColumnDefinition Width="64" />
+                                    <ColumnDefinition Width="1.2*" /><ColumnDefinition Width="72" /><ColumnDefinition Width="72" />
+                                    <ColumnDefinition Width="72" /><ColumnDefinition Width="64" /><ColumnDefinition Width="72" /><ColumnDefinition Width="76" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource Cab}" Text="CONTA" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Cab}" Text="ESTADO" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Cab}" Text="NÍVEL" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Cab}" Text="POKÉMON · HUNT" Margin="16,0,0,0" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Cab}" Text="XP/H" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource Cab}" Text="OURO/H" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="6" Style="{StaticResource Cab}" Text="ABATES/H" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="7" Style="{StaticResource Cab}" Text="SHINY" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="8" Style="{StaticResource Cab}" Text="RAM" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource SurfaceElevated}" />
+                            <ItemsControl ItemsSource="{Binding ContasEmUso}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="linha" Padding="16,10" BorderBrush="{StaticResource SurfaceElevated}" BorderThickness="0,0,0,1" Background="Transparent">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" MinWidth="120" /><ColumnDefinition Width="110" /><ColumnDefinition Width="64" />
+                                                    <ColumnDefinition Width="1.2*" /><ColumnDefinition Width="72" /><ColumnDefinition Width="72" />
+                                                    <ColumnDefinition Width="72" /><ColumnDefinition Width="64" /><ColumnDefinition Width="72" /><ColumnDefinition Width="76" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Width="4" Height="22" CornerRadius="2" Background="{Binding CorConta}" Margin="0,0,10,0" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding SessaoTexto, StringFormat=sessão {0}}" FontSize="10.5" Foreground="{StaticResource TextMuted}" />
+                                                    </StackPanel>
+                                                    <Border CornerRadius="6" Padding="5,0" Margin="8,0,0,0" Background="{StaticResource WarningSoft}" VerticalAlignment="Center" Visibility="{Binding Vip, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="VIP" FontSize="10" Foreground="{StaticResource AccentGold}" FontWeight="SemiBold" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <local:PontoEstado Estado="{Binding Estado}" Margin="0,0,7,0" />
+                                                    <TextBlock Style="{StaticResource Cel}" Text="{Binding StatusText}" FontSize="12" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" ToolTip="{Binding ProgressoNivelTexto}">
+                                                    <TextBlock Style="{StaticResource CelNum}" Text="{Binding NivelNumero}" />
+                                                    <local:BarraShadcn Height="6" Width="48" Margin="0,5,0,0" HorizontalAlignment="Right" Valor="{Binding ProgressoNivelValor}" Cor="{StaticResource AccentGold}"
+                                                                 Visibility="{Binding TemProgresso, Converter={StaticResource BoolToVis}}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource Cel}" Text="{Binding AtivoTexto}" />
+                                                    <TextBlock Style="{StaticResource Cel}" Text="{Binding HuntTexto}" FontSize="11" Foreground="{StaticResource TextSecondary}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="4" Style="{StaticResource CelNum}" Text="{Binding XpHoraTexto}" />
+                                                <TextBlock Grid.Column="5" Style="{StaticResource CelNum}" Text="{Binding OuroHoraTexto}" />
+                                                <TextBlock Grid.Column="6" Style="{StaticResource CelNum}" Text="{Binding AbatesHoraTexto}" />
+                                                <TextBlock Grid.Column="7" Style="{StaticResource CelNum}" Text="{Binding ShiniesTexto}" ToolTip="capturados / vistos nesta sessão" />
+                                                <TextBlock Grid.Column="8" Style="{StaticResource CelNum}" Text="{Binding MemoryText}" />
+                                                <Button Grid.Column="9" Style="{StaticResource BarButton}" HorizontalAlignment="Right" Padding="10,2" FontSize="11.5" Content="Abrir"
+                                                        Command="{Binding DataContext.MostrarContaCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Slot}"
+                                                        ToolTip="Mostra o jogo desta conta, grande" />
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="linha" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="linha" Property="Background" Value="{StaticResource SurfaceElevated}" />
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Atividade: shinies e capturas, a mais nova em cima -->
+                    <Border Grid.Column="2" Style="{StaticResource Cartao}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TituloCartao}" Text="Atividade" Margin="0,0,0,10" />
+                            <TextBlock Text="Nada ainda — capturas e shinies aparecem aqui." FontSize="12" Foreground="{StaticResource TextMuted}"
+                                       Visibility="{Binding SemAtividade, Converter={StaticResource BoolToVis}}" />
+                            <ItemsControl ItemsSource="{Binding Atividades}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,10">
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Hora}" FontSize="11" Foreground="{StaticResource TextMuted}" Width="40" Margin="0,1,0,0" />
+                                            <Border DockPanel.Dock="Left" Width="8" Height="8" CornerRadius="2" Background="{Binding Cor}" Margin="0,5,8,0" VerticalAlignment="Top" />
+                                            <StackPanel>
+                                                <TextBlock FontSize="12.5" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding Texto, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Conta, Mode=OneWay}" Foreground="{StaticResource TextSecondary}" FontSize="11.5" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Detalhe}" FontSize="11" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

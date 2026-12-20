@@ -13,31 +13,32 @@ namespace ThoseIdles.Views;
 /// </summary>
 public static class CartaoConta
 {
-    internal static readonly Brush Card = Cor("#15171A"), Borda = Cor("#25282D"), Fraco = Cor("#9BA1A9"), MaisFraco = Cor("#7A8088"),
-        Texto = Cor("#ECEDEF"), Verde = Cor("#4CC38A"), Chip = Cor("#25282D"), Ouro = Cor("#F0B429");
+    // Cores vêm dos tokens shadcn do App.xaml (o hex é só o reserva se o recurso não existir).
+    internal static readonly Brush Card = Tk("Surface", "#171717"), Borda = Tk("BorderSubtle", "#2A2A2A"), Fraco = Tk("TextSecondary", "#A1A1A1"), MaisFraco = Tk("TextMuted", "#737373"),
+        Texto = Tk("TextPrimary", "#FAFAFA"), Verde = Tk("Success", "#36C991"), Chip = Tk("SurfaceElevated", "#262626"), Ouro = Tk("AccentGold", "#EAB65D");
 
     private static FrameworkElement CaixaRarosOutland(IReadOnlyList<(string Nome, int Id, int Qtd)> raros)
     {
         var caixa = new Border
         {
-            Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#1D1910"), (Color)ColorConverter.ConvertFromString("#15171A"), 90),
-            BorderBrush = Cor("#6B5228"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
+            Background = Tk("Background", "#0A0A0A"),
+            BorderBrush = Borda, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 2, 0, 8),
         };
         var pilha = new StackPanel();
         var titulo = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var total = new TextBlock { Text = raros.Count == 0 ? "" : $"{N(raros.Sum(r => r.Qtd))} no total", Foreground = MaisFraco, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(total, Dock.Right); titulo.Children.Add(total);
-        titulo.Children.Add(new TextBlock { Text = "💎 Drops raros", Foreground = Cor("#E2BC7C"), FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
+        titulo.Children.Add(new TextBlock { Text = "💎 Drops raros", Foreground = Texto, FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
         pilha.Children.Add(titulo);
         if (raros.Count == 0)
             pilha.Children.Add(new TextBlock { Text = "Nenhum ainda nesta sessão — eles aparecem aqui assim que caírem.", Foreground = MaisFraco, FontSize = 11 });
         var grade = new WrapPanel();
         foreach (var r in raros)
         {
-            var tile = new Border { Background = Cor("#25282D"), CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 4, 8, 4), Margin = new Thickness(0, 0, 6, 6), ToolTip = $"{r.Nome}: {N(r.Qtd)}" };
+            var tile = new Border { Background = Chip, CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 4, 8, 4), Margin = new Thickness(0, 0, 6, 6), ToolTip = $"{r.Nome}: {N(r.Qtd)}" };
             var linha = new StackPanel { Orientation = Orientation.Horizontal };
-            var icone = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(6), Background = Cor("#15171A"), Margin = new Thickness(0, 0, 7, 0) };
+            var icone = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(6), Background = Card, Margin = new Thickness(0, 0, 7, 0) };
             if (ItemIcones.Url(r.Nome, r.Id) is { } url)
             {
                 try
@@ -62,6 +63,13 @@ public static class CartaoConta
         pilha.Children.Add(grade);
         caixa.Child = pilha;
         return caixa;
+    }
+
+    /// <summary>Pincel congelado de um token do App.xaml (ex.: "Surface"); se não existir, usa o hex de reserva.</summary>
+    public static Brush Tk(string chave, string reserva)
+    {
+        if (Application.Current?.Resources[chave] is Brush b) { var c = b.CloneCurrentValue(); c.Freeze(); return c; }
+        return Cor(reserva);
     }
 
     public static Brush Cor(string hex) { var b = (Brush)new BrushConverter().ConvertFromString(hex)!; b.Freeze(); return b; }
@@ -115,7 +123,7 @@ public static class CartaoConta
             DockPanel.SetDock(rotB, Dock.Left); linhaB.Children.Add(rotB);
             var wb = new WrapPanel();
             var total = Pilula(Math.Abs(bx.Treinador - bx.Pokemon) < 1e-6 ? $"Total {P(bx.Treinador)}" : $"Total {P(bx.Treinador)} treinador · {P(bx.Pokemon)} Pokémon", true);
-            total.Background = Cor("#4A3A1C"); total.ToolTip = "Bônus de XP que o servidor aplica agora (as parcelas se multiplicam)";
+            total.Background = Tk("WarningSoft", "#2B2211"); total.ToolTip = "Bônus de XP que o servidor aplica agora (as parcelas se multiplicam)";
             wb.Children.Add(total);
             foreach (var pt in bx.Partes)
             {
@@ -156,7 +164,7 @@ public static class CartaoConta
             var (_, xhT, _) = st.PorHoraNaHunt();
             var hT = Math.Max((DateTime.UtcNow - st.Inicio).TotalHours, 1e-6);
             Barra(raiz, "Pokémon", $"{p.Nome} · nível {N(p.Level)}", p.Xp, p.XpNivel, p.XpProximo, st.XpPokemonPorHora(), p.Level + 1, Verde);
-            Barra(raiz, "Jogador", $"Treinador · nível {N(g.Level)}", g.Xp, g.XpNivel, g.XpProximo, xhT > 0 ? xhT : st.XpTreinador / hT, g.Level + 1, Cor("#D6A65A"));
+            Barra(raiz, "Jogador", $"Treinador · nível {N(g.Level)}", g.Xp, g.XpNivel, g.XpProximo, xhT > 0 ? xhT : st.XpTreinador / hT, g.Level + 1, Ouro);
             var hunt = g.HuntAtual is { } h ? $"{h.Nome} · nível {N(h.Nivel)}{(h.Outland ? " · Outland" : "")}" : g.NoSafari ? "Safari" : g.NoCentro ? "No Centro Pokémon" : "—";
             raiz.Children.Add(Linha("Caçando", hunt, false));
 
@@ -168,7 +176,7 @@ public static class CartaoConta
                 : $"{top.Nome}{(top.Outland ? " · Outland" : "")} · nível {top.Nivel} · {top.XpH} XP/h{(aqui ? "  ✓ você já está aqui" : "")}";
             var melhor = new Border
             {
-                Background = Cor(aqui ? "#0F2A1A" : "#1A1814"), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 8, 0, 0),
+                Background = aqui ? Tk("SuccessSoft", "#13281F") : Chip, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 8, 0, 0),
             };
             var linhaM = new DockPanel();
             if (top is not null && !aqui && s.IsRunning)
@@ -178,7 +186,7 @@ public static class CartaoConta
                 ir.Click += async (_, _) => { ir.IsEnabled = false; ir.Content = "indo…"; try { await s.IrCacarAsync(slug); } finally { ir.Content = "▶ Ir pra hunt"; ir.IsEnabled = true; } };
                 DockPanel.SetDock(ir, Dock.Right); linhaM.Children.Add(ir);
             }
-            linhaM.Children.Add(new TextBlock { Text = $"📍 Melhor lugar pra farmar: {txt}", FontSize = 11.5, Foreground = aqui ? Verde : Cor("#E2BC7C"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            linhaM.Children.Add(new TextBlock { Text = $"📍 Melhor lugar pra farmar: {txt}", FontSize = 11.5, Foreground = aqui ? Verde : Tk("Warning", "#E8B65D"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
             melhor.Child = linhaM;
             raiz.Children.Add(melhor);
         }
@@ -225,8 +233,8 @@ public static class CartaoConta
         var tempo = DateTime.UtcNow - st.Inicio;
         var rodape = new Grid { Margin = new Thickness(0, 10, 0, 0) };
         rodape.ColumnDefinitions.Add(new ColumnDefinition()); rodape.ColumnDefinitions.Add(new ColumnDefinition());
-        var c1 = Caixa(Rotulado("⏱ Tempo", $"{(int)tempo.TotalHours}:{tempo.Minutes:00}:{tempo.Seconds:00}", Texto), new Thickness(14, 10, 14, 10), Cor("#0F1113"));
-        var c2 = Caixa(Rotulado("🏆 Lucro da sessão", N(st.Ouro), Verde), new Thickness(14, 10, 14, 10), Cor("#0F1113"));
+        var c1 = Caixa(Rotulado("⏱ Tempo", $"{(int)tempo.TotalHours}:{tempo.Minutes:00}:{tempo.Seconds:00}", Texto), new Thickness(14, 10, 14, 10), Tk("Background", "#0A0A0A"));
+        var c2 = Caixa(Rotulado("🏆 Lucro da sessão", N(st.Ouro), Verde), new Thickness(14, 10, 14, 10), Tk("Background", "#0A0A0A"));
         c1.Margin = new Thickness(0, 0, 6, 0); c2.Margin = new Thickness(6, 0, 0, 0);
         Grid.SetColumn(c2, 1);
         rodape.Children.Add(c1); rodape.Children.Add(c2);
@@ -249,7 +257,7 @@ public static class CartaoConta
         var t = tier.ToLowerInvariant();
         return Cor(t.Contains("challeng") ? "#F0CB86" : t.Contains("mestre") || t.Contains("master") ? "#C9A0F0" : t.Contains("diam") ? "#86B8F2"
             : t.Contains("plat") ? "#7FD1C7" : t.Contains("ouro") || t.Contains("gold") ? "#E9C46A" : t.Contains("prata") || t.Contains("silver") ? "#C3C7CE"
-            : t.Contains("bronze") ? "#C98A5A" : "#9BA1A9");
+            : t.Contains("bronze") ? "#C98A5A" : "#A5AEBA");
     }
 
     private static string DicaPvp(PvpRank r) =>
@@ -264,7 +272,7 @@ public static class CartaoConta
         var sp = new StackPanel { Orientation = Orientation.Horizontal };
         sp.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = cor, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
         sp.Children.Add(new TextBlock { Text = r.Nome, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = cor });
-        return new Border { Background = Cor("#121417"), BorderBrush = Borda, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2, 9, 2), Child = sp, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
+        return new Border { Background = Chip, CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2, 9, 2), Child = sp, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
     }
 
     /// <summary>Linha compacta: "PvP  ● Challenger   8.086 pts  1º".</summary>
@@ -276,7 +284,7 @@ public static class CartaoConta
         if (r is null) { d.Children.Add(new TextBlock { Text = "sem partidas nesta temporada", Foreground = MaisFraco, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center }); return d; }
         var dir = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         dir.Children.Add(new TextBlock { Text = $"{N(r.Pontos)} pts", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Texto, VerticalAlignment = VerticalAlignment.Center });
-        if (r.Posicao is { } p) dir.Children.Add(new TextBlock { Text = $"{p}º", FontSize = 12, Foreground = Cor("#E2BC7C"), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        if (r.Posicao is { } p) dir.Children.Add(new TextBlock { Text = $"{p}º", FontSize = 12, Foreground = Ouro, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         DockPanel.SetDock(dir, Dock.Right); d.Children.Add(dir);
         d.Children.Add(SeloTier(r));
         d.ToolTip = DicaPvp(r);
@@ -308,11 +316,7 @@ public static class CartaoConta
         raiz.Children.Add(Linha(rotulo, valor, true));
         double frac = 0; long falta = 0;
         if (xp is { } x && ini is { } a && prox is { } b && b > a) { frac = Math.Clamp((double)(x - a) / (b - a), 0, 1); falta = Math.Max(0, b - x); }
-        var barra = new Grid { Height = 6, Margin = new Thickness(0, 5, 0, 3) };
-        barra.Children.Add(new Border { Background = Chip, CornerRadius = new CornerRadius(3) });
-        var cheio = new Grid(); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(frac, 0.001), GridUnitType.Star) }); cheio.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - frac, 0.001), GridUnitType.Star) });
-        cheio.Children.Add(new Border { Background = cor, CornerRadius = new CornerRadius(3) });
-        barra.Children.Add(cheio);
+        var barra = new BarraShadcn { Height = 8, Margin = new Thickness(0, 5, 0, 3), Cor = cor, Valor = frac };
         raiz.Children.Add(barra);
         var resto = falta <= 0 ? "sem dados de XP ainda" : $"{frac:P0} · faltam {N(falta)} XP pro nível {N(proxNivel)}" + (porHora is > 0 ? $" · ~{Tempo(falta / porHora.Value)}" : "");
         raiz.Children.Add(new TextBlock { Text = resto, Foreground = MaisFraco, FontSize = 11, Margin = new Thickness(0, 0, 0, 8) });

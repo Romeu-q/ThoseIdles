@@ -1,0 +1,163 @@
+<UserControl x:Class="ThoseIdles.Views.ConfiguracoesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="{StaticResource Background}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="24,16,24,8">
+                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="✕ Voltar" Command="{Binding ToggleSettingsCommand}" />
+                <TextBlock Text="Configurações" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,8,12,16">
+                <StackPanel MaxWidth="980" HorizontalAlignment="Center">
+                    <WrapPanel>
+                        <!-- Geral -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Geral" />
+                                <CheckBox Content="Abrir as contas ao iniciar" IsChecked="{Binding StartAllOnLaunch}"
+                                          Tag="Quando o app abre, já entra em todas as contas escolhidas." />
+                                <CheckBox Content="Continuar rodando ao fechar" IsChecked="{Binding RunInBackground}"
+                                          Tag="O X só esconde o app (ícone perto do relógio). Para fechar de vez: botão direito no ícone → Sair." />
+                                <CheckBox Content="Minimizar para a bandeja" IsChecked="{Binding MinimizeToTray}"
+                                          Tag="Minimizar esconde o app no ícone perto do relógio. Clique duas vezes no ícone para abrir." />
+                                <CheckBox Content="Não deixar o computador dormir" IsChecked="{Binding KeepAwake}"
+                                          Tag="Enquanto houver conta aberta, o Windows não entra em repouso (a tela ainda pode apagar)." />
+                                <CheckBox Content="Reduzir animações" IsChecked="{Binding ReduzirAnimacoes}"
+                                          Tag="Troca de tela, ilha e cartões sem movimento. O jogo não é afetado." />
+                                <CheckBox Content="Avisar quando sair versão nova" IsChecked="{Binding CheckAppUpdates}"
+                                          Tag="Mostra uma faixa verde com link para baixar. Não instala nada sozinho." />
+                                <DockPanel Margin="0,2,0,6">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Command="{Binding CheckAppUpdateNowCommand}" Margin="0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE895;" FontFamily="{StaticResource Icons}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBlock Text="Procurar atualização" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Text="{Binding CurrentVersionText}" Style="{StaticResource Hint}" />
+                                </DockPanel>
+                                <TextBlock Text="Avisos no celular (webhook do Discord)" FontSize="12.5" Margin="0,4,0,2" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="Testar" Command="{Binding TestDiscordCommand}" Margin="6,0,0,0" />
+                                    <TextBox Text="{Binding DiscordWebhook, UpdateSourceTrigger=LostFocus}" FontSize="12" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" HorizontalAlignment="Left" Margin="0,2,0,6"
+                                           Text="No Discord: Configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL. Chega aviso de shiny (capturado ou visto) e de conta com problema." />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Automático -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Automático" />
+                                <CheckBox Content="Ir sozinho para a melhor hunt" IsChecked="{Binding AutoMelhorHunt}"
+                                          Tag="Quando a melhor hunt de XP mudar (ranking da aba Caçar), a conta vai para ela, tentando a cada minuto até chegar." />
+                                <CheckBox Content="Pegar o passe sozinho" IsChecked="{Binding AutoPasse}"
+                                          Tag="Pega o prêmio do dia do passe de batalha de cada conta aberta (a partir do Nv 10), ao conectar e a cada 3 h." />
+                                <CheckBox Content="Rotom Sniper (sniper do Mercado, extensão oficial)" IsChecked="{Binding EnableSniper}"
+                                          Tag="Baixa a extensão &quot;Rotom Sniper - Assistente PokéIdle&quot; da loja do Google e carrega em cada conta. Ela compra sozinha no Mercado pelas regras que você configurar: use por sua conta e risco." />
+                                <CheckBox Content="Extensão /hunt (guia de hunts no jogo)" IsChecked="{Binding EnableHuntExtension}"
+                                          Tag="Reabre as contas abertas (continuam logadas). A lupa em cada conta liga/desliga só nela." />
+                                <TextBlock Text="{Binding HuntStatusText}" Style="{StaticResource Hint}" Margin="0,0,0,4" />
+                                <CheckBox Content="Exportar shinies para TXT" IsChecked="{Binding EnableShinyExport}"
+                                          Tag="Botão &quot;Exportar TXT&quot; na página Shinies: espécie, potência, qualidade, IVs e valor no RMT." />
+                                <CheckBox Content="Deck no jogo (PokéIdle Hub, Tracker PvP, Tools / Precificador)" IsChecked="{Binding EnablePokeIdleHub}"
+                                          Tag="Atalhos no perfil e na ficha de cada Pokémon: Pokédex, Calcular XP, Vale a pena?, Precificar e PvP." />
+                                <CheckBox Content="Resumo de todas as contas (números)" IsChecked="{Binding EnableResumo}"
+                                          Tag="Alimenta o Resumo: ouro/h, XP/h, abates, capturas e shinies de cada conta (só leitura). No modo econômico não precisa." />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                                           Text="Algumas mudanças valem ao reabrir a conta (menu ⋯ da ilha → Reiniciar)." />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Desempenho -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Desempenho" />
+                                <CheckBox Content="Ultra economia fora da tela" IsChecked="{Binding UltraEconomy}"
+                                          Tag="A conta que fica 2 min fora da tela vai para o modo econômico: sem a página do jogo, poucos MB, e segue farmando. Volta a abrir o jogo quando aparece. Só nas contas que já entraram uma vez no modo econômico." />
+                                <DockPanel Margin="0,6,0,0">
+                                    <TextBlock Text="Quadros por segundo nos jogos" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding GameFps}" Width="64" HorizontalAlignment="Right" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Hint}" Text="Menos quadros deixam o PC mais leve; o jogo e o farming seguem iguais. 0 = sem limite." Margin="0,2,0,6" />
+                                <TextBlock Text="Zoom de todas as contas" FontSize="12.5" Margin="0,8,0,2" />
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding GridZoomPercent, StringFormat={}{0:0}%}" FontSize="12" Width="40"
+                                               TextAlignment="Right" VerticalAlignment="Center" />
+                                    <Slider Minimum="50" Maximum="150" TickFrequency="5" IsSnapToTickEnabled="True"
+                                            Value="{Binding GridZoomPercent}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <CheckBox Content="Miniaturas com zoom reduzido" IsChecked="{Binding ScaleThumbnails}" Margin="0,8,0,0"
+                                          Tag="No modo destaque, as contas pequenas mostram a página inteira." />
+                                <CheckBox Content="Memória baixa nas miniaturas (experimental)" IsChecked="{Binding LowMemoryTargetForThumbnails}"
+                                          Tag="Não pausa o jogo, mas a volta ao destaque pode ficar mais lenta." />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Lives -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Lives" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6"
+                                           Text="Abra a tela &quot;Twitch&quot; ou &quot;Kick&quot; dentro do jogo e clique num canal: a live abre escondida, embaixo da conta, e continua assistindo." />
+                                <CheckBox Content="Abrir sem som" IsChecked="{Binding LiveMutedByDefault}" />
+                                <CheckBox Content="Qualidade mais baixa" IsChecked="{Binding LiveLowestQuality}"
+                                          Tag="Gasta menos internet e computador." />
+                                <CheckBox Content="Reabrir as lives junto com a conta" IsChecked="{Binding ReopenLives}" />
+                                <CheckBox Content="Economizar memória com a live escondida" IsChecked="{Binding LiveHiddenLowMemory}" />
+                                <DockPanel Margin="0,6,0,0">
+                                    <TextBlock Text="Recarregar lives a cada" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock DockPanel.Dock="Right" Text="min" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    <ComboBox ItemsSource="{Binding LiveReloadOptions}" SelectedItem="{Binding LiveReloadMinutes}" Width="64" HorizontalAlignment="Right" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Hint}" Text="Recarregar evita travar o vídeo e libera memória (padrão 5 min). 0 = nunca." Margin="0,2,0,6" />
+                                <Button Style="{StaticResource BarButton}" Content="Recarregar lives agora" Command="{Binding ReloadLivesNowCommand}"
+                                        HorizontalAlignment="Left" Margin="0,0,0,4" />
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+
+                    <!-- Avançado: escondido até o usuário pedir -->
+                    <CheckBox Content="Mostrar opções avançadas" IsChecked="{Binding ShowAdvanced}" Margin="2,2,0,10"
+                              Tag="Extensão /hunt, diagnóstico. Não precisa mexer para jogar." />
+                    <WrapPanel Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Avançado" />
+                                <CheckBox Content="Atualizar /hunt automaticamente" IsChecked="{Binding AutoUpdateHuntExtension}"
+                                          Tag="Confere a loja ao abrir e a cada 12 h." />
+                                <Button Style="{StaticResource BarButton}" Content="Baixar / atualizar" Command="{Binding DownloadHuntCommand}"
+                                        HorizontalAlignment="Left" Margin="0,4,0,6" />
+                                <CheckBox Content="Interface por software" IsChecked="{Binding SoftwareRenderingForUi}"
+                                          Tag="Economiza memória do app; os jogos continuam com GPU. Vale na próxima abertura." />
+                                <CheckBox Content="Indicador de conexão do jogo" IsChecked="{Binding MonitorGameConnection}"
+                                          Tag="Mostra &quot;Conectada&quot; no topo de cada conta." />
+                                <DockPanel Margin="0,6,0,4">
+                                    <TextBlock Text="Medir memória a cada" FontSize="12.5" VerticalAlignment="Center" />
+                                    <TextBlock DockPanel.Dock="Right" Text="s" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    <ComboBox ItemsSource="{Binding PollIntervals}" SelectedItem="{Binding MemoryPollSeconds}" Width="64" HorizontalAlignment="Right" />
+                                </DockPanel>
+                                <CheckBox Content="Gravar CSV de memória" IsChecked="{Binding RecordBenchmarkCsv}" />
+                                <CheckBox Content="Modo desenvolvedor (DevTools)" IsChecked="{Binding DeveloperMode}" />
+                                <WrapPanel Margin="0,6,0,6">
+                                    <Button Style="{StaticResource BarButton}" Content="Snapshot (CSV)" Command="{Binding ExportSnapshotCommand}" Margin="0,0,6,6" />
+                                    <Button Style="{StaticResource BarButton}" Content="Pasta de logs" Command="{Binding OpenLogsCommand}" Margin="0,0,6,6" />
+                                    <Button Style="{StaticResource BarButton}" Content="Pasta de dados" Command="{Binding OpenDataCommand}" Margin="0,0,6,6" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}">
+                                    <Run Text="WebView2" /> <Run Text="{Binding RuntimeVersion, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

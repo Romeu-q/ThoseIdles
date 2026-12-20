@@ -49,7 +49,7 @@ public sealed class CanaisView : UserControl
                 l1.Children.Add(new TextBlock { Text = $"{(i.Ok ? "✅" : "⚠️")} {i.Canal} · {(i.Kick ? "Kick" : "Twitch")}", Foreground = CartaoConta.Texto, FontSize = 12.5, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
                 b.Children.Add(l1);
                 b.Children.Add(new TextBlock { Text = i.Bonus, Foreground = CartaoConta.Fraco, FontSize = 11.5 });
-                b.Children.Add(new TextBlock { Text = i.Resultado, Foreground = i.Ok ? CartaoConta.Verde : CartaoConta.Cor("#FBBF24"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap });
+                b.Children.Add(new TextBlock { Text = i.Resultado, Foreground = i.Ok ? CartaoConta.Verde : CartaoConta.Tk("Warning", "#E8B65D"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap });
                 hist.Children.Add(new Border { Child = b, BorderBrush = CartaoConta.Borda, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 0, 0, 4) });
             }
         }
@@ -82,7 +82,7 @@ public sealed class CanaisView : UserControl
                 av.Children.Add(new Ellipse { Fill = CartaoConta.Chip });
                 var nome = l.IsKick ? l.Channel[BrowserSession.KickPrefix.Length..] : l.Channel;
                 av.Children.Add(new TextBlock { Text = nome[..Math.Min(2, nome.Length)].ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = CartaoConta.Texto, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
-                av.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = l.IsKick ? CartaoConta.Cor("#53FC18") : CartaoConta.Cor("#9146FF"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom });
+                av.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = l.IsKick ? CartaoConta.Tk("Kick", "#53E36D") : CartaoConta.Tk("Twitch", "#A970FF"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom });
                 canal.Children.Add(av);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 tx.Children.Add(new TextBlock { Text = $"{nome}  ·  {(l.IsKick ? "Kick" : "Twitch")}", Foreground = CartaoConta.Texto, FontSize = 13.5, FontWeight = FontWeights.Medium });
@@ -179,8 +179,8 @@ public sealed class ObjetivosView : UserControl
         var sem = _settings.Objetivos.Where(o => o.Semanal).ToList();
         _bDia.Content = $"Diárias  {dia.Count(Feito)}/{dia.Count}";
         _bSem.Content = $"Semanais  {sem.Count(Feito)}/{sem.Count}";
-        _bDia.Background = CartaoConta.Cor(!_semanal ? "#33373D" : "#15171A");
-        _bSem.Background = CartaoConta.Cor(_semanal ? "#33373D" : "#15171A");
+        _bDia.Background = !_semanal ? CartaoConta.Tk("SurfaceHover", "#2E2E2E") : Brushes.Transparent;
+        _bSem.Background = _semanal ? CartaoConta.Tk("SurfaceHover", "#2E2E2E") : Brushes.Transparent;
         _lista.Children.Clear();
         foreach (var o in _semanal ? sem : dia)
         {
@@ -212,21 +212,21 @@ public sealed class ObjetivosView : UserControl
         borda.SetValue(Border.WidthProperty, 18.0); borda.SetValue(Border.HeightProperty, 18.0);
         borda.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
         borda.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
-        borda.SetValue(Border.BorderBrushProperty, CartaoConta.Cor("#4A4F56"));
+        borda.SetValue(Border.BorderBrushProperty, CartaoConta.Tk("TextMuted", "#737373"));
         borda.SetValue(Border.BackgroundProperty, Brushes.Transparent);
         borda.Name = "bx";
         var marca = new FrameworkElementFactory(typeof(TextBlock));
         marca.SetValue(TextBlock.TextProperty, "\uE73E"); marca.SetValue(TextBlock.FontSizeProperty, 11.0);
         marca.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"));
-        marca.SetValue(TextBlock.ForegroundProperty, CartaoConta.Cor("#1A1207"));
+        marca.SetValue(TextBlock.ForegroundProperty, CartaoConta.Tk("PrimaryForeground", "#171717"));
         marca.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center); marca.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
         marca.SetValue(VisibilityProperty, Visibility.Hidden); marca.Name = "mk";
         borda.AppendChild(marca);
         t.VisualTree = borda;
         var tr = new Trigger { Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, Value = true };
         tr.Setters.Add(new Setter(VisibilityProperty, Visibility.Visible, "mk"));
-        tr.Setters.Add(new Setter(Border.BackgroundProperty, (Brush)Application.Current.FindResource("OuroBotao"), "bx"));
-        tr.Setters.Add(new Setter(Border.BorderBrushProperty, CartaoConta.Cor("#E8C383"), "bx"));
+        tr.Setters.Add(new Setter(Border.BackgroundProperty, CartaoConta.Tk("Primary", "#FAFAFA"), "bx"));
+        tr.Setters.Add(new Setter(Border.BorderBrushProperty, CartaoConta.Tk("Primary", "#FAFAFA"), "bx"));
         t.Triggers.Add(tr);
         return t;
     }

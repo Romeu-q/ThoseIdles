@@ -1,0 +1,129 @@
+# Continuar a sessão — ThoseIdles (interface nova "ilha")
+
+Data: 2026-12-20. Nada foi commitado nem publicado (regra: só publicar quando o usuário mandar).
+Para compilar no Linux: `dotnet build src/ThoseIdles/ThoseIdles.csproj -p:EnableWindowsTargeting=true` (.NET 10 SDK).
+Rodar/ver a tela só no Windows.
+
+## Feito nesta sessão
+1. **/hunt e Rotom Sniper automáticas** — baixam e ligam sozinhas na 1ª abertura (`AppSettings.ExtensoesPorPadrao`,
+   `App.xaml.cs`, `MainViewModel.BaixarHuntSozinhaAsync`). Desligar depois é respeitado.
+2. **Nome da conta = nick do jogador** — `AccountSettings.NomeManual/NomeAutomatico`, `AccountViewModel.AtualizarNick()`
+   (chamado a cada 5 s). Renomear à mão fixa o nome; renomear com o campo vazio volta ao nick.
+3. **Interface nova** (sem bibliotecas externas, para não gastar RAM):
+   - `MainWindow.xaml` reescrita: topo com a **ilha** no centro + 4 ícones (grade, cartões, ferramentas, config);
+     doca de baixo com **pílulas** das contas (+ para acrescentar) e CPU/RAM. Barra lateral e faixa de avisos removidas
+     (avisos vão para a ilha). Cópia da antiga: não guardada no repo (está no histórico do git).
+   - `Views/IlhaDinamica.xaml(.cs)` — pílula que anima a largura, mostra conta/avisos, abre (Popup) com números,
+     mini-gráficos e ações; roda do mouse troca de conta.
+   - `ViewModels/MainViewModel.Ilha.cs` — troca de conta, atalhos (Ctrl+1..4, Ctrl+Tab, Ctrl+G, Ctrl+K, Ctrl+Espaço,
+     Ctrl+,), avisos da ilha, relógio de 5 s, Modo -RAM, cartões, Resumo detalhado, "+".
+     1ª abertura passa para "uma conta grande" (`AppSettings.InterfaceIlha`).
+   - `Views/CartaoMini.xaml` (cartão -RAM ~300×120), `Views/ResumoCompactoView.xaml` (cartões de todas),
+     `Views/Sparkline.cs`, `Views/PontoEstado.cs`.
+   - `Views/AccountPanel.xaml` — sem a faixa de botões; cabeçalho só na grade; no modo -RAM mostra o cartão
+     (tela mínima do jogo a um clique: `AccountViewModel.JogarLeve`).
+   - `Views/ConfiguracoesView.xaml` — Configurações em 4 grupos + Avançado, como página por cima (feita por subagente).
+
+4. **Painel estilo SaaS** (ícone de gráfico no topo): `Views/ResumoCompactoView.xaml` virou dashboard — 5 indicadores
+   com mini-gráfico, 2 gráficos de linha por conta com dica ao passar o mouse (`Views/GraficoLinhas.cs`), tabela das
+   contas e feed de atividade. Dados em `ViewModels/MainViewModel.Painel.cs`. Cores fixas por conta (paleta validada
+   p/ daltonismo no fundo escuro): `AccountViewModel.CoresContas`.
+5. Correções do 1º teste no PC: ilha cortava o texto (agora mede a camada visível); rodapé do cartão sem "·" sobrando.
+   Testes vão por zip pequeno (framework-dependent, precisa do .NET 10 Desktop Runtime) — o .exe de 159 MB não chega.
+
+6. **Master Prompt (redesign premium)** aplicado por cima:
+   - Paleta nova centralizada em `App.xaml` (tokens `Background`, `Surface`, `SurfaceElevated`, `SurfaceHover`,
+     `BorderSubtle`, `TextPrimary/Secondary/Muted`, `AccentGold`, `Success`, `Warning`, `Danger`, `Info`, `Twitch`,
+     `Kick` + versões `*Soft`). As chaves antigas (`WindowBg`, `PanelBg`, `Text`, `Accent`…) apontam para as cores novas.
+     Cores soltas das telas novas trocadas por tokens; as outras páginas tiveram os hex antigos trocados pelos novos.
+   - **Barra lateral fina** (só ícones; abre com nomes — `AppSettings.MenuLateralAberto`): Sessão (Painel, Contas,
+     Grade/uma grande, Modo -RAM, Resumo detalhado), Ferramentas (Canais, Objetivos, Montador PvP, Gacha, Mercado),
+     Sites (Hub, Tracker, Tools), embaixo Como usar, Configurações, Recolher. Item ativo com marca dourada.
+   - Topo: selo "x/4 conectadas · RAM" (`ConectadasTexto`, `TodasConectadas`), ilha, menu Ferramentas (Ctrl+K).
+   - Estados com nome padrão: Conectada, Carregando…, Aguardando login, Reconectando…, Offline, Erro, Fechada.
+   - Tabela do painel: barra de progresso do nível do treinador **só se o jogo mandou o XP** (`ProgressoNivel`).
+   - "Reduzir animações" em Configurações → Geral (`AppSettings.ReduzirAnimacoes` → `SessionLayoutPanel.Animar`).
+     Ponto de estado não "respira" mais (sem animação contínua). Ilha: 260–300 ms.
+   - Autotestes ajustados: resumo detalhado (`ResumoCompacto=false`), tela mínima (`JogarLeve=true`), foto com a
+     barra lateral aberta/fechada.
+
+7. **Modo -RAM = cartões** (substitui o resumo detalhado; pedido do usuário, gostou do visual do popup da ilha):
+   - `Views/CartaoRam.xaml` — cartão por conta no visual do popup: XP/h e ouro/h com mini-gráfico, barra do nível,
+     "Ouro ganho / Autovenda (≈ venda das capturas, `OuroCapturas`) / XP / Abates" da sessão, avisos da conta,
+     linhas do `SummaryBuilder` (saldo, pokébolas, cura, bônus, metas), drops da sessão, **drops da Outland
+     guardados entre sessões** (`Services/DropsOutlandSalvos.cs` → `drops-outland.json`, botão de zerar),
+     ações (Abrir o jogo/-RAM, Tela mínima, Ver grande). **Sem o registro** ("Agora há pouco"): usuário não quer.
+   - Barra lateral: um só item "Modo -RAM" (`IrParaModoRamCommand`: liga o -RAM se preciso e mostra os cartões);
+     sair pelo botão "Voltar aos jogos" no topo da tela. Cartões com 430 px (4 por linha em 1920).
+   - Tela `ModoRamTela` no `MainWindow` (Modo -RAM e "Cartões -RAM" na barra lateral). Conta sozinha no -RAM mostra
+     o mesmo cartão no `AccountPanel`. `CartaoMini` apagado. `SummaryView` fica oculto (autoteste ainda o usa).
+   - Relógio da interface agora de **1 s** (`MainViewModel.Ilha.cs`); painel (gráficos/feed) segue a cada 5 s;
+     amostras dos mini-gráficos a cada 30 s.
+   - Zip de teste: `ThoseIdles-teste-ram.zip` (NÃO commitar).
+
+8. **Cartão -RAM enxuto + animações** (pedidos do usuário):
+   - Barras estilo shadcn: `Views/BarraShadcn.cs` (trilho com a cor a 20%, indicador cheio, mola ao mudar e elástico
+     ao aparecer). `ProgressBar` global do `App.xaml` com o mesmo visual; barras do `CartaoConta`, `EconomyGameView`
+     e tabela do painel trocadas.
+   - Cartão: barra do treinador e do **Pokémon** (XP do ativo), previsão "Nv X em ~T" do Pokémon embaixo,
+     selo **+N% XP** (bônus total, `AtualizarBonus`) e selo de **evento** com tempo restante, chip de pokébolas com
+     ícone, drops com **ícone** (`ItemIcones`), detalhes (saldo, cura, bônus, metas) atrás de "Ver detalhes".
+   - "Drops da Outland" só com itens exclusivos de lá (`EconomySessionStats.EhDropDaOutland`: Boss Token,
+     fragmentos, osso). Peças de TM e tickets ficam fora (confirmar com o usuário).
+   - Animações (`Views/Transicoes.cs`): `Entrada` (cascata com mola), `Flutuar` (hover sobe/cresce), `Pular`
+     (número pula ao mudar, com `NotifyOnTargetUpdated=True`). Tudo desliga com "Reduzir animações".
+
+9. **Painel = cartões + shadcn + juice** (pedidos do usuário):
+   - O Painel agora é a tela de cartões (`ModoRamTela`; `MostrarResumoDetalhado => IsSummaryMode`,
+     `MostrarResumoCompacto => false`, a "Visão geral" SaaS fica sem uso). Item "Modo -RAM" saiu da barra lateral;
+     o -RAM global segue no menu Ferramentas (Ctrl+K) e por conta no cartão. Topo do Painel: conectadas, XP/h,
+     ouro/h e RAM.
+   - `Views/GradeCartoes.cs`: colunas pela largura (mín. 340 px), os 4 cabem lado a lado.
+   - Bônus de XP completo no cartão: total (treinador/Pokémon) + cada parte (VIP, Evento com tempo, Guild…).
+   - **Tudo em shadcn** (dark neutral): tokens em `App.xaml` (`Primary`, `PrimaryForeground`, `Ring` + neutros).
+     Estilos globais e telas antigas refeitos por subagente: PrimaryButton branco, BarButton outline, IconButton ghost,
+     DangerButton destrutivo suave, CheckBox = Switch, TextBox = Input com anel, ComboBox/menus = popover, ToolTip
+     claro, scrollbar 8 px, Slider, Pill = badge. `CartaoConta.Tk(chave, reserva)` pega brushes dos tokens.
+   - Zip de teste: `ThoseIdles-teste-shadcn.zip` (NÃO commitar).
+   - **Juice** (`Views/Transicoes.cs`, `Views/Confete.cs`): números contam do valor antigo ao novo (`Contar`),
+     brilho rápido ao mudar, confete + moldura acesa em shiny, drop raro e nível novo (`AccountViewModel.Celebrar`),
+     botões afundam e voltam com mola (`LigarMolaNosBotoes`, em `App.xaml.cs`). Desliga com "Reduzir animações".
+
+10. **Lag, lives e páginas web**:
+   - Lag: o "pulo/brilho/contar" só dispara quando o texto muda de verdade (antes, a cada 1 s em todos os números);
+     XP/h e Ouro/h só contam (sem brilho); `SummaryBuilder.Build` dos cartões a cada 3 s (números a cada 1 s);
+     trilho da `BarraShadcn` em cache.
+   - Janela **Lives** (`Views/LivesView.xaml`, barra lateral → Ferramentas → Lives; menu Ctrl+K): por conta, lista
+     das lives com Ver, som, fechar; Mostrar/Esconder painel, Fechar todas (canais seguem guardados), Reabrir
+     guardadas. Comandos em `AccountViewModel` (VerLive, MutarLive, AlternarPainelLives, FecharTodasLives, ReabrirLives).
+   - Páginas web (Mercado PvP, Montador, Gacha): kit `tools/ui-kit/kit-css.html` reescrito em shadcn (subagente) e
+     reaplicado com `python3 tools/aplicar_kit_ui.py`.
+
+## A conferir no Windows (não deu para testar aqui)
+- Visual geral, animações da ilha, Popup por cima do jogo, atalhos de teclado com o foco dentro do jogo.
+- Autotestes (`tests/run-selftest.ps1`): já ajustados, mas não rodados (só Windows).
+- Nada commitado. Publicar só quando o usuário mandar.
+
+## Ideias pendentes
+- Sniper próprio no lugar da Rotom (decidir: do zero ou estudar a Rotom — licença).
+- Publicado como v4.0.0 (release com ThoseIdles.exe + .zsync).
+
+## 11. Vendas do depot + janelas das extensões (última rodada)
+- **Vendas do depot**: antes o bloco "Autovenda" mostrava só a ESTIMATIVA das capturas (`OuroCapturas`). Agora mede o
+  ouro REAL: `AccountGameState` compara o `gold` de cada "estado" com o ouro local (que já soma abates/boss); a subida
+  sem abate fica numa "sobra" por ~2 s (se o abate chegar depois, desconta dela) e vira venda via `AoVender` →
+  `EconomySessionStats.SomarVenda` (`OuroVendas`). Welcome (reconexão) zera a base. Ligado em `LigarVendas`
+  (BrowserSession.Resumo.cs, nos dois modos). Cartão: "Ouro ganho" = Ouro − OuroCapturas + OuroVendas; "Autovenda" = +OuroVendas.
+  Inclui venda manual ao NPC/Market também (é ouro de venda). Não confirmado no jogo real (sem acesso ao pokeidle.io aqui).
+- **Janelas quadradas**: `MainWindow.EstilizarTodasAsJanelas()` (chamado no App) põe em TODA janela WPF barra escura
+  #0A0A0A, borda #2A2A2A, texto #FAFAFA e cantos arredondados (DWMWA 33 = round, Win11) + fundo do tema. Cockpit da Rotom
+  com fundo #0A0A0A. Se a extensão abrir janela NATIVA do WebView2 (chrome.windows.create, sem NewWindowRequested), isso não pega — conferir no PC.
+- Nada commitado. Pacote de teste: ThoseIdles-teste-shadcn.zip (não commitar).
+
+## 12. Sessão não zera ao trocar de conta/modo + Resetar sessão
+- Antes: o modo leve (EconomyClient.Stats) e a página (`_pageStats`) tinham contadores separados → trocar de modo zerava o Painel.
+- Agora: UM contador por conta (`BrowserSession._pageStats`, `Stats => _pageStats`); `StartEconomyClient` faz `eco.Stats = _pageStats`
+  (`EconomyClient.Stats` virou get/set). `LigarStats()` liga total do dia/Outland/vendas uma vez por contador.
+- `BrowserSession.ResetarSessao()` cria contador novo (total do dia e drops da Outland guardados ficam).
+- `MainViewModel.ResetarSessaoCommand` (confirmação) + botão "↺ Resetar sessão" no cabeçalho do Painel (MainWindow.xaml, ModoRamTela).
+- `IrParaPainelCommand` agora põe todas as contas abertas no modo leve (EnterEconomyAsync), sem perder os números.

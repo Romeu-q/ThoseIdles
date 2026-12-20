@@ -11,6 +11,15 @@ public sealed class AccountSettings
     /// <summary>Nome exibido. Renomear não toca no perfil nem na sessão.</summary>
     public string DisplayName { get; set; } = "";
 
+    /// <summary>
+    /// O nome foi escolhido à mão ("Mudar o nome"). Sem isso, a conta passa a se chamar pelo nick do jogador assim que
+    /// o app lê o nick (contas antigas renomeadas, com nome diferente de "Conta N", contam como escolhidas à mão).
+    /// </summary>
+    public bool NomeManual { get; set; }
+
+    /// <summary>O nome atual veio do nick do jogo (não conta como escolhido à mão na migração acima).</summary>
+    public bool NomeAutomatico { get; set; }
+
     /// <summary>Se a conta abre junto com "Abrir todas" / na inicialização.</summary>
     public bool Enabled { get; set; } = true;
 
@@ -228,6 +237,12 @@ public sealed class AppSettings
     /// <summary>Botão "🎯 Sniper" no perfil do jogo (compra automática por regras). Desligado por padrão.</summary>
     public bool EnableSniper { get; set; }
 
+    /// <summary>
+    /// Já ligou a /hunt e a Rotom Sniper por padrão (uma vez só). Depois disso, se o usuário desligar
+    /// alguma, o app respeita e não liga de novo.
+    /// </summary>
+    public bool ExtensoesPorPadrao { get; set; }
+
     /// <summary>O usuário já fechou o "como usar" do topo.</summary>
     public bool WelcomeDismissed { get; set; }
 
@@ -246,6 +261,13 @@ public sealed class AppSettings
     public bool FocusMode { get; set; }
     /// <summary>"Uma só": só a conta em foco aparece; as outras ficam ocultas e conectadas.</summary>
     public bool SoloMode { get; set; }
+
+    /// <summary>Já passou para a interface nova (uma conta grande + pílulas + ilha), uma vez só.</summary>
+    public bool InterfaceIlha { get; set; }
+    /// <summary>Desliga as microanimações da interface (não afeta o WebView2).</summary>
+    public bool ReduzirAnimacoes { get; set; }
+    /// <summary>Barra lateral com os nomes (false = só ícones).</summary>
+    public bool MenuLateralAberto { get; set; }
     /// <summary>A barra lateral recolhida (só os ícones).</summary>
     public bool SidebarCompacta { get; set; }
     /// <summary>Modo escuro do tema do PokeIdle (fundo escuro no lugar do xadrez azul).</summary>
@@ -287,6 +309,7 @@ public sealed class AppSettings
             var a = Accounts?.FirstOrDefault(x => x.Slot == slot) ?? new AccountSettings { Slot = slot };
             a.Slot = slot;
             a.DisplayName = string.IsNullOrWhiteSpace(a.DisplayName) ? $"Conta {slot}" : a.DisplayName.Trim();
+            if (!a.NomeManual && !a.NomeAutomatico && a.DisplayName != $"Conta {slot}") a.NomeManual = true;
             if (a.DisplayName.Length > 40) a.DisplayName = a.DisplayName[..40];
             fixedAccounts.Add(a);
         }

@@ -78,7 +78,7 @@ public partial class EconomyGameView : UserControl
         Gemas.Text = $"◆ {g.Orbs.ToString("N0", Pt)}";
         var dentro = Math.Max(0, g.Xp - g.XpNivel);
         var faixa = Math.Max(1, g.XpProximo - g.XpNivel);
-        BarraXp.Value = Math.Min(1, (double)dentro / faixa);
+        BarraXp.Valor = Math.Min(1, (double)dentro / faixa);
         TextoXp.Text = g.XpProximo > 0 ? $"{dentro.ToString("N0", Pt)} / {faixa.ToString("N0", Pt)} xp" : "";
 
         // Situação

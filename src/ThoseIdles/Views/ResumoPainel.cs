@@ -14,9 +14,10 @@ namespace ThoseIdles.Views;
 /// </summary>
 public sealed class ResumoPainel : UserControl
 {
-    private static readonly Brush Card = Cor("#15171A"), Borda = Cor("#25282D"), Fraco = Cor("#9BA1A9"), MaisFraco = Cor("#7A8088"),
-        Texto = Cor("#ECEDEF"), Verde = Cor("#22C55E"), Roxo = Cor("#D6A65A"), Azul = Cor("#3B82F6"), Twitch = Cor("#9146FF"), Kick = Cor("#53FC18"),
-        Chip = Cor("#25282D");
+    // Tokens shadcn do App.xaml (o hex é só reserva). "Roxo" guarda o tom neutro principal (arco de CPU, "Contas" na memória).
+    private static readonly Brush Card = CartaoConta.Tk("Surface", "#171717"), Borda = CartaoConta.Tk("BorderSubtle", "#2A2A2A"), Fraco = CartaoConta.Tk("TextSecondary", "#A1A1A1"), MaisFraco = CartaoConta.Tk("TextMuted", "#737373"),
+        Texto = CartaoConta.Tk("TextPrimary", "#FAFAFA"), Verde = CartaoConta.Tk("Success", "#36C991"), Roxo = CartaoConta.Tk("Primary", "#FAFAFA"), Azul = CartaoConta.Tk("Info", "#77A9F7"),
+        Twitch = CartaoConta.Tk("Twitch", "#A970FF"), Kick = CartaoConta.Tk("Kick", "#53E36D"), Chip = CartaoConta.Tk("SurfaceElevated", "#262626");
 
     public void Atualizar(MainViewModel vm, SummarySnapshot snap)
     {
@@ -36,10 +37,10 @@ public sealed class ResumoPainel : UserControl
         nums.Children.Add(Numero("Contas", abertas.Count.ToString(), $"de {vm.VisibleAccounts} abertas", Verde));
         nums.Children.Add(Numero("Twitch", tw.Count.ToString(), $"lives · {tw.Sum(l => l.Pontos ?? 0):N0} pts", Twitch));
         nums.Children.Add(Numero("Kick", kk.Count.ToString(), $"lives · {kk.Sum(l => l.Pontos ?? 0):N0} pts", Kick));
-        nums.Children.Add(Numero("Shinies", snap.Totais.Shiny, "nesta sessão", Cor("#F0B429")));
-        nums.Children.Add(Numero("Avisos", snap.Alertas.Count.ToString(), snap.Alertas.Count == 0 ? "tudo certo" : "veja abaixo", snap.Alertas.Count == 0 ? MaisFraco : Cor("#EF4444")));
+        nums.Children.Add(Numero("Shinies", snap.Totais.Shiny, "nesta sessão", CartaoConta.Tk("AccentGold", "#EAB65D")));
+        nums.Children.Add(Numero("Avisos", snap.Alertas.Count.ToString(), snap.Alertas.Count == 0 ? "tudo certo" : "veja abaixo", snap.Alertas.Count == 0 ? MaisFraco : CartaoConta.Tk("Danger", "#F16F75")));
         topo.Children.Add(nums);
-        raiz.Children.Add(Caixa(topo, new Thickness(24, 22, 24, 22), Cor("#111113")));
+        raiz.Children.Add(Caixa(topo, new Thickness(24, 22, 24, 22), Card));
 
         // ---------------------------------------------------------------- três colunas
         var grade = new Grid { Margin = new Thickness(0, 18, 0, 0) };
@@ -82,7 +83,7 @@ public sealed class ResumoPainel : UserControl
         if (vm.UltimaMemoria is { } m)
         {
             long contas = m.Accounts.Sum(g => g.PrivateWorkingSet), livesMem = m.Lives.Sum(g => g.PrivateWorkingSet), app = Math.Max(0, ram - contas - livesMem);
-            var partes = new[] { ("Contas", contas, Cor("#F0B429")), ("Lives", livesMem, Twitch), ("App e navegador", app, Cor("#4A4F56")) };
+            var partes = new[] { ("Contas", contas, Roxo), ("Lives", livesMem, Twitch), ("App e navegador", app, MaisFraco) };
             var total = Math.Max(1, partes.Sum(x => x.Item2));
             mon.Children.Add(new TextBlock { Text = "Para onde vai a memória", Foreground = Fraco, FontSize = 12, Margin = new Thickness(0, 14, 0, 6) });
             var barra = new Grid { Height = 8 };
@@ -129,11 +130,11 @@ public sealed class ResumoPainel : UserControl
             av.Children.Add(new Ellipse { Fill = Chip });
             var nomeCanal = l.IsKick ? l.Channel[BrowserSession.KickPrefix.Length..] : l.Channel;
             av.Children.Add(new TextBlock { Text = nomeCanal[..Math.Min(2, nomeCanal.Length)].ToUpperInvariant(), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Texto, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
-            av.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = l.Healthy == false ? Cor("#EF4444") : Verde, Stroke = Card, StrokeThickness = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom });
+            av.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = l.Healthy == false ? CartaoConta.Tk("Danger", "#F16F75") : Verde, Stroke = Card, StrokeThickness = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom });
             d.Children.Add(av);
             var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             t.Children.Add(new TextBlock { Text = nomeCanal, Foreground = Texto, FontSize = 13 });
-            t.Children.Add(new TextBlock { Text = $"Tocando · {(l.Pontos is { } pp ? $"{pp:N0} pts" : "lendo pontos…")}{(l.PodeResgatar ? " · dá para resgatar" : "")}", Foreground = l.PodeResgatar ? Cor("#F0B429") : MaisFraco, FontSize = 11.5 });
+            t.Children.Add(new TextBlock { Text = $"Tocando · {(l.Pontos is { } pp ? $"{pp:N0} pts" : "lendo pontos…")}{(l.PodeResgatar ? " · dá para resgatar" : "")}", Foreground = l.PodeResgatar ? CartaoConta.Tk("Warning", "#E8B65D") : MaisFraco, FontSize = 11.5 });
             d.Children.Add(t);
             farm.Children.Add(d);
         }
@@ -149,7 +150,6 @@ public sealed class ResumoPainel : UserControl
 
     private static string S(int n) => n == 1 ? "" : "s";
 
-    private static Brush Cor(string hex) { var b = (Brush)new BrushConverter().ConvertFromString(hex)!; b.Freeze(); return b; }
 
     private static Border Caixa(UIElement filho, Thickness pad, Brush? fundo = null) => new()
     {
@@ -173,7 +173,7 @@ public sealed class ResumoPainel : UserControl
         s.Children.Add(r);
         s.Children.Add(new TextBlock { Text = valor, FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = Texto, Margin = new Thickness(0, 8, 0, 2) });
         s.Children.Add(new TextBlock { Text = legenda, Foreground = MaisFraco, FontSize = 11.5 });
-        var b = Caixa(s, new Thickness(16, 12, 16, 12), Cor("#15171A"));
+        var b = Caixa(s, new Thickness(16, 12, 16, 12), CartaoConta.Tk("Background", "#0A0A0A"));
         b.Width = 160; b.Margin = new Thickness(0, 0, 12, 0);
         return b;
     }
@@ -229,7 +229,7 @@ public sealed class ResumoPainel : UserControl
         var s = new StackPanel { Margin = new Thickness(4) };
         s.Children.Add(g);
         s.Children.Add(new TextBlock { Text = legenda, FontSize = 11, Foreground = MaisFraco, HorizontalAlignment = HorizontalAlignment.Center });
-        return Caixa(s, new Thickness(6, 10, 6, 8), Cor("#111113"));
+        return Caixa(s, new Thickness(6, 10, 6, 8), Card);
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
