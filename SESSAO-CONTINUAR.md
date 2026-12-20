@@ -134,3 +134,5 @@ Rodar/ver a tela só no Windows.
   O .exe (self-contained single-file) e o .zsync foram enviados ao usuário para criar a release v4.0.0 manualmente.
 - O .exe (159 MB) não baixava pelo app: enviado ThoseIdles-4.0.0.zip (65 MB, exe + zsync) e também posto no branch órfão
   `arquivos-4.0.0` (só o zip). Depois de criar a release, dá pra apagar esse branch. O zip local não é commitado no main.
+- PRÓXIMO LANÇAMENTO: o usuário tem `gh` logado no PC e quer que o Claude suba a release sozinho. Pela nuvem dá 403;
+  conectar o PC (Remote Control) e rodar o `gh release create` lá. Ver notas-claude/release-zsync.md do pokeidlebr.
