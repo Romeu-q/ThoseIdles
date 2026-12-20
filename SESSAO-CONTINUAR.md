@@ -193,3 +193,18 @@ Rodar/ver a tela só no Windows.
   2) número exato do saldo (com K/M), 3) qualquer botão curto com número > 0, 4) aria-label/title "points".
 - Sem botão, o resultado traz `vistos` (botões e elementos com "point") no log: usar para ajustar se a Kick mudar de novo.
 - Testado só em páginas falsas (kick.com não é acessível daqui): "1,2K", data-testid "12K", "1.234", aria-label → acha e clica.
+
+## 20. Mercado PvP não abria + resgates Kick/Twitch (lançado na 4.1.2)
+- Mercado: com garimpador/sniper ligado a janela fica ESCONDIDA; reabrir só fazia Activate. Agora `aberta.Show()` antes (MainWindow.xaml.cs).
+- Resgate (ResgatarScript): confirmar agora procura DENTRO da janela da recompensa (role=dialog/popover/modal visível):
+  RequiredPointsButton, texto resgatar/redeem/confirmar/trocar/claim, ou o botão com o PREÇO (Twitch mostra só "10.000").
+  Log ganhou `confirmou` (botão clicado), `depois` (mensagens após o clique) e, sem botão, `janelas` + `vistos`.
+- Sintomas do usuário (4.1.1): Kick "Clicou, mas os pontos não caíram"; Twitch (10h) "Botão Resgatar não achado".
+  Teste em página falsa estilo Twitch: confirmou "10.000" e resgatou. PEDIR as linhas "resgate" do log real para acertar a Kick.
+- LOG REAL analisado (app.log do usuário): a causa era clicar MENSAGEM DO CHAT ("Fulano resgatou Bônus +15% XP…",
+  ou o botão do nome "Gusmo9" ao lado) em vez do cartão. Quando acertava o cartão ("200Bônus +15% XP PokeIdle") resgatava.
+  Correção: procura primeiro os botões DENTRO da janela de pontos aberta (`R.onde = 'janela'`), e descarta qualquer
+  elemento cujo pedaço de até 5 pais (<200 letras, sem passar da janela) tenha "resgatou/redeemed". Twitch: o "pelo preço"
+  também ignora o chat. Testado com páginas falsas (Kick 1h/3h e Twitch 10h): clicou o cartão certo e confirmou.
+- Página de erro (chrome-error://, internet caiu): LerPontosAsync agora reabre a live (no máx. a cada 2 min; `ErroDeRedeEm`).
+- Lançado como 4.1.2 (arquivos na branch arquivos-4.1.2; release criada pelo usuário com gh).

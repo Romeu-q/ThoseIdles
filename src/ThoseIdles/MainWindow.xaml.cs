@@ -42,7 +42,8 @@ public partial class MainWindow : Window
         vm.AbrirPagina += qual =>
         {
             if (qual is null) return;
-            if (_flutuantes.TryGetValue(qual, out var aberta)) { if (aberta.WindowState == WindowState.Minimized) aberta.WindowState = WindowState.Normal; aberta.Activate(); return; }
+            // Já aberta (ou ESCONDIDA pelo garimpador/sniper, que seguem olhando): mostra e traz para a frente.
+            if (_flutuantes.TryGetValue(qual, out var aberta)) { aberta.Show(); if (aberta.WindowState == WindowState.Minimized) aberta.WindowState = WindowState.Normal; aberta.Activate(); return; }
             object? conteudo = qual switch
             {
                 "canais" => new ThoseIdles.Views.CanaisView(vm),

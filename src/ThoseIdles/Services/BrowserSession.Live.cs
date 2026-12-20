@@ -57,6 +57,7 @@ public sealed class LiveTab : ObservableObject
         internal set { if (Set(ref _meta, value)) OnPropertyChanged(nameof(Rotulo)); }
     }
     internal DateTime ProximoResgate;
+    internal DateTime ErroDeRedeEm;
     internal bool Resgatando;
 
     private IReadOnlyList<string>? _recompensas;
@@ -895,13 +896,21 @@ public sealed partial class BrowserSession
               return card.querySelector('[class*="cursor-pointer"], [tabindex]') || card;
             };
             let alvo = null;
-            const nomes = [...document.querySelectorAll('button, [role="button"], p, span, div, h3, h4, img')]
-              .filter(el => { const t = el.tagName === 'IMG' ? (el.alt || '') : rotulo(el); return t.length > 0 && t.length < 120 && (casa(t) || ({{(m.Palavra == "XP" ? "true" : "true")}} && /15\s*%/.test(t) && casaSolto(t))); })
-              .sort((a, b) => rotulo(a).length - rotulo(b).length);
-            for (const el of nomes) { alvo = clicavel(el); if (alvo) { R.recompensa = rotulo(el); break; } }
+            // Mensagem do chat ("Fulano resgatou Bônus +15% XP…") não é a recompensa: nem ela nem nada dentro dela.
+            const JANELA = '[role="dialog"], [role="alertdialog"], [data-state="open"], [aria-modal="true"], .reward-center__content, [class*="modal" i], [class*="popover" i]';
+            const doChat = el => { for (let e = el, i = 0; e && i < 5; e = e.parentElement, i++) { const t = txt(e); if (t.length > 200 || (i > 0 && e.matches && e.matches(JANELA))) break; if (/resgatou|redeemed|resgatad/i.test(t)) return true; } return false; };
+            // Primeiro dentro da janela de pontos que abriu (lá o cartão é um botão "200Bônus +15% XP PokeIdle").
+            const abertas = () => [...document.querySelectorAll(JANELA)]
+              .filter(el => el.offsetParent !== null || el.getClientRects().length);
+            const ehNome = el => { const t = el.tagName === 'IMG' ? (el.alt || '') : rotulo(el); return t.length > 0 && t.length < 120 && (casa(t) || (/15\s*%/.test(t) && casaSolto(t))) && !doChat(el); };
+            const porTamanho = (a, b) => rotulo(a).length - rotulo(b).length;
+            const naJanelaDePontos = abertas().flatMap(j => [...j.querySelectorAll('button, [role="button"]')]).filter(ehNome).sort(porTamanho);
+            if (naJanelaDePontos.length) { alvo = naJanelaDePontos[0]; R.recompensa = rotulo(alvo); R.onde = 'janela'; }
+            const nomes = alvo ? [] : [...document.querySelectorAll('button, [role="button"], p, span, div, h3, h4, img')].filter(ehNome).sort(porTamanho);
+            for (const el of nomes) { const c = clicavel(el); if (c && !doChat(c)) { alvo = c; R.recompensa = rotulo(el); break; } }
             // Twitch: sem nome legível, o botão com o preço exato (se só um tem esse preço).
             if (!alvo && ehTwitch) {
-              const preco = botoes().filter(b => numero(txt(b)) === '{{m.CustoTwitch}}' && txt(b).length < 10);
+              const preco = botoes().filter(b => numero(txt(b)) === '{{m.CustoTwitch}}' && txt(b).length < 10 && !doChat(b));
               if (preco.length === 1) { alvo = preco[0]; R.recompensa = 'pelo preço {{m.CustoTwitch}}'; }
             }
             // Preço da recompensa (no cartão dela): sem pontos suficientes não clica.
@@ -934,12 +943,33 @@ public sealed partial class BrowserSession
             }
             cands[0].click();
             await dorme(2000);
-            const conf = [...document.querySelectorAll('button')].reverse().find(b =>
-              b.getAttribute('data-test-selector') === 'RequiredPointsButton' || /^(resgatar|redeem|confirmar|confirm)/i.test(txt(b)));
-            if (!conf) { R.st = 'sem-botao-confirmar'; R.vistos = [...document.querySelectorAll('button')].map(txt).filter(t => t && t.length < 90).slice(-30); return; }
+            // O botão de confirmar: dentro da janela da recompensa que abriu (diálogo/popover), não um "Confirmar" qualquer
+            // da página. Twitch: o botão do custo (RequiredPointsButton, ou o que tem o preço / "Resgatar"); Kick: "Resgatar".
+            const janelas = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [data-state="open"], [aria-modal="true"], .reward-center__content, [class*="modal" i], [class*="popover" i]')]
+              .filter(el => el.offsetParent !== null || el.getClientRects().length);
+            const naJanela = janelas.length ? janelas.flatMap(j => [...j.querySelectorAll('button, [role="button"]')]) : [];
+            const todosBotoes = [...document.querySelectorAll('button, [role="button"]')];
+            const rotuloB = b => rotulo(b).replace(/\s+/g, ' ').trim();
+            const ehConfirmar = b => b.getAttribute('data-test-selector') === 'RequiredPointsButton'
+              || /(^|\s)(resgatar|redeem|confirmar|confirm|trocar|claim)(\s|$)/i.test(rotuloB(b));
+            const precoAlvo = R.preco > 0 ? String(R.preco) : (ehTwitch ? '{{m.CustoTwitch}}' : '');
+            const ehPreco = b => precoAlvo && numero(txt(b)) === precoAlvo && txt(b).length < 14 && b !== cands[0];
+            const conf = [...naJanela].reverse().find(ehConfirmar) || [...naJanela].reverse().find(ehPreco)
+              || [...todosBotoes].reverse().find(b => b.getAttribute('data-test-selector') === 'RequiredPointsButton')
+              || [...todosBotoes].reverse().find(b => /^(resgatar|redeem)/i.test(txt(b)));
+            if (!conf) {
+              R.st = 'sem-botao-confirmar';
+              R.janelas = janelas.length;
+              R.vistos = (naJanela.length ? naJanela : todosBotoes).map(b => rotuloB(b) + (b.getAttribute('data-test-selector') ? ' [' + b.getAttribute('data-test-selector') + ']' : '')).filter(t => t && t.length < 90).slice(-30);
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              return;
+            }
+            R.confirmou = rotuloB(conf).slice(0, 60) + (conf.getAttribute('data-test-selector') ? ' [' + conf.getAttribute('data-test-selector') + ']' : '');
             if (conf.disabled || conf.getAttribute('aria-disabled') === 'true') { R.st = 'pontos-insuficientes'; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
             conf.click();
-            await dorme(1500);
+            await dorme(2500);
+            // O que a página mostra depois (mensagem de sucesso/erro), para o log.
+            R.depois = [...document.querySelectorAll('[role="dialog"] *, [role="alert"], [role="status"], [class*="toast" i]')].map(txt).filter(t => t && t.length < 100 && /resgat|redeem|sucesso|success|erro|error|pontos|points|limite|cooldown|aguarde/i.test(t)).slice(0, 6);
             R.st = 'ok';
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
           } catch (e) { R.st = 'erro'; R.msg = String(e); }
@@ -1053,6 +1083,17 @@ public sealed partial class BrowserSession
         foreach (var tab in Lives.ToList())
         {
             if (tab.Core is not { } core) continue;
+            // Página de erro (internet caiu): volta para a live, no máximo a cada 2 min.
+            if (core.Source?.StartsWith("chrome-error:", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                if (DateTime.UtcNow - tab.ErroDeRedeEm > TimeSpan.FromMinutes(2))
+                {
+                    tab.ErroDeRedeEm = DateTime.UtcNow;
+                    LoggingService.Log.Info($"[conta{Slot}] Live {tab.DisplayName}: página de erro (sem internet?); abrindo a live de novo.");
+                    try { core.Navigate(LiveUrlForChannel(tab.Channel)); } catch { }
+                }
+                continue;
+            }
             string? json;
             try { json = System.Text.Json.JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync(PontosScript)); }
             catch { continue; }
