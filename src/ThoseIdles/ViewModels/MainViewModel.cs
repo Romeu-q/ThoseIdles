@@ -93,9 +93,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         };
         ThoseIdles.Views.PaginaWebView.Mercado = (pagina, busca, gemas, shiny, filtro) =>
         {
+            // Qualquer conta conectada serve: com a página do jogo aberta ou no modo leve.
             var s = manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null && x.Status == SessionStatus.Connected)
+                    ?? manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.IsEconomy && x.Status == SessionStatus.Connected)
                     ?? manager.Sessions.OrderBy(x => x.Slot).FirstOrDefault(x => x.Core is not null);
-            return s is null ? Task.FromResult<(string?, string?)>((null, "Abra uma conta com a página do jogo (fora do modo econômico) para consultar o mercado."))
+            return s is null ? Task.FromResult<(string?, string?)>((null, "Abra uma conta (com o jogo aberto ou no modo leve) para consultar o mercado."))
                              : System.Windows.Application.Current.Dispatcher.Invoke(() => s.ListarMercadoAsync(pagina, busca, gemas, shiny, filtro));
         };
         _isFocusMode = _settings.FocusMode;

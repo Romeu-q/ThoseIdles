@@ -161,3 +161,27 @@ Rodar/ver a tela só no Windows.
 - Barra lateral, logo acima de "Configurações" (ícone E896, dica = versão atual). `AtualizarAppCommand` (MainViewModel.cs):
   procura a versão nova (AppUpdateService.CheckAsync) e, se houver, já baixa/instala/reabre (`AtualizarAgoraAsync`, o mesmo do
   "Atualizar agora" da faixa, que virou método). Sem versão nova: avisa "já está atualizado".
+
+## 17. Garimpador P5 (lançado na 4.1.0)
+- Mercado PvP (mercado-pvp.html): painel "Garimpador P5" (Ligado, Nota mín. [padrão 4,0], Qualidade mín., Poder PvP mín. opcional).
+  A cada 30 s lê a pág. 0 de gemas e coins com `ordem:recentes, soP5:true, notaMin, qualidadeMin` (filtrado pelo servidor);
+  calcula o Poder PvP com `avaliar()` e avisa os anúncios NOVOS (1ª olhada só marca os existentes). localStorage `ti-garimpo`.
+- Mensagens ao app: `garimpo` {anuncio,titulo,texto} → som (SystemSounds.Exclamation) + Notice (ilha) + balão do Windows (_tray);
+  `garimpoEstado` {ligado} → `PaginaWebView.GarimpoLigado` + `AppSettings.GarimpadorAoIniciar`.
+- Fechar o Mercado com o garimpador ligado só esconde a janela. Ao iniciar o app com ele ligado, abre o Mercado após 20 s e esconde.
+- Mercado agora funciona também no MODO LEVE: `EconomyClient.ListarMercadoAsync(JsonObject)` (lê a resposta "market"/aba vitrine);
+  `BrowserSession.ListarMercadoAsync` usa o eco quando não há página; o delegate escolhe conta com página ou no modo leve.
+- Teste Playwright (scratchpad teste-garimpo.js): ids 1,2 marcados; o 3 novo avisou em gemas e coins.
+- PENDENTE: sniper próprio — perguntar ao usuário se é de hunts (raros/shiny, como o Rotom) ou do mercado.
+
+## 18. Sniper de preço do mercado (só avisa; lançado na 4.1.0, zip no branch arquivos-4.1.0)
+- O usuário pediu avisar E comprar sozinho. RECUSEI a compra automática: o RMT (dinheiro real) tem sorteio de 3 s na liberação
+  do anúncio e retenção "para evitar bots e macros", e pode pedir 2FA a cada compra (`enviarProtegido('compra', market.comprar)`).
+  Auto-compra = driblar o antibot → risco de ban e injusto. Não implementar; se pedirem de novo, explicar isso.
+- Painel "Sniper de preço" no Mercado PvP: a cada 30 s lê a pág. 0 (recentes, gemas e coins), avisa anúncio NOVO se:
+  (a) cabe na "Minha lista" (nome + preço máx + moeda + Só P5), ou (b) "Abaixo do normal": ≥ X% (padrão 30) abaixo da mediana
+  da mesma espécie|potência|moeda (≥3 amostras; referência = Buscar + olhadas + 10 págs/moeda a cada 15 min). localStorage `ti-sniper`.
+- Avisos usam a mesma mensagem `garimpo` (som/ilha/balão). Clicar no balão do Windows abre o anúncio no jogo (VerAnuncio; precisa
+  da página do jogo aberta). `garimpoEstado` = garimpador OU sniper ligado (mantém o Mercado vivo escondido).
+- Teste Playwright (scratchpad teste-sniper.js): Charizard 500 vs ≈1.070 → "53% abaixo"; Garchomp 900 ≤ 1.000 (lista) → avisou;
+  Garchomp 5.000 ignorado. `market.medias` do jogo é só para ITENS (não Pokémon).

@@ -67,8 +67,51 @@ public partial class MainWindow : Window
                 Foreground = (System.Windows.Media.Brush)FindResource("TextPrimary"),
             };
             janela.Closed += (_, _) => _flutuantes.Remove(qual);
+            // Com o garimpador ligado, fechar o Mercado só esconde a janela: ele continua olhando os anúncios.
+            if (qual == "mercado")
+                janela.Closing += (_, e) =>
+                {
+                    if (ForceExit || !ThoseIdles.Views.PaginaWebView.GarimpoLigado) return;
+                    e.Cancel = true;
+                    janela.Hide();
+                    _vm.Notice = "Garimpador segue ligado em segundo plano (Mercado PvP escondido).";
+                };
             _flutuantes[qual] = janela;
             janela.Show();
+        };
+        // Garimpador: som, aviso na ilha e notificação do Windows.
+        ThoseIdles.Views.PaginaWebView.Garimpo += (anuncio, titulo, texto) => Dispatcher.Invoke(() =>
+        {
+            try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
+            _vm.Notice = $"🔔 {titulo} — {texto}";
+            _ultimoAnuncio = anuncio;
+            try { _tray?.ShowBalloonTip(8000, titulo, texto + "\nClique para abrir o anúncio.", System.Windows.Forms.ToolTipIcon.Info); } catch { }
+        });
+        // Clicar na notificação abre o anúncio na tela de Mercado do jogo (a compra continua sendo sua).
+        if (_tray is not null)
+            _tray.BalloonTipClicked += async (_, _) =>
+            {
+                if (_ultimoAnuncio <= 0 || ThoseIdles.Views.PaginaWebView.VerAnuncio is not { } ver) return;
+                Mostrar();
+                var erro = await Dispatcher.Invoke(() => ver(_ultimoAnuncio));
+                if (erro is not null) _vm.Notice = $"Não abriu o anúncio: {erro}";
+            };
+        // Garimpador ligado da última vez: abre o Mercado escondido para ele voltar a olhar.
+        Loaded += async (_, _) =>
+        {
+            if (!_settings.GarimpadorAoIniciar) return;
+            await Task.Delay(TimeSpan.FromSeconds(20)); // deixa as contas conectarem primeiro
+            if (_flutuantes.ContainsKey("mercado")) return;
+            vm.AbrirMercadoCommand.Execute(null);
+            Activate(); // a janela do app volta para a frente
+            await Task.Delay(TimeSpan.FromSeconds(6)); // a página carrega e liga o garimpador
+            if (_flutuantes.TryGetValue("mercado", out var m) && ThoseIdles.Views.PaginaWebView.GarimpoLigado) m.Hide();
+        };
+        ThoseIdles.Views.PaginaWebView.GarimpoEstadoMudou += ligado =>
+        {
+            if (_settings.GarimpadorAoIniciar == ligado) return;
+            _settings.GarimpadorAoIniciar = ligado;
+            Dispatcher.Invoke(() => _vm.SalvarConfig());
         };
         // "Minimizar para a bandeja": minimizar esconde no ícone perto do relógio.
         StateChanged += (_, _) =>
@@ -84,6 +127,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly Dictionary<string, Window> _flutuantes = new();
     private System.Windows.Forms.NotifyIcon? _tray;
+    private long _ultimoAnuncio;
     private bool _avisouBandeja;
 
     /// <summary>Fechar de verdade (atualização, "Sair" da bandeja), sem só esconder.</summary>

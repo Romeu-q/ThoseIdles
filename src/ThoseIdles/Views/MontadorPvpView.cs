@@ -28,6 +28,12 @@ public class PaginaWebView : Border
     public static Func<Task<string?>>? Nick { get; set; }
     public static Func<long, Task<string?>>? VerAnuncio { get; set; }
 
+    /// <summary>Garimpador P5 do Mercado PvP: achou um anúncio bom (id do anúncio, título, texto).</summary>
+    public static event Action<long, string, string>? Garimpo;
+    /// <summary>O garimpador está ligado (a janela do Mercado esconde em vez de fechar, para continuar olhando).</summary>
+    public static bool GarimpoLigado { get; private set; }
+    public static event Action<bool>? GarimpoEstadoMudou;
+
     private readonly string _recurso;
     public PaginaWebView(string recurso)
     {
@@ -124,6 +130,21 @@ public class PaginaWebView : Border
                         // Abriu no jogo: a janela do Mercado sai da frente (ela fica sempre acima da janela principal).
                         if (erroAn is null && System.Windows.Window.GetWindow(this) is { } janela && janela != System.Windows.Application.Current.MainWindow)
                             janela.WindowState = System.Windows.WindowState.Minimized;
+                        return;
+                    }
+                    if (tipoMsg == "garimpoEstado")
+                    {
+                        GarimpoLigado = raiz.TryGetProperty("ligado", out var lg) && lg.ValueKind == System.Text.Json.JsonValueKind.True;
+                        GarimpoEstadoMudou?.Invoke(GarimpoLigado);
+                        return;
+                    }
+                    if (tipoMsg == "garimpo")
+                    {
+                        var an = raiz.TryGetProperty("anuncio", out var av) && av.TryGetInt64(out var nId) ? nId : 0;
+                        var tit = raiz.TryGetProperty("titulo", out var tv) ? tv.GetString() ?? "Garimpador" : "Garimpador";
+                        var txt = raiz.TryGetProperty("texto", out var xv) ? xv.GetString() ?? "" : "";
+                        LoggingService.Log.Info($"Garimpador: {tit} — {txt}");
+                        Garimpo?.Invoke(an, tit, txt);
                         return;
                     }
                     if (tipoMsg != "api") return;

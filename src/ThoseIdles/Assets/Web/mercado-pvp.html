@@ -170,6 +170,26 @@ tr.det td>*{animation:ti-abre .32s var(--ti-suave) both}
 <button id="limpar" class="ti-fantasma" title="Tira todos os filtros">Limpar filtros</button>
 <label>Nick no Tracker <input id="nick" placeholder="seu nick" style="width:120px"></label><button id="analisar" class="ti-fantasma">Analisar</button>
 </div>
+<details id="garimpo" class="filtros" open><summary>Garimpador P5 <span id="gstatus" class="tag">desligado</span></summary>
+<div class="fgrupo"><div class="fchips">
+<label class="fchk" title="Olha os anúncios novos de P5 a cada 30 s e avisa (som, ilha e notificação do Windows) quando aparecer um que passe nos mínimos. Continua olhando com esta janela fechada."><input type="checkbox" id="gligado"> Ligado</label>
+<label class="ffaixa" title="Nota Calculadora do jogo (filtrada pelo próprio mercado)"><span style="flex:none;white-space:nowrap">Nota mín.</span><input id="gnota" type="text" inputmode="decimal" placeholder="ex.: 4,0" style="width:80px!important;flex:none"></label>
+<label class="ffaixa" title="Qualidade do Pokémon (filtrada pelo próprio mercado)"><span style="flex:none;white-space:nowrap">Qualidade mín.</span><input id="gqual" type="text" inputmode="decimal" placeholder="ex.: 1,2" style="width:80px!important;flex:none"></label>
+<label class="ffaixa" title="Poder PvP calculado como na coluna Poder PvP desta tela"><span style="flex:none;white-space:nowrap">Poder PvP mín.</span><input id="gpoder" type="number" inputmode="numeric" placeholder="opcional" style="width:80px!important;flex:none"></label>
+</div><div id="gultimos" class="mini" style="margin-top:6px"></div></div>
+</details>
+<details id="sniper" class="filtros" open><summary>Sniper de preço <span id="sstatus" class="tag">desligado</span></summary>
+<div class="fgrupo"><div class="fchips">
+<label class="fchk" title="Olha os anúncios novos a cada 30 s e avisa (som, ilha e notificação do Windows) quando um estiver barato. Só avisa: a compra é sua, pelo botão Ver."><input type="checkbox" id="sligado"> Ligado</label>
+<label class="fchk" title="Compara com o preço normal da mesma espécie e potência, na mesma moeda (mediana do que o app leu do mercado nos últimos minutos)."><input type="checkbox" id="snormal"> Abaixo do normal</label>
+<label class="ffaixa"><span style="flex:none;white-space:nowrap">quanto abaixo (%)</span><input id="spct" type="number" min="5" max="90" placeholder="30" style="width:70px!important;flex:none"></label>
+</div></div>
+<div class="fgrupo"><b>Minha lista (avisa se aparecer até o preço que eu definir)</b>
+<div id="sregras"></div>
+<div class="fchips" style="margin-top:6px"><input id="snome" placeholder="Pokémon (ex.: Garchomp)" style="width:180px"><input id="spreco" type="text" inputmode="numeric" placeholder="preço máx." style="width:110px">
+<select id="smoeda"><option value="orb">gemas</option><option value="gold">coins</option></select><label class="fchk"><input type="checkbox" id="sp5"> Só P5</label><button type="button" id="sadd" class="ti-fantasma">+ Adicionar</button></div></div>
+<div id="sultimos" class="mini" style="margin-top:6px"></div>
+</details>
 <details id="filtros" class="filtros"><summary>Filtros do RMT <span id="nfiltros" class="tag" style="display:none"></span></summary>
 <div class="fgrupo"><b>Tipos</b><div class="fchips" id="tipos"><button type="button" class="fchip" data-tipo="NORMAL">Normal</button><button type="button" class="fchip" data-tipo="FIRE">Fogo</button><button type="button" class="fchip" data-tipo="WATER">Água</button><button type="button" class="fchip" data-tipo="GRASS">Planta</button><button type="button" class="fchip" data-tipo="ELECTRIC">Elétrico</button><button type="button" class="fchip" data-tipo="ICE">Gelo</button><button type="button" class="fchip" data-tipo="FIGHTING">Lutador</button><button type="button" class="fchip" data-tipo="POISON">Veneno</button><button type="button" class="fchip" data-tipo="GROUND">Terra</button><button type="button" class="fchip" data-tipo="FLYING">Voador</button><button type="button" class="fchip" data-tipo="PSYCHIC">Psíquico</button><button type="button" class="fchip" data-tipo="BUG">Inseto</button><button type="button" class="fchip" data-tipo="ROCK">Pedra</button><button type="button" class="fchip" data-tipo="GHOST">Fantasma</button><button type="button" class="fchip" data-tipo="DRAGON">Dragão</button><button type="button" class="fchip" data-tipo="DARK">Sombrio</button><button type="button" class="fchip" data-tipo="STEEL">Aço</button><button type="button" class="fchip" data-tipo="FAIRY">Fada</button></div>
 <label class="fchk" title="Ligado: só os pokémon que têm TODOS os tipos marcados (NORMAL e FLYING mostra um Pidgey). Desligado: os que têm QUALQUER um deles."><input type="checkbox" data-f="tiposUnidos" checked> Tipagens unidas</label></div>
@@ -429,7 +449,7 @@ async function buscar(){
         const r=await pedir(p,$('busca').value,m==='orb',filtro.soShiny,filtro);
         if(minha!==_busca)return;
         const ls=(r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon');
-        todas.push(...ls.map(a=>avaliar({...a,__moeda:m})));pintar();
+        {const av=ls.map(a=>avaliar({...a,__moeda:m}));todas.push(...av);try{av.forEach(sAnotar)}catch{}}pintar();
         if(Number(r.total)>0)total=Math.ceil(Number(r.total)/Math.max(1,Number(r.porPagina)||ls.length||24));
         if(!(r.linhas?.length)||(total&&p+1>=total))break;
       }}
@@ -453,6 +473,110 @@ document.getElementById('criterios').onclick=e=>{const b=e.target.closest('.fchi
 for(const el of filtroCampos()){el.addEventListener(el.type==='checkbox'?'change':'input',guardarFiltro);if(el.type!=='checkbox')el.addEventListener('keydown',e=>{if(e.key==='Enter')buscar()})}
 $('limpar').onclick=()=>{criterios=[];for(const b of document.querySelectorAll('#tipos .fchip'))b.classList.remove('on');for(const el of filtroCampos()){if(el.type==='checkbox')el.checked=el.dataset.f==='tiposUnidos';else el.value=''}$('ordemsrv').value='recentes';pintarCriterios();buscar()};
 restaurarFiltro();
+// ---------------------------------------------------------------- Garimpador P5
+// A cada 30 s lê a 1ª página dos anúncios mais recentes de P5 (nota e qualidade mínimas filtradas pelo próprio mercado),
+// calcula o Poder PvP como na tabela e avisa o app dos anúncios NOVOS que passarem. Só leitura: nunca compra nada.
+const G={vistos:new Set(),primeira:true,timer:null,rodando:false,avisos:[]};
+const gNum=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)&&String(v??'').trim()!==''?n:null};
+function gGuardar(){localStorage.setItem('ti-garimpo',JSON.stringify({ligado:$('gligado').checked,nota:$('gnota').value,qual:$('gqual').value,poder:$('gpoder').value}))}
+function gRestaurar(){let g={};try{g=JSON.parse(localStorage.getItem('ti-garimpo')||'{}')}catch{}
+  $('gligado').checked=!!g.ligado;$('gnota').value=g.nota??'4,0';$('gqual').value=g.qual??'';$('gpoder').value=g.poder??''}
+function gStatus(t){$('gstatus').textContent=t}
+function gAvisarApp(m){try{window.chrome?.webview?.postMessage(m)}catch{}}
+async function gOlhar(){
+  if(G.rodando||!$('gligado').checked)return;G.rodando=true;
+  try{
+    if(!esp.size)await carregarEspecies();
+    const nota=gNum($('gnota').value),qual=gNum($('gqual').value),poderMin=gNum($('gpoder').value);
+    const filtro={ordem:'recentes',soP5:true,notaMin:nota!=null?String(nota):'',qualidadeMin:qual!=null?String(qual):''};
+    const novos=[];
+    for(const m of ['orb','gold']){
+      const r=await pedir(0,'',m==='orb',false,filtro);
+      for(const a of (r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon')){
+        const chave=m+':'+a.id;if(G.vistos.has(chave))continue;G.vistos.add(chave);
+        if(G.primeira)continue; // a 1ª olhada só marca o que já estava lá (sem avalanche de avisos)
+        const x=avaliar({...a,__moeda:m});
+        if(poderMin!=null&&!(x.poder>=poderMin))continue;
+        if(nota!=null&&x.notaJogo!=null&&x.notaJogo<nota)continue;
+        novos.push(x);
+      }
+    }
+    G.primeira=false;
+    for(const x of novos){
+      const nome=(x.e?.name??x.pk.nome??'Pokémon')+(x.pk.shiny?' ✨':'');
+      const q=x.pk.qualidade??x.pk.quality;
+      const texto=`P5 · Nv ${x.pk.level??'?'} · Poder PvP ${Math.round(x.poder)}${x.notaJogo!=null?' · nota '+x.notaJogo.toFixed(2).replace('.',','):''}${q!=null?' · qualidade '+String(q).replace('.',','):''} · ${N(x.preco)} ${x.moeda==='gold'?'coins':'gemas'}`;
+      G.avisos.unshift(`${new Date().toLocaleTimeString('pt-BR')} — ${nome}: ${texto}`);G.avisos.length=Math.min(G.avisos.length,5);
+      gAvisarApp({t:'garimpo',anuncio:Number(x.a.id),titulo:`Garimpador: ${nome}`,texto});
+    }
+    $('gultimos').innerHTML=G.avisos.length?G.avisos.map(t=>`<div>🔔 ${esc(t)}</div>`).join(''):'Nenhum P5 bom apareceu ainda.';
+    gStatus(`olhou às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`);
+  }catch(e){gStatus('erro: '+(e.message??e))}
+  finally{G.rodando=false}
+}
+function gAplicar(){gGuardar();clearInterval(G.timer);G.timer=null;const on=$('gligado').checked;gAvisarApp({t:'garimpoEstado',ligado:on||!!document.getElementById('sligado')?.checked});
+  if(on){G.primeira=true;G.vistos.clear();gStatus('ligado: começando…');gOlhar();G.timer=setInterval(gOlhar,30000)}else gStatus('desligado')}
+gRestaurar();$('gligado').onchange=gAplicar;for(const i of ['gnota','gqual','gpoder'])$(i).addEventListener('change',()=>{gGuardar();if($('gligado').checked){G.primeira=true;G.vistos.clear();gOlhar()}});
+if($('gligado').checked)gAplicar();
+// ---------------------------------------------------------------- Sniper de preço (só avisa; nunca compra)
+// A cada 30 s lê a 1ª página dos anúncios mais recentes (gemas e coins). Avisa um anúncio NOVO quando ele cabe numa regra
+// da lista (nome + preço máximo) ou quando está X% abaixo da mediana da mesma espécie/potência/moeda. A referência de
+// preço vem de tudo o que o app leu do mercado (Buscar + as olhadas do sniper) e de uma leitura de 10 páginas a cada 15 min.
+const S={vistos:new Set(),primeira:true,timer:null,rodando:false,avisos:[],ref:new Map(),refEm:0,regras:[]};
+const sChave=x=>`${(x.e?.name??x.pk.nome??'').toLowerCase()}|${Number(x.pk.potencia)||0}|${x.moeda}`;
+function sAnotar(x){if(!(x.preco>0))return;const k=sChave(x);const l=S.ref.get(k)??new Map();l.set(x.a.id,x.preco);if(l.size>60)l.delete(l.keys().next().value);S.ref.set(k,l)}
+function sMediana(x){const l=S.ref.get(sChave(x));if(!l)return null;const v=[...l.entries()].filter(([id])=>id!==x.a.id).map(([,p])=>p).sort((a,b)=>a-b);
+  return v.length>=3?v[Math.floor(v.length/2)]:null}
+function sGuardar(){localStorage.setItem('ti-sniper',JSON.stringify({ligado:$('sligado').checked,normal:$('snormal').checked,pct:$('spct').value,regras:S.regras}))}
+function sPintarRegras(){$('sregras').innerHTML=S.regras.length?S.regras.map((r,i)=>`<span class="tag">${esc(r.nome)}${r.p5?' P5':''} até ${N(r.preco)} ${r.moeda==='orb'?'gemas':'coins'} <a href="#" data-sdel="${i}" title="Tirar da lista" style="color:#F16F75;text-decoration:none">✕</a></span>`).join(''):'<span class="mini">Lista vazia.</span>'}
+function sRestaurar(){let g={};try{g=JSON.parse(localStorage.getItem('ti-sniper')||'{}')}catch{}
+  $('sligado').checked=!!g.ligado;$('snormal').checked=g.normal!==false;$('spct').value=g.pct??'30';S.regras=Array.isArray(g.regras)?g.regras:[];sPintarRegras()}
+function sEstado(){gAvisarApp({t:'garimpoEstado',ligado:$('gligado').checked||$('sligado').checked})}
+async function sReferencia(){ // 10 páginas por moeda, a cada 15 min
+  if(Date.now()-S.refEm<15*60e3)return;S.refEm=Date.now();
+  for(const m of ['orb','gold'])for(let p=0;p<10;p++){const r=await pedir(p,'',m==='orb',false,{ordem:'recentes'});const ls=(r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon');
+    for(const a of ls)sAnotar(avaliar({...a,__moeda:m}));if(!ls.length)break}
+}
+async function sOlhar(){
+  if(S.rodando||!$('sligado').checked)return;S.rodando=true;
+  try{
+    if(!esp.size)await carregarEspecies();
+    if($('snormal').checked)await sReferencia();
+    const pct=Math.min(90,Math.max(5,Number($('spct').value)||30));
+    for(const m of ['orb','gold']){
+      const r=await pedir(0,'',m==='orb',false,{ordem:'recentes'});
+      for(const a of (r.linhas??[]).filter(a=>(a.tipo??'pokemon')==='pokemon')){
+        const x=avaliar({...a,__moeda:m});const chave=m+':'+a.id;const novo=!S.vistos.has(chave);S.vistos.add(chave);
+        const med=sMediana(x);sAnotar(x);
+        if(!novo||S.primeira||!(x.preco>0))continue;
+        const nome=(x.e?.name??x.pk.nome??'Pokémon');const nomeL=nome.toLowerCase();
+        const regra=S.regras.find(r=>r.moeda===m&&x.preco<=r.preco&&(!r.p5||Number(x.pk.potencia)===5)&&(nomeL===r.nome.toLowerCase()||String(x.pk.nome??'').toLowerCase()===r.nome.toLowerCase()));
+        const barato=$('snormal').checked&&med!=null&&x.preco<=med*(1-pct/100);
+        if(!regra&&!barato)continue;
+        const moedaTxt=m==='gold'?'coins':'gemas';
+        const porque=regra?`na sua lista (até ${N(regra.preco)})`:`${Math.round((1-x.preco/med)*100)}% abaixo do normal (≈${N(med)})`;
+        const texto=`${N(x.preco)} ${moedaTxt} · P${x.pk.potencia??'?'} · Nv ${x.pk.level??'?'} · ${porque}`;
+        const tit=`Sniper: ${nome}${x.pk.shiny?' ✨':''}`;
+        S.avisos.unshift(`${new Date().toLocaleTimeString('pt-BR')} — ${tit.slice(8)}: ${texto}`);S.avisos.length=Math.min(S.avisos.length,5);
+        gAvisarApp({t:'garimpo',anuncio:Number(a.id),titulo:tit,texto});
+      }
+    }
+    S.primeira=false;
+    $('sultimos').innerHTML=S.avisos.length?S.avisos.map(t=>`<div>🎯 ${esc(t)}</div>`).join(''):'Nada barato apareceu ainda.';
+    $('sstatus').textContent=`olhou às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+  }catch(e){$('sstatus').textContent='erro: '+(e.message??e)}
+  finally{S.rodando=false}
+}
+function sAplicar(){sGuardar();clearInterval(S.timer);S.timer=null;sEstado();
+  if($('sligado').checked){S.primeira=true;S.vistos.clear();$('sstatus').textContent='ligado: começando…';sOlhar();S.timer=setInterval(sOlhar,30000)}else $('sstatus').textContent='desligado'}
+sRestaurar();$('sligado').onchange=sAplicar;$('snormal').onchange=sGuardar;$('spct').addEventListener('change',sGuardar);
+$('sadd').onclick=()=>{const nome=$('snome').value.trim(),preco=Number(String($('spreco').value).replace(/[^0-9]/g,''));if(!nome||!(preco>0))return;
+  S.regras.push({nome,preco,moeda:$('smoeda').value,p5:$('sp5').checked});$('snome').value='';$('spreco').value='';sPintarRegras();sGuardar()};
+$('sregras').onclick=e=>{const d=e.target.closest('[data-sdel]');if(!d)return;e.preventDefault();S.regras.splice(Number(d.dataset.sdel),1);sPintarRegras();sGuardar()};
+if($('sligado').checked)sAplicar();
+
+sEstado();
+
 (async()=>{$('nick').value=localStorage.getItem('ti-mercado-nick')||(window.chrome?.webview?await nickDoApp():'');await buscar();if($('nick').value)analisar();})();
 </script><!--ti-ui-js-->
 <script>

@@ -266,6 +266,8 @@ public sealed class AppSettings
     public bool InterfaceIlha { get; set; }
     /// <summary>Desliga as microanimações da interface (não afeta o WebView2).</summary>
     public bool ReduzirAnimacoes { get; set; }
+    /// <summary>O garimpador P5 do Mercado PvP estava ligado: abre o Mercado escondido ao iniciar.</summary>
+    public bool GarimpadorAoIniciar { get; set; }
     /// <summary>Barra lateral com os nomes (false = só ícones).</summary>
     public bool MenuLateralAberto { get; set; }
     /// <summary>A barra lateral recolhida (só os ícones).</summary>

@@ -50,7 +50,7 @@ public sealed partial class BrowserSession
     public async Task<(string? Json, string? Erro)> ListarMercadoAsync(int pagina, string busca, bool soGemas, bool soShiny = false, string? filtrosJson = null)
     {
         var core = _core;
-        if (core is null) return (null, "A página do jogo desta conta não está aberta.");
+        if (core is null && _eco is null) return (null, "A página do jogo desta conta não está aberta.");
         await _mercadoLock.WaitAsync();
         try
         {
@@ -68,6 +68,13 @@ public sealed partial class BrowserSession
                     if (FiltrosDoMercado.Contains(k)) obj[k] = v?.DeepClone();
             obj["pagina"] = Math.Max(0, pagina);
             obj["especieId"] = 0;
+            // Modo leve: a mesma consulta pela conexão do app (sem página do jogo).
+            if (core is null)
+            {
+                if (_eco is not { } eco) return (null, "A conta não está conectada.");
+                var resp = await eco.ListarMercadoAsync(obj);
+                return resp is null ? (null, "O mercado não respondeu a tempo (modo leve).") : (resp, null);
+            }
             var pedido = obj.ToJsonString();
             var enviar = $$"""
                 (() => {

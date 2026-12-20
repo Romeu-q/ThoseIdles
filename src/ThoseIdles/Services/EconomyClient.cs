@@ -247,6 +247,12 @@ public sealed partial class EconomyClient : IAsyncDisposable
                         if (leu) AtualizarResumo();
                         await VerificarAutoCompraAsync();
                     }
+                    else if (welcomed && type == "market" && _mercadoEspera is { } esp)
+                    {
+                        // A resposta da vitrine do mercado pedida pelo app (garimpador / Mercado PvP no modo leve).
+                        var raw = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                        if (raw.Contains("\"aba\":\"vitrine\"", StringComparison.Ordinal)) esp.TrySetResult(raw);
+                    }
                     else if (type == "sessao.renovada")
                     {
                         if (ReadString(message, "token") is { Length: > 0 } token)
@@ -558,6 +564,29 @@ public sealed partial class EconomyClient : IAsyncDisposable
         if (_wsAtual is not { State: WebSocketState.Open } ws) return false;
         try { await SendAsync(ws, payload, CancellationToken.None); return true; }
         catch { return false; }
+    }
+
+    private TaskCompletionSource<string>? _mercadoEspera;
+    private readonly SemaphoreSlim _mercadoLock = new(1, 1);
+
+    /// <summary>
+    /// Lê uma página da vitrine do mercado pela conexão do modo leve (o mesmo pedido "market.listar" da tela do jogo).
+    /// Só leitura: nunca compra, vende nem anuncia. null = sem conexão ou sem resposta em 10 s.
+    /// </summary>
+    public async Task<string?> ListarMercadoAsync(System.Text.Json.Nodes.JsonObject pedido)
+    {
+        if (_wsAtual is not { State: WebSocketState.Open } ws) return null;
+        await _mercadoLock.WaitAsync();
+        try
+        {
+            var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _mercadoEspera = tcs;
+            await SendAsync(ws, pedido, CancellationToken.None);
+            var fim = await Task.WhenAny(tcs.Task, Task.Delay(10_000));
+            return fim == tcs.Task ? tcs.Task.Result : null;
+        }
+        catch { return null; }
+        finally { _mercadoEspera = null; _mercadoLock.Release(); }
     }
 
     // ---- trocas de hunt, Centro e Pokémon em campo: respeitam as travas do jogo ----
