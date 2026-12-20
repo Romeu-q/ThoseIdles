@@ -1036,7 +1036,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// "Atualizar agora": baixa, confere (SHA-256 + versão), troca o .exe e reabre o app.
     /// As contas fecham e reabrem logadas (o login fica nos perfis, não no .exe).
     /// </summary>
-    public ICommand UpdateNowCommand => _updateNow ??= new AsyncCommand(async () =>
+    public ICommand UpdateNowCommand => _updateNow ??= new AsyncCommand(AtualizarAgoraAsync);
+
+    private async Task AtualizarAgoraAsync()
     {
         if (_appUpdate is not { } r || _updating) return;
         // O próprio ThoseIdles baixa a versão nova, troca o .exe e reabre (sem Launcher).
@@ -1074,7 +1076,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _updating = false;
         }
-    });
+    }
     private ICommand? _updateNow;
 
     public ICommand DismissAppUpdateCommand => new RelayCommand(() =>
@@ -1180,6 +1182,30 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Notice = $"Tem versão nova: {r.Tag}. Clique em \"Atualizar agora\" na faixa verde.";
     });
     private ICommand? _checkNow;
+
+    /// <summary>Barra lateral → "Atualizar app": um clique procura a versão nova e, se tiver, já baixa e instala.</summary>
+    public ICommand AtualizarAppCommand => _atualizarApp ??= new AsyncCommand(async () =>
+    {
+        if (_updating) { Notice = "A atualização já está em andamento."; return; }
+        if (_appUpdate is null)
+        {
+            Notice = "Procurando atualização…";
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var r = await AppUpdateService.CheckAsync(cts.Token);
+            if (r is null)
+            {
+                Notice = $"O app já está atualizado (versão {AppUpdateService.Curta(AppUpdateService.CurrentVersion)}), ou não deu para consultar agora.";
+                return;
+            }
+            _settings.DismissedAppUpdate = null;
+            SaveSettings();
+            _appUpdate = r;
+            OnPropertyChanged(nameof(AppUpdateText));
+        }
+        Notice = $"Atualizando para {_appUpdate.Tag}…";
+        await AtualizarAgoraAsync();
+    });
+    private ICommand? _atualizarApp;
 
     public async Task CheckAppUpdateAsync()
     {

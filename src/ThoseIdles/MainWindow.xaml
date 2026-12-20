@@ -298,6 +298,9 @@
                     <Button Style="{StaticResource ItemLateral}" Command="{Binding ShowWelcomeCommand}" ToolTip="Como usar">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE897;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Como usar" Style="{StaticResource NomeLateral}" /></StackPanel>
                     </Button>
+                    <Button Style="{StaticResource ItemLateral}" Command="{Binding AtualizarAppCommand}" ToolTip="{Binding CurrentVersionText}" ToolTipService.InitialShowDelay="300">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Atualizar app" Style="{StaticResource NomeLateral}" /></StackPanel>
+                    </Button>
                     <Button Style="{StaticResource ItemLateral}" Command="{Binding ToggleSettingsCommand}" ToolTip="Configurações (Ctrl+,)" Tag="{Binding ShowSettings}">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource IconeLateral}" /><TextBlock Text="Configurações" Style="{StaticResource NomeLateral}" /></StackPanel>
                     </Button>

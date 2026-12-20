@@ -156,3 +156,8 @@ Rodar/ver a tela só no Windows.
 - Release v4.0.1: a nuvem não cria (403) e o PC (DESKTOP-6DRRH3F, pasta "Claude") segue "not_available" para cloud.
   Zip (exe + zsync) no branch órfão `arquivos-4.0.1` para o usuário baixar e anexar. `arquivos-4.0.0` pode ser apagado.
 - Para o Claude subir sozinho no futuro: o app Claude no PC precisa servir uma pasta que a nuvem aceite (atualizar o app; pasta fora de oculta/~).
+
+## 16. Botão "Atualizar app" (lançado na 4.0.2; zip no branch arquivos-4.0.2)
+- Barra lateral, logo acima de "Configurações" (ícone E896, dica = versão atual). `AtualizarAppCommand` (MainViewModel.cs):
+  procura a versão nova (AppUpdateService.CheckAsync) e, se houver, já baixa/instala/reabre (`AtualizarAgoraAsync`, o mesmo do
+  "Atualizar agora" da faixa, que virou método). Sem versão nova: avisa "já está atualizado".
