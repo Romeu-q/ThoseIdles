@@ -132,3 +132,5 @@ Rodar/ver a tela só no Windows.
 - Versão 4.0.0 (app + Launcher). Commit 6ef3a4d no branch `claude/v4-shadcn` (pushed). main atualizado (fast-forward) para dfd87bc.
 - `gh release create` é bloqueado nesta sessão (HTTP 403: releases não permitidas para este tipo de sessão).
   O .exe (self-contained single-file) e o .zsync foram enviados ao usuário para criar a release v4.0.0 manualmente.
+- O .exe (159 MB) não baixava pelo app: enviado ThoseIdles-4.0.0.zip (65 MB, exe + zsync) e também posto no branch órfão
+  `arquivos-4.0.0` (só o zip). Depois de criar a release, dá pra apagar esse branch. O zip local não é commitado no main.
