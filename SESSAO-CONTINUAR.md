@@ -127,3 +127,8 @@ Rodar/ver a tela só no Windows.
 - `BrowserSession.ResetarSessao()` cria contador novo (total do dia e drops da Outland guardados ficam).
 - `MainViewModel.ResetarSessaoCommand` (confirmação) + botão "↺ Resetar sessão" no cabeçalho do Painel (MainWindow.xaml, ModoRamTela).
 - `IrParaPainelCommand` agora põe todas as contas abertas no modo leve (EnterEconomyAsync), sem perder os números.
+
+## 13. Lançamento 4.0.0
+- Versão 4.0.0 (app + Launcher). Commit 6ef3a4d no branch `claude/v4-shadcn` (pushed). main NÃO foi atualizado.
+- `gh release create` é bloqueado nesta sessão (HTTP 403: releases não permitidas para este tipo de sessão).
+  O .exe (self-contained single-file) e o .zsync foram enviados ao usuário para criar a release v4.0.0 manualmente.
