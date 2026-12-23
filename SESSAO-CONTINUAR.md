@@ -208,3 +208,9 @@ Rodar/ver a tela só no Windows.
   também ignora o chat. Testado com páginas falsas (Kick 1h/3h e Twitch 10h): clicou o cartão certo e confirmou.
 - Página de erro (chrome-error://, internet caiu): LerPontosAsync agora reabre a live (no máx. a cada 2 min; `ErroDeRedeEm`).
 - Lançado como 4.1.2 (arquivos na branch arquivos-4.1.2; release criada pelo usuário com gh).
+
+## 21. Shinies vistos no Painel + README novo (4.1.3)
+- Cartão da conta (CartaoRam): "Shinies vistos" e "Capturados" separados. O contador já existia (aparição shiny, mesma regra do
+  `sessao-hunt.mjs` do jogo); faltava mostrar. Chance base 1/24.000: 0 na sessão é normal.
+- README refeito; detalhes técnicos em `docs/`. Telas de `docs/img` usam contas fictícias.
+- `tools/zsync_manifest.mjs`: mesmo formato do .py, para PCs sem Python.

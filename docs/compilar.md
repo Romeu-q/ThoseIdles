@@ -73,7 +73,7 @@ Trabalho e no Menu Iniciar, registra o desinstalador em "Aplicativos Instalados"
 versões, baixa apenas o novo `ThoseIdlesLauncher.exe` da Release com barra de progresso.
 
 **Atualização por diferença:** cada Release leva o `ThoseIdles.exe` e o `ThoseIdles.exe.zsync`, gerado por
-`tools/zsync_manifest.py`. Com ele, o app baixa só os blocos que mudaram.
+`tools/zsync_manifest.py` (ou `node tools/zsync_manifest.mjs`, sem Python). Com ele, o app baixa só os blocos que mudaram.
 
 **Ferramenta de benchmark:**
 
