@@ -609,10 +609,14 @@ public sealed class AccountViewModel : ObservableObject
     {
         get
         {
-            var st = Session.Stats;
-            return st.ShiniesVistos == 0 ? "0 shiny" : $"{st.ShiniesCapturados}/{st.ShiniesVistos} shiny";
+            return $"{ShiniesVistosTexto} · {ShiniesCapturadosTexto}";
         }
     }
+    /// <summary>Os shinies que a conta VIU na sessão (a bola revela), capturados ou não.</summary>
+    public string ShiniesVistosTexto => Session.Stats.ShiniesVistos is var n && n == 1 ? "1 shiny visto" : $"{n} shiny vistos";
+    public string ShiniesVistosNumero => Session.Stats.ShiniesVistos.ToString();
+    public string ShiniesCapturadosNumero => Session.Stats.ShiniesCapturados.ToString();
+    public string ShiniesCapturadosTexto => Session.Stats.ShiniesCapturados is var n && n == 1 ? "1 capturado" : $"{n} capturados";
     public string CapturasTexto => $"{Session.Stats.Capturas} capt.";
     public string SessaoTexto => Session.IsRunning ? SummaryBuilder.Duracao(DateTime.UtcNow - Session.Stats.Inicio) : "";
     /// <summary>Uma linha para a pílula e a ilha: "Nv 245 · 1,2M XP/h".</summary>
@@ -846,7 +850,7 @@ public sealed class AccountViewModel : ObservableObject
             XpHora = OuroHora = AbatesHora = 0;
         }
         foreach (var n in new[] { nameof(XpHoraTexto), nameof(OuroHoraTexto), nameof(AbatesHoraTexto), nameof(NivelTexto), nameof(NivelNumero), nameof(HuntTexto),
-                     nameof(AtivoTexto), nameof(OuroTexto), nameof(Vip), nameof(ShiniesTexto), nameof(CapturasTexto), nameof(SessaoTexto),
+                     nameof(AtivoTexto), nameof(OuroTexto), nameof(Vip), nameof(ShiniesTexto), nameof(ShiniesVistosTexto), nameof(ShiniesCapturadosTexto), nameof(ShiniesVistosNumero), nameof(ShiniesCapturadosNumero), nameof(CapturasTexto), nameof(SessaoTexto),
                      nameof(LinhaCurta), nameof(Estado), nameof(TemProgresso), nameof(ProgressoNivelValor), nameof(ProgressoNivelTexto), nameof(ProgressoPct),
                      nameof(TemPokemonProgresso), nameof(PokemonProgressoValor), nameof(PokemonPct), nameof(PokemonNivelTexto), nameof(PokemonProgressoTexto) })
             OnPropertyChanged(n);

@@ -51,8 +51,8 @@ public sealed partial class MainViewModel
         TotalOuroHoraTexto = abertas.Count == 0 ? "—" : SummaryBuilder.Curto(ouro);
         TotalAbatesHoraTexto = abertas.Count == 0 ? "—" : SummaryBuilder.Curto(abates);
         int sv = contas.Sum(a => a.Session.Stats.ShiniesVistos), sc = contas.Sum(a => a.Session.Stats.ShiniesCapturados);
-        ShiniesSessaoTexto = sc.ToString();
-        ShiniesSessaoDetalhe = sv == 0 ? "nenhum visto nesta sessão" : $"{sc} capturados de {sv} vistos";
+        ShiniesSessaoTexto = sv.ToString();
+        ShiniesSessaoDetalhe = sv == 0 ? "nenhum visto nesta sessão" : sc == 1 ? "1 capturado" : $"{sc} capturados";
         RamTotalTexto = UltimaRam > 0 ? MemoryMonitor.Format(UltimaRam) : "—";
         CpuTexto = $"CPU {CpuPercent:0}%";
         var con = abertas.Count(a => a.Estado == "jogando" || a.Estado == "leve");

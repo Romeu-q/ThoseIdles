@@ -145,12 +145,12 @@
                 </ItemsControl>
             </StackPanel>
             <TextBlock Margin="2,8,0,0" FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap">
-                <Run Text="{Binding AbatesHoraTexto, Mode=OneWay}" /><Run Text=" abates/h · " /><Run Text="{Binding CapturasTexto, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ShiniesTexto, Mode=OneWay}" Foreground="{StaticResource AccentGold}" /><Run Text=" · saldo " /><Run Text="{Binding OuroTexto, Mode=OneWay}" /><Run Text="{Binding RamRodape, Mode=OneWay}" />
+                <Run Text="{Binding AbatesHoraTexto, Mode=OneWay}" /><Run Text=" abates/h · " /><Run Text="{Binding CapturasTexto, Mode=OneWay}" /><Run Text=" · " /><Run Text="saldo " /><Run Text="{Binding OuroTexto, Mode=OneWay}" /><Run Text="{Binding RamRodape, Mode=OneWay}" />
             </TextBlock>
 
             <!-- O que a sessão rendeu -->
             <Border Margin="0,12,0,0" Background="{StaticResource Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
-                <UniformGrid Columns="4">
+                <UniformGrid Columns="3">
                     <StackPanel ToolTip="Ouro ganho nesta sessão (abates + venda das capturas)">
                         <TextBlock Style="{StaticResource Rotulo}" Text="Ouro ganho" />
                         <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentGold}" Text="{Binding OuroSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
@@ -163,9 +163,17 @@
                         <TextBlock Style="{StaticResource Rotulo}" Text="XP" />
                         <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Text="{Binding XpSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
                     </StackPanel>
-                    <StackPanel ToolTip="Abates nesta sessão">
+                    <StackPanel Margin="0,8,0,0" ToolTip="Abates nesta sessão">
                         <TextBlock Style="{StaticResource Rotulo}" Text="Abates" />
                         <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Text="{Binding AbatesSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" local:Transicoes.Contar="True" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <StackPanel Margin="0,8,0,0" ToolTip="Shinies que apareceram nesta sessão, capturados ou não. A bola é que revela o shiny: conta quando ela é jogada.">
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Shinies vistos" />
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentGold}" Text="{Binding ShiniesVistosNumero, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <StackPanel Margin="0,8,0,0" ToolTip="Shinies capturados nesta sessão">
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Capturados" />
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentGold}" Text="{Binding ShiniesCapturadosNumero, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" />
                     </StackPanel>
                 </UniformGrid>
             </Border>

@@ -145,7 +145,7 @@
                             </StackPanel>
                         </Border>
                     </Grid>
-                    <TextBlock Margin="2,8,0,0" FontSize="11" Foreground="{StaticResource TextMuted}">
+                    <TextBlock Margin="2,8,0,0" FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap">
                         <Run Text="{Binding AbatesHoraTexto, Mode=OneWay}" /><Run Text=" abates/h · " /><Run Text="{Binding CapturasTexto, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ShiniesTexto, Mode=OneWay}" Foreground="{StaticResource AccentGold}" /><Run Text=" · ouro " /><Run Text="{Binding OuroTexto, Mode=OneWay}" /><Run Text=" · RAM " /><Run Text="{Binding MemoryText, Mode=OneWay}" />
                     </TextBlock>
 

@@ -104,7 +104,7 @@ public partial class EconomyGameView : UserControl
             if (g.Ativo is { } atp && ProjecaoNivel.Calcular(atp, st.XpPokemonPorHora(), g.BonusAtivos()) is { ProximoEm: { } prox })
                 partes.Add($"{atp.Nome} Nv {atp.Level + 1:N0} em ~{SummaryBuilder.Prazo(prox)}");
         }
-        partes.Add($"{st.Capturas} capturas · ✨ {st.ShiniesVistos}/{st.ShiniesCapturados}");
+        partes.Add($"{st.Capturas} capturas · ✨ {st.ShiniesVistos} vistos / {st.ShiniesCapturados} capturados");
         Detalhe.Text = string.Join("  ·  ", partes);
 
         if (_avisoAte > DateTime.UtcNow) { Aviso.Text = _avisoTexto; Aviso.Visibility = Visibility.Visible; }

@@ -101,7 +101,7 @@
                     </Border>
                     <Border Style="{StaticResource Cartao}" Margin="6">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Rotulo}" Text="Shinies na sessão" />
+                            <TextBlock Style="{StaticResource Rotulo}" Text="Shinies vistos na sessão" />
                             <TextBlock Style="{StaticResource Valor}" Text="{Binding ShiniesSessaoTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" />
                             <TextBlock Text="{Binding ShiniesSessaoDetalhe}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,14,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
@@ -160,7 +160,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" MinWidth="120" /><ColumnDefinition Width="110" /><ColumnDefinition Width="64" />
                                     <ColumnDefinition Width="1.2*" /><ColumnDefinition Width="72" /><ColumnDefinition Width="72" />
-                                    <ColumnDefinition Width="72" /><ColumnDefinition Width="64" /><ColumnDefinition Width="72" /><ColumnDefinition Width="76" />
+                                    <ColumnDefinition Width="72" /><ColumnDefinition Width="104" /><ColumnDefinition Width="72" /><ColumnDefinition Width="76" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Style="{StaticResource Cab}" Text="CONTA" />
                                 <TextBlock Grid.Column="1" Style="{StaticResource Cab}" Text="ESTADO" />
@@ -181,7 +181,7 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" MinWidth="120" /><ColumnDefinition Width="110" /><ColumnDefinition Width="64" />
                                                     <ColumnDefinition Width="1.2*" /><ColumnDefinition Width="72" /><ColumnDefinition Width="72" />
-                                                    <ColumnDefinition Width="72" /><ColumnDefinition Width="64" /><ColumnDefinition Width="72" /><ColumnDefinition Width="76" />
+                                                    <ColumnDefinition Width="72" /><ColumnDefinition Width="104" /><ColumnDefinition Width="72" /><ColumnDefinition Width="76" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Border Width="4" Height="22" CornerRadius="2" Background="{Binding CorConta}" Margin="0,0,10,0" />
@@ -209,7 +209,10 @@
                                                 <TextBlock Grid.Column="4" Style="{StaticResource CelNum}" Text="{Binding XpHoraTexto}" />
                                                 <TextBlock Grid.Column="5" Style="{StaticResource CelNum}" Text="{Binding OuroHoraTexto}" />
                                                 <TextBlock Grid.Column="6" Style="{StaticResource CelNum}" Text="{Binding AbatesHoraTexto}" />
-                                                <TextBlock Grid.Column="7" Style="{StaticResource CelNum}" Text="{Binding ShiniesTexto}" ToolTip="capturados / vistos nesta sessão" />
+                                                <StackPanel Grid.Column="7" VerticalAlignment="Center" ToolTip="Nesta sessão. O shiny conta como visto quando a bola é jogada nele (é ela que o revela).">
+                                                    <TextBlock Style="{StaticResource CelNum}" Text="{Binding ShiniesVistosTexto}" />
+                                                    <TextBlock Style="{StaticResource CelNum}" Text="{Binding ShiniesCapturadosTexto}" FontSize="11" Foreground="{StaticResource TextSecondary}" />
+                                                </StackPanel>
                                                 <TextBlock Grid.Column="8" Style="{StaticResource CelNum}" Text="{Binding MemoryText}" />
                                                 <Button Grid.Column="9" Style="{StaticResource BarButton}" HorizontalAlignment="Right" Padding="10,2" FontSize="11.5" Content="Abrir"
                                                         Command="{Binding DataContext.MostrarContaCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Slot}"

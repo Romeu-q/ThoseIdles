@@ -37,7 +37,7 @@ public sealed class ResumoPainel : UserControl
         nums.Children.Add(Numero("Contas", abertas.Count.ToString(), $"de {vm.VisibleAccounts} abertas", Verde));
         nums.Children.Add(Numero("Twitch", tw.Count.ToString(), $"lives · {tw.Sum(l => l.Pontos ?? 0):N0} pts", Twitch));
         nums.Children.Add(Numero("Kick", kk.Count.ToString(), $"lives · {kk.Sum(l => l.Pontos ?? 0):N0} pts", Kick));
-        nums.Children.Add(Numero("Shinies", snap.Totais.Shiny, "nesta sessão", CartaoConta.Tk("AccentGold", "#EAB65D")));
+        nums.Children.Add(Numero("Shinies", snap.Totais.Shiny, "vistos / capturados", CartaoConta.Tk("AccentGold", "#EAB65D")));
         nums.Children.Add(Numero("Avisos", snap.Alertas.Count.ToString(), snap.Alertas.Count == 0 ? "tudo certo" : "veja abaixo", snap.Alertas.Count == 0 ? MaisFraco : CartaoConta.Tk("Danger", "#F16F75")));
         topo.Children.Add(nums);
         raiz.Children.Add(Caixa(topo, new Thickness(24, 22, 24, 22), Card));

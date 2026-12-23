@@ -314,6 +314,7 @@ public sealed class EconomySessionStats
                             && pk.TryGetProperty("shiny", out var s) && s.ValueKind == JsonValueKind.True)
                         {
                             ShiniesCapturados++;
+                            if (ShiniesVistos < ShiniesCapturados) ShiniesVistos = ShiniesCapturados; // quem foi capturado foi visto (a bola pode ter vindo antes de conectar)
                             var nome = Str(pk, "nome") ?? "?";
                             var nivel = Num(pk, "level");
                             UltimosShinies.Insert(0, $"{nome}{(nivel is { } nv ? $" Nv {nv}" : "")} ({DateTime.Now:HH:mm})");

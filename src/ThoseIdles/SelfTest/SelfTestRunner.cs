@@ -1397,7 +1397,7 @@ public sealed class SelfTestRunner
             var core = s.Core!;
             // O servidor manda o estado da conta e a caça; o script do app repassa uma cópia e o app soma.
             const string welcome = """{"t":"welcome","hunts":[{"slug":"pidgey","nome":"Pidgey","nivel":1,"regiao":"kanto"},{"slug":"ancient_dragonite","nome":"Ancient Dragonite","nivel":150,"regiao":"outland"}],"catalogoBolas":[{"id":1,"nome":"Poké Ball"}],"estado":{"cheio":true,"nick":"conta1","level":1284,"huntSlug":"pidgey","activeId":7,"balls":{"1":50},"pokemons":[{"id":7,"nome":"Charizard","level":900,"slot":0,"potencia":4,"speciesId":6}]}}""";
-            const string batalha = """{"t":"batalha","ev":[{"k":"spawn"},{"k":"morte","quem":"selvagem","nome":"Pidgey","xpTreinador":1000,"ouro":500},{"k":"morte","quem":"selvagem","nome":"Pidgey","xpTreinador":1000,"ouro":500},{"k":"morte","quem":"selvagem","nome":"Pidgey","xpTreinador":1000,"ouro":500},{"k":"bola","ballId":1,"shiny":true,"sucesso":false},{"k":"bola","ballId":1,"shiny":true,"sucesso":true},{"k":"capturado","pokemon":{"nome":"Pidgey","level":50,"shiny":true,"speciesId":16,"potencia":1,"quality":1.2}}]}""";
+            const string batalha = """{"t":"batalha","ev":[{"k":"spawn"},{"k":"morte","quem":"selvagem","nome":"Pidgey","xpTreinador":1000,"ouro":500},{"k":"morte","quem":"selvagem","nome":"Pidgey","xpTreinador":1000,"ouro":500},{"k":"morte","quem":"selvagem","nome":"Pidgey","xpTreinador":1000,"ouro":500},{"k":"bola","ballId":1,"shiny":true,"sucesso":false},{"k":"bola","ballId":1,"shiny":true,"sucesso":true},{"k":"capturado","pokemon":{"nome":"Pidgey","level":50,"shiny":true,"speciesId":16,"potencia":1,"quality":1.2}},{"k":"spawn"},{"k":"bola","ballId":1,"shiny":true,"sucesso":false,"nome":"Pidgey"},{"k":"fugiu","nome":"Pidgey","level":50}]}""";
             foreach (var msg in new[] { welcome, batalha })
                 await core.ExecuteScriptAsync($"window.__ws.send(JSON.stringify({{ t: 'teste.eco', msg: {msg} }}))");
             var chegou = await WaitUntil(() => s.Stats.Abates == 3 && s.Game.Recebeu, TimeSpan.FromSeconds(10));
@@ -1425,6 +1425,8 @@ public sealed class SelfTestRunner
                 await _window.Dispatcher.InvokeAsync(() => ThoseIdles.Views.Tema.Aplicar(false));
                 LoggingService.Log.Info($"[autoteste] modo escuro trocou na hora: {aoVivo}");
             }
+            // O cartão do Painel mostra os shinies VISTOS da conta, e não só os capturados (um foi capturado, o outro escapou).
+            var painelShiny = await _window.Dispatcher.InvokeAsync(() => vm.Accounts.First(a => a.Slot == 1) is var c1 ? $"{c1.ShiniesVistosNumero}/{c1.ShiniesCapturadosNumero}" : "");
             var linha = snap.Linhas.FirstOrDefault(l => l.Slot == 1);
             var hoje = DailyTotals.Instance.Da(1);
             // Depois a conta vai caçar na OUTLAND: o resumo mostra a área e conta a conta no cartão.
@@ -1460,13 +1462,13 @@ public sealed class SelfTestRunner
 
             var ok = chegou && gradeVisivelAntes && gradeSumiu && gradeVolta && dropsOk && dropsDepois && outlandOk && cartaoOk && linha is not null
                      && linha.Hunt == "Pidgey" && linha.Status.StartsWith("Caçando") && linha.Status.Contains("Charizard")
-                     && linha.Capturas == "1" && linha.Shiny == "1 / 1" && linha.OuroHNum > 0 && linha.XpHNum > 0
-                     && snap.Totais.Capturas == "1" && snap.Totais.Shiny == "1 / 1"
-                     && hoje.Abates == 3 && hoje.Ouro == 1500 && hoje.Xp == 3000 && hoje.Capturas == 1 && hoje.ShiniesVistos == 1 && hoje.ShiniesCapturados == 1
-                     && snap.Shinies.Count == 1 && snap.Shinies[0].Capturado && snap.Capturas.Count == 1;
+                     && linha.Capturas == "1" && linha.Shiny == "2 / 1" && linha.OuroHNum > 0 && linha.XpHNum > 0
+                     && snap.Totais.Capturas == "1" && snap.Totais.Shiny == "2 / 1"
+                     && hoje.Abates == 3 && hoje.Ouro == 1500 && hoje.Xp == 3000 && hoje.Capturas == 1 && hoje.ShiniesVistos == 2 && hoje.ShiniesCapturados == 1
+                     && snap.Shinies.Count == 2 && snap.Shinies.Count(x => x.Capturado) == 1 && painelShiny == "2/1" && snap.Capturas.Count == 1;
             return ok
                 ? Pass($"conta 1 (página aberta): {linha!.Hunt}, {linha.Status}; 3 abates → {linha.OuroH} ouro/h e {linha.XpH} XP/h; 1 captura e shiny {linha.Shiny} (2 bolas no mesmo shiny contam UMA aparição); cartão da conta com {cartao2!.Nivel}, Pokémon, pokébolas e drops raros; depois na Outland: área “{linha2!.Area}” e os drops “{drop!.Itens}”; total de hoje: {hoje.Abates} abates, {hoje.Ouro} ouro, {hoje.Xp} XP")
-                : Fail($"chegou={chegou} aba(grade antes={gradeVisivelAntes}, sumiu={gradeSumiu}, volta={gradeVolta}) cartao={cartaoOk} drops={dropsOk}({drop?.Itens}) depois={dropsDepois} outland={outlandOk} (área1={linha?.Area}, área2={linha2?.Area}, cartão={snap2.Totais.Outland}) linha={linha} totais={snap.Totais} hoje=({hoje.Abates},{hoje.Ouro},{hoje.Xp},{hoje.Capturas},{hoje.ShiniesVistos}/{hoje.ShiniesCapturados}) shinies={snap.Shinies.Count}");
+                : Fail($"chegou={chegou} aba(grade antes={gradeVisivelAntes}, sumiu={gradeSumiu}, volta={gradeVolta}) cartao={cartaoOk} drops={dropsOk}({drop?.Itens}) depois={dropsDepois} outland={outlandOk} (área1={linha?.Area}, área2={linha2?.Area}, cartão={snap2.Totais.Outland}) linha={linha} totais={snap.Totais} hoje=({hoje.Abates},{hoje.Ouro},{hoje.Xp},{hoje.Capturas},{hoje.ShiniesVistos}/{hoje.ShiniesCapturados}) shinies={snap.Shinies.Count} painel={painelShiny}");
         });
     }
 
