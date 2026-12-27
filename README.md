@@ -59,7 +59,7 @@ caçar, trocar o time e mexer no Depot por ali mesmo.
 | | |
 |---|---|
 | **Lives e metas** | Twitch e Kick em segundo plano, juntando pontos para os bônus do jogo |
-| **Mercado PvP** | Garimpador P5 e Sniper de preço, que **avisam** e nunca compram |
+| **Mercado PvP** | Consulta das ofertas com os filtros do RMT e o Poder PvP de cada Pokémon; não compra nem vigia nada |
 | **Montador PvP** | Time, fraquezas e posição sugerida; puxa os times de um jogador pelo nick |
 | **Objetivos** | Diárias e semanais, que voltam sozinhas na virada |
 | **Avisos no Discord** | Alertas por webhook, se você configurar |
@@ -89,20 +89,29 @@ caçar, trocar o time e mexer no Depot por ali mesmo.
 
 ## Automações
 
-O ThoseIdles **faz ações no jogo por você**. Tudo pode ser ligado ou desligado nas Configurações.
+> [!WARNING]
+> Desde 27/12/2026, os [Termos do PokeIdle](https://pokeidle.io/terms.mjs) (seção 5) **proíbem automação de fora do jogo**, com
+> suspensão de 48 horas até banimento permanente. No mesmo período, uma mensagem fixada pela equipe no chat do jogo disse que
+> automações de /hunt, troca de hunt e resgates na Twitch/Kick **ainda são permitidas**, e que RMT, PvP, Torre e tudo que
+> prejudique outros jogadores **não são**. O texto dos Termos continua mais rígido que o chat, e isso pode mudar.
 
-| Automação | De fábrica | Observação |
+O ThoseIdles **pode fazer ações no jogo por você**. As ações dentro do jogo vêm **desligadas** numa instalação nova; você escolhe o que ligar.
+
+| Automação | De fábrica | O que a equipe disse no chat |
 |---|:---:|---|
-| Ir para a melhor hunt de XP | ligada | |
-| Pegar o prêmio diário do passe de batalha | ligada | |
-| Comprar bolas, poções e revives | ligada | gasta o ouro do jogo |
-| Usar o maior tier liberado da Outland | ligada | |
-| Ultra economia | ligada | conta fora da tela entra em modo econômico após 2 min |
-| Extensão [/hunt for PokeIdle](docs/guia.md#extensão-hunt-for-pokeidle) | ligada | feita por terceiros, baixada da loja do Chrome |
-| Extensão [Rotom Sniper](docs/guia.md#rotom-sniper-sniper-do-mercado) | ligada | feita por terceiros; **compra sozinha** no Mercado conforme as regras que você criar |
-| Coletar o baú de pontos da Twitch | com a live aberta | |
-| Resgatar bônus da Twitch e da Kick por meta | desligada | pode contrariar os termos da Twitch e da Kick |
-| Bot do Top Catch | desligada | |
+| Ir para a melhor hunt de XP | desligada | permitida (troca de hunt) |
+| Pegar o prêmio diário do passe de batalha | desligada | não citado |
+| Comprar bolas, poções e revives | desligada | não citado; gasta o ouro do jogo |
+| Usar o maior tier liberado da Outland | desligada | não citado |
+| Ultra economia | ligada | não citado; conta fora da tela entra em modo econômico após 2 min |
+| Extensão [/hunt for PokeIdle](docs/guia.md#extensão-hunt-for-pokeidle) | desligada | permitida (/hunt); feita por terceiros, baixada da loja do Chrome |
+| Coletar o baú de pontos da Twitch | com a live aberta | não citado |
+| Resgatar bônus da Twitch e da Kick por meta | desligada | permitido no jogo; pode contrariar os termos da Twitch e da Kick |
+| Bot do Top Catch | desligada | não citado na mensagem fixada |
+
+A Rotom Sniper, o Garimpador P5 e o Sniper de preço **saíram na 4.1.4**, porque automatizam o Mercado (RMT).
+
+Quando o jogo pede a **verificação de humano**, o app para as automações daquela conta, abre a página do jogo e avisa. Quem responde é você.
 
 O uso é por sua conta e risco. Confira as regras do jogo e das plataformas antes de ligar cada uma.
 

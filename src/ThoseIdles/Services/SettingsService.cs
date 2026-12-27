@@ -64,9 +64,9 @@ public sealed class AccountSettings
     public string? RotomExtensionFolder { get; set; }
 
     /// <summary>Compra automaticamente no Market NPC (em ouro) pokébolas, poções e revives quando o estoque estiver acabando.</summary>
-    public bool AutoBuyBalls { get; set; } = true;
-    public bool AutoBuyPotions { get; set; } = true;
-    public bool AutoBuyRevives { get; set; } = true;
+    public bool AutoBuyBalls { get; set; }
+    public bool AutoBuyPotions { get; set; }
+    public bool AutoBuyRevives { get; set; }
 
     /// <summary>Quando uma pokébola marcada tiver menos que isso na bolsa, compra <see cref="AutoBuyBallsQty"/>.</summary>
     public int AutoBuyBallsMin { get; set; } = 100;
@@ -83,7 +83,7 @@ public sealed class AccountSettings
     public List<int> AutoBuyDisabledIds { get; set; } = new();
 
     /// <summary>Seleciona automaticamente o maior tier da Outland liberado pelo nível do treinador.</summary>
-    public bool AutoOutlandTier { get; set; } = true;
+    public bool AutoOutlandTier { get; set; }
 
     [JsonIgnore]
     public string ProfileName => ProfileManager.ProfileNameForSlot(Slot);
@@ -197,8 +197,8 @@ public sealed class AppSettings
     public bool UltraEconomy { get; set; } = true;
 
     /// <summary>Ir sozinho para a melhor hunt de XP quando ela mudar.</summary>
-    public bool AutoMelhorHunt { get; set; } = true;
-    public bool AutoPasse { get; set; } = true;
+    public bool AutoMelhorHunt { get; set; }
+    public bool AutoPasse { get; set; }
 
     /// <summary>Webhook do Discord para os avisos (vazio = desligado).</summary>
     public string DiscordWebhook { get; set; } = "";
@@ -234,14 +234,11 @@ public sealed class AppSettings
     /// <summary>Botão "Exportar TXT" na página Shinies do jogo (espécie, potência, qualidade, IVs, valor no RMT).</summary>
     public bool EnableShinyExport { get; set; } = true;
 
-    /// <summary>Botão "🎯 Sniper" no perfil do jogo (compra automática por regras). Desligado por padrão.</summary>
-    public bool EnableSniper { get; set; }
-
     /// <summary>
-    /// Já ligou a /hunt e a Rotom Sniper por padrão (uma vez só). Depois disso, se o usuário desligar
-    /// alguma, o app respeita e não liga de novo.
+    /// Já aplicou as regras do jogo de 27/12/2026: desliga uma vez a auto-compra, o passe e o tier da Outland, que os Termos
+    /// proíbem e a equipe não liberou. A troca de hunt, a /hunt e o Top Catch ficam como o usuário deixou (liberadas pela equipe no chat).
     /// </summary>
-    public bool ExtensoesPorPadrao { get; set; }
+    public bool Regras20261227 { get; set; }
 
     /// <summary>O usuário já fechou o "como usar" do topo.</summary>
     public bool WelcomeDismissed { get; set; }
@@ -266,8 +263,6 @@ public sealed class AppSettings
     public bool InterfaceIlha { get; set; }
     /// <summary>Desliga as microanimações da interface (não afeta o WebView2).</summary>
     public bool ReduzirAnimacoes { get; set; }
-    /// <summary>O garimpador P5 do Mercado PvP estava ligado: abre o Mercado escondido ao iniciar.</summary>
-    public bool GarimpadorAoIniciar { get; set; }
     /// <summary>Barra lateral com os nomes (false = só ícones).</summary>
     public bool MenuLateralAberto { get; set; }
     /// <summary>A barra lateral recolhida (só os ícones).</summary>

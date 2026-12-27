@@ -112,6 +112,7 @@ public sealed partial class BrowserSession
         var eco = new EconomyClient(Slot, endpoint, $"{start.Scheme}://{start.Authority}", userAgent, session) { Account = Account };
         eco.StateChanged += OnEconomyStateChanged;
         eco.TokenRenewed += OnEconomyTokenRenewed;
+        eco.VerificacaoPedida += OnVerificacaoPedida;
         eco.Stats = _pageStats; // o mesmo contador da página: entrar no modo leve não zera a sessão
         _eco = eco;
         LigarStats();
@@ -129,6 +130,7 @@ public sealed partial class BrowserSession
         _eco = null;
         eco.StateChanged -= OnEconomyStateChanged;
         eco.TokenRenewed -= OnEconomyTokenRenewed;
+        eco.VerificacaoPedida -= OnVerificacaoPedida;
         await eco.StopAsync();
         OnPropertyChanged(nameof(IsEconomy));
         OnPropertyChanged(nameof(IsRunning));

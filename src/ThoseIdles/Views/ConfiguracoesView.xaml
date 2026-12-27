@@ -55,12 +55,12 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Text="Automático" />
+                                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" HorizontalAlignment="Left" Margin="0,0,0,6"
+                                           Text="Os Termos do jogo (27/12/2026) proíbem automação de fora. No chat, a equipe liberou /hunt, troca de hunt e resgates na Twitch/Kick; RMT, PvP e Torre não. O que não foi citado vem desligado. Isso pode mudar: confira antes de ligar." />
                                 <CheckBox Content="Ir sozinho para a melhor hunt" IsChecked="{Binding AutoMelhorHunt}"
                                           Tag="Quando a melhor hunt de XP mudar (ranking da aba Caçar), a conta vai para ela, tentando a cada minuto até chegar." />
                                 <CheckBox Content="Pegar o passe sozinho" IsChecked="{Binding AutoPasse}"
-                                          Tag="Pega o prêmio do dia do passe de batalha de cada conta aberta (a partir do Nv 10), ao conectar e a cada 3 h." />
-                                <CheckBox Content="Rotom Sniper (sniper do Mercado, extensão oficial)" IsChecked="{Binding EnableSniper}"
-                                          Tag="Baixa a extensão &quot;Rotom Sniper - Assistente PokéIdle&quot; da loja do Google e carrega em cada conta. Ela compra sozinha no Mercado pelas regras que você configurar: use por sua conta e risco." />
+                                          Tag="Pega o prêmio do dia do passe de batalha de cada conta aberta (a partir do Nv 10), ao conectar e a cada 3 h. Não citado na liberação da equipe: risco seu." />
                                 <CheckBox Content="Extensão /hunt (guia de hunts no jogo)" IsChecked="{Binding EnableHuntExtension}"
                                           Tag="Reabre as contas abertas (continuam logadas). A lupa em cada conta liga/desliga só nela." />
                                 <TextBlock Text="{Binding HuntStatusText}" Style="{StaticResource Hint}" Margin="0,0,0,4" />

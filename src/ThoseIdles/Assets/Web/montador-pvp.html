@@ -185,7 +185,9 @@ async function especie(chave){ // chave: id nacional ou nome
  if(cache[k])return cache[k];
  try{const j=await (await fetch('https://pokeapi.co/api/v2/pokemon/'+k)).json();const b=Object.fromEntries(j.stats.map(x=>[x.stat.name,x.base_stat]));
   return cache[k]={id:j.id,nome:j.name.replace(/^./,c=>c.toUpperCase()),tipos:j.types.map(t=>t.type.name),b}}catch{return cache[k]=null}}
-function alcance(b){const f=b['special-attack']-Math.max(b.attack,b.hp);return f<=0?1:f<25?2:f<50?3:4}
+// Alcance: a tabela que o jogo define por espécie (alcances-pvp.mjs) manda; quem não está nela segue a conta dos atributos.
+let ALC_DEF=null;import('/jogo/shared/alcances-pvp.mjs').then(m=>{ALC_DEF=m.ALCANCE_DEFINIDO;desenha()}).catch(()=>{});
+function alcance(p){const def=ALC_DEF?.get(Number(p.pid))??ALC_DEF?.get(Number(p.id));if(def)return def;const b=p.b;const f=b['special-attack']-Math.max(b.attack,b.hp);return f<=0?1:f<25?2:f<50?3:4}
 const ALC=['','🗡️','2🏹','3🏹','4🏹'];
 let time=[],inimigo=[],inimigoDono='';
 async function add(chave,extra={}){if(time.length>=5)return alert('Time cheio (5).');const e=await especie(chave);if(!e)return alert('Não achei: '+chave);time.push({...e,...extra});desenha()}
@@ -195,7 +197,7 @@ function buscar(){const q=busca.value.toLowerCase().trim();const r=document.getE
 const chip=t=>`<span class="chip" style="background:${COR[t]}">${PT[t]}</span>`;
 function desenha(){
  document.getElementById('time').innerHTML=Array.from({length:5},(_,i)=>{const p=time[i];if(!p)return '<div class="slot" style="opacity:.4;display:flex;align-items:center;justify-content:center">vazio</div>';
-  return `<div class="slot"><span class="x" onclick="rem(${i})">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.nome}</div><label class="mini" style="cursor:pointer"><input type="checkbox" ${p.shiny?'checked':''} onchange="time[${i}].shiny=this.checked;desenha()"> ✨ shiny</label> <label class="mini">Nv <input type="number" value="${p.nivel||100}" min="1" style="width:52px" onchange="time[${i}].nivel=+this.value;desenha()"></label>${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
+  return `<div class="slot"><span class="x" onclick="rem(${i})">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.nome}</div><label class="mini" style="cursor:pointer"><input type="checkbox" ${p.shiny?'checked':''} onchange="time[${i}].shiny=this.checked;desenha()"> ✨ shiny</label> <label class="mini">Nv <input type="number" value="${p.nivel||100}" min="1" style="width:52px" onchange="time[${i}].nivel=+this.value;desenha()"></label>${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p)]}</div></div>`}).join('');
  // defesa
  let fracos=[];
  document.getElementById('defesa').innerHTML=TIPOS.map(a=>{const ms=time.map(p=>ef(a,p.tipos)),w=ms.filter(m=>m>1).length,r=ms.filter(m=>m<1).length,quatro=ms.filter(m=>m>=4).length;
@@ -211,10 +213,10 @@ function desenha(){
 const FORMA=[[1,6],[0,8],[0,8],[2,4],[2,4]]; // fileira 0 = frente; [primeira coluna, casas] em 8 colunas
 function posicionar(lista){const g=FORMA.map(()=>Array(8).fill(null));if(typeof autoPosicionar==='function'){for(const [p,c] of autoPosicionar(lista))g[c.f][c.col]=p;return g}
  const ordemCentro=(ini,n)=>Array.from({length:n},(_,k)=>ini+k).sort((a,b)=>Math.abs(a-3.5)-Math.abs(b-3.5));
- for(const p of [...lista].sort((a,b)=>alcance(a.b)-alcance(b.b))){const f=alcance(p.b)-1;for(let t=0;t<5;t++){const r=Math.min(4,f+t);const c=ordemCentro(...FORMA[r]).find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
+ for(const p of [...lista].sort((a,b)=>alcance(a)-alcance(b))){const f=alcance(p)-1;for(let t=0;t<5;t++){const r=Math.min(4,f+t);const c=ordemCentro(...FORMA[r]).find(c=>!g[r][c]);if(c!=null){g[r][c]=p;break}}}
  return g}
 function casas(g,linhas){return linhas.map(r=>g[r].map((p,c)=>{const [ini,n]=FORMA[r];const dentro=c>=ini&&c<ini+n;
- return `<div class="casa${dentro?'':' vazia'}">${p?`<img src="${sprite(p.id,p.shiny)}" title="${p.nome} ${ALC[alcance(p.b)]}">`:''}</div>`}).join('')).join('')}
+ return `<div class="casa${dentro?'':' vazia'}">${p?`<img src="${sprite(p.id,p.shiny)}" title="${p.nome} ${ALC[alcance(p)]}">`:''}</div>`}).join('')).join('')}
 function tabuleiro_(){
  document.getElementById('tabuleiro').innerHTML='<div class="topo-arena"></div>'+casas(posicionar(time),[0,1,2,3,4])+'<div class="bola-arena"></div>';
  const a=document.getElementById('arena');if(!a)return;
@@ -229,7 +231,7 @@ function tabuleiro_(){
  <div class="mini" style="text-align:center;margin-top:4px">🔵 Seu time</div>`}
 function inimigo_(){
  document.getElementById('time-b').innerHTML=Array.from({length:5},(_,i)=>{const p=inimigo[i];if(!p)return '<div class="slot" style="opacity:.4;display:flex;align-items:center;justify-content:center">vazio</div>';
-  return `<div class="slot"><span class="x" onclick="inimigo.splice(${i},1);desenha()">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.nome}</div><label class="mini" style="cursor:pointer"><input type="checkbox" ${p.shiny?'checked':''} onchange="inimigo[${i}].shiny=this.checked;desenha()"> ✨ shiny</label> <label class="mini">Nv <input type="number" value="${p.nivel||100}" min="1" style="width:52px" onchange="inimigo[${i}].nivel=+this.value;desenha()"></label>${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p.b)]}</div></div>`}).join('');
+  return `<div class="slot"><span class="x" onclick="inimigo.splice(${i},1);desenha()">✕</span><img src="${sprite(p.id,p.shiny)}"><div class="n">${p.nome}</div><label class="mini" style="cursor:pointer"><input type="checkbox" ${p.shiny?'checked':''} onchange="inimigo[${i}].shiny=this.checked;desenha()"> ✨ shiny</label> <label class="mini">Nv <input type="number" value="${p.nivel||100}" min="1" style="width:52px" onchange="inimigo[${i}].nivel=+this.value;desenha()"></label>${p.tipos.map(chip).join('')}<div class="alc">${ALC[alcance(p)]}</div></div>`}).join('');
  const d=document.getElementById('duelo');if(!time.length||!inimigo.length){d.innerHTML='<div class="mini">Monte os dois times para ver o duelo.</div>';document.getElementById('duelo-dica').innerHTML='';return}
  const best=(a,b)=>Math.max(...a.tipos.map(t=>ef(t,b.tipos)));
  const cor=v=>v>=2?'rgba(80,200,110,.45)':v<1?'rgba(224,90,70,.45)':'#16142B';
@@ -280,14 +282,14 @@ const F0=[2,3,1,4,0,5],F1=[9,10,8,11,7,12,6,13],F2=[17,18,16,19,15,20,14,21],F3=
 const PRIO={1:[...F0,...F1,...F2,...F3,...F4],2:[...F1,...F2,...F0,...F3,...F4],3:[17,18,16,19,...F3,15,20,...F4,14,21,...F1,...F0],4:[...F3,...F2,...F4,...F1,...F0]};
 function autoPosicionar(lista){const usadas=new Set(),pos=new Map();
  for(const p of lista)if(p.casa!=null&&CASAS_J[p.casa]&&!usadas.has(p.casa)){usadas.add(p.casa);pos.set(p,CASAS_J[p.casa])} // posição escolhida à mão
- for(const p of [...lista].filter(p=>!pos.has(p)).sort((a,b)=>alcance(a.b)-alcance(b.b))){const c=PRIO[alcance(p.b)].find(c=>!usadas.has(c));usadas.add(c);pos.set(p,CASAS_J[c])}return pos}
+ for(const p of [...lista].filter(p=>!pos.has(p)).sort((a,b)=>alcance(a)-alcance(b))){const c=PRIO[alcance(p)].find(c=>!usadas.has(c));usadas.add(c);pos.set(p,CASAS_J[c])}return pos}
 async function montarUnidades(){const c=await catalogo();const out=[];
  for(const [lado,lista] of [['eu',time],['ele',inimigo]]){const pos=autoPosicionar(lista);
   for(const p of lista){const esp=ACH(c,p);if(!esp){simst.textContent='sem dados de '+p.nome;continue}
    const nvReal=p.nivel||100,nv=p.nivel?p.nivel:nivelArenaPvp(nvReal),st=statsArena(esp,nv,p),hp=Math.max(24,Math.round(st.hp*12*CAL.hp));
    const golpes=(esp.attacks||[]).filter(a=>(a.learnLevel??1)<=nvReal&&a.power>0).map(a=>({...a,pronto:Math.round(Math.random()*1500)}));
    const ps=pos.get(p);const y=lado==='eu'?5+ps.f:4-ps.f; // 10 fileiras: 0-4 inimigo (4 = frente dele), 5-9 seu (5 = sua frente)
-   out.push({lado,p,esp,nv,st,hp,hpMax:hp,tipos:[esp.type1,esp.type2].filter(Boolean),alc:alcance(p.b),x:ps.col,y,golpes,basico:0,anda:0,dano:0,abates:0,vivo:true,velMs:Math.max(450,Math.round(1100*80/Math.max(20,esp.baseSpeed)))})}}
+   out.push({lado,p,esp,nv,st,hp,hpMax:hp,tipos:[esp.type1,esp.type2].filter(Boolean),alc:alcance(p),x:ps.col,y,golpes,basico:0,anda:0,dano:0,abates:0,vivo:true,velMs:Math.max(450,Math.round(1100*80/Math.max(20,esp.baseSpeed)))})}}
  return out}
 const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 function passo(u,uns,t,ev){if(!u.vivo)return;const inim=uns.filter(v=>v.vivo&&v.lado!==u.lado);if(!inim.length)return;

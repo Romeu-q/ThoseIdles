@@ -17,14 +17,14 @@ public sealed class BrowserSessionManager : IDisposable
 
     private readonly AppSettings _settings;
 
-    public BrowserSessionManager(AppSettings settings, ProfileManager profiles, NavigationPolicy policy, HuntExtensionService? hunt = null, HuntExtensionService? rotom = null)
+    public BrowserSessionManager(AppSettings settings, ProfileManager profiles, NavigationPolicy policy, HuntExtensionService? hunt = null)
     {
         _settings = settings;
         _profiles = profiles;
         _dispatcher = Dispatcher.CurrentDispatcher;
         Sessions = settings.Accounts
             .OrderBy(a => a.Slot)
-            .Select(a => new BrowserSession(a, profiles, settings, policy, hunt, rotom))
+            .Select(a => new BrowserSession(a, profiles, settings, policy, hunt))
             .ToList();
 
         _profiles.EnvironmentLost += OnEnvironmentLost;
@@ -94,7 +94,7 @@ public sealed class BrowserSessionManager : IDisposable
     /// </summary>
     public async Task ApplyHuntExtensionAsync()
     {
-        var wantExtensions = _settings.EnableHuntExtension || _settings.EnableSniper;
+        var wantExtensions = _settings.EnableHuntExtension;
         if (_profiles.Environment is not null && _profiles.ExtensionsEnabled != wantExtensions)
         {
             var reopen = Sessions.Where(s => s.IsRunning).Select(s => s.Slot).ToList();

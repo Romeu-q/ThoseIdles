@@ -14,7 +14,7 @@ namespace ThoseIdles.Services;
 ///  4) clica na bola dos caídos dessas espécies na lista "caídos" da página (o mesmo clique do jogador, com a bola
 ///     escolhida lá);
 ///  5) quando não falta mais nada ao alcance, volta para a hunt em que a conta estava e se desliga.
-/// Os Termos do jogo liberam automação; o bot manda no máximo uma bola por caído a cada 2,5 s e respeita as travas de
+/// Só roda quando o usuário liga, por conta e risco dele (os Termos de 27/12/2026 restringem automação de fora). Manda no máximo uma bola por caído a cada 2,5 s e respeita as travas de
 /// troca de hunt do jogo (via <see cref="IrCacarAsync"/>).
 /// </summary>
 public sealed partial class BrowserSession
@@ -306,6 +306,7 @@ public sealed partial class BrowserSession
     public void AlternarTopCatch()
     {
         if (_topCatchCts is { } c) { c.Cancel(); return; }
+        if (VerificacaoPendente) { TopCatchStatus = "Responda à verificação do jogo antes de ligar."; return; }
         if (_core is null && _eco is null) { TopCatchStatus = "Abra a página do jogo desta conta ou o modo econômico."; return; }
         var cts = _topCatchCts = new CancellationTokenSource();
         OnPropertyChanged(nameof(TopCatchLigado));

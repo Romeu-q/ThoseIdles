@@ -164,7 +164,6 @@ public partial class App : Application
             AppUpdateService.LatestReleaseApi = _testServer.Url + "releases/latest";
             AppUpdateService.AllowedAssetPrefix = _testServer.Url + "asset/";
             settings.StartAllOnLaunch = false;
-            settings.EnableSniper = false; // o autoteste liga a Rotom Sniper no próprio teste
             settings.MonitorGameConnection = true;
             settings.FocusMode = false;
         }
@@ -177,14 +176,12 @@ public partial class App : Application
         var huntMatches = isSelfTest && !huntOnline ? new[] { "https://pokeidle.io/*", "http://localhost/*" } : new[] { "https://pokeidle.io/*" };
         var hunt = new HuntExtensionService(AppPaths.HuntExtensionFolder, huntMatches);
         if (isSelfTest && !verifyPhase && !huntOnline) SelfTestRunner.PrepareTestExtension(hunt, settings);
-        // Rotom Sniper (a extensão oficial do sniper do Mercado): mesma origem (a loja do Google) e só no jogo.
-        var rotom = new HuntExtensionService(AppPaths.RotomExtensionFolder, huntMatches, HuntExtensionService.RotomStoreId, HuntExtensionService.RotomName, ampla: true);
-        var profiles = new ProfileManager(AppPaths.UserDataFolder, () => settings.EnableHuntExtension || settings.EnableSniper);
+        var profiles = new ProfileManager(AppPaths.UserDataFolder, () => settings.EnableHuntExtension);
         var policy = new NavigationPolicy(() => settings.AllowedHosts) { AllowLocalhostHttp = isSelfTest && !huntOnline };
-        _manager = new BrowserSessionManager(settings, profiles, policy, hunt, rotom);
+        _manager = new BrowserSessionManager(settings, profiles, policy, hunt);
         _benchmark.Attach(_manager);
         _memory = new MemoryMonitor(_manager, settings.MemoryPollSeconds);
-        _vm = new MainViewModel(_settingsService, _manager, _memory, _benchmark, hunt, rotom);
+        _vm = new MainViewModel(_settingsService, _manager, _memory, _benchmark, hunt);
 
         // Tema claro/escuro antes da janela carregar (os pincéis do tema são lidos ao montar a tela).
         ThoseIdles.Views.Tema.Aplicar(settings.ModoEscuro);
@@ -213,21 +210,20 @@ public partial class App : Application
             }
             else
             {
-                // /hunt e Rotom Sniper vêm ligadas: na primeira abertura desta versão, liga as duas (uma vez só).
-                if (!settings.ExtensoesPorPadrao)
+                // Regras novas do jogo (27/12/2026): desliga uma vez o que os Termos proíbem e a equipe não liberou.
+                if (!settings.Regras20261227)
                 {
-                    settings.EnableHuntExtension = true;
-                    settings.EnableSniper = true;
-                    settings.ExtensoesPorPadrao = true;
+                    settings.AutoPasse = false;
+                    foreach (var c in settings.Accounts) c.AutoBuyBalls = c.AutoBuyPotions = c.AutoBuyRevives = c.AutoOutlandTier = false;
+                    settings.Regras20261227 = true;
                     _settingsService.Save();
+                    _vm.AvisarRegrasNovas();
                 }
                 // Ligadas e ainda não baixadas: baixa antes de abrir as contas, sem precisar clicar em nada.
                 if (settings.EnableHuntExtension && hunt.InstalledFolder is null) await _vm.BaixarHuntSozinhaAsync();
                 // Antes de abrir as contas (no máx. 8 s), para elas já carregarem a versão nova da /hunt.
                 await _vm.CheckHuntUpdateAsync(TimeSpan.FromSeconds(8));
                 _vm.StartHuntUpdateTimer();
-                // Sniper ligado e a Rotom ainda não baixada: baixa antes de abrir as contas.
-                if (settings.EnableSniper && rotom.InstalledFolder is null) await _vm.AplicarRotomAsync(baixar: true);
                 _vm.StartAppUpdateChecks();
                 _vm.StartGameUpdateChecks();
                 if (settings.StartAllOnLaunch) await _manager.StartAllAsync();

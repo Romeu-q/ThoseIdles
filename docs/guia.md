@@ -88,12 +88,15 @@ app, sem página, sem JavaScript e sem processo extra. A caçada continua, porqu
 caça enquanto a conta está conectada (e segura a hunt por 90 s se ela cair). As lives da Twitch da
 conta continuam abertas. "Abrir o jogo desta conta" volta para a página normal.
 
-- **Permitido pelos termos do jogo** (seção 5: "Automações são permitidas", até 4 contas por pessoa,
-  sem explorar falhas nem sobrecarregar o servidor). O cliente faz só o que o cliente oficial faz para
+- **Zona cinzenta nas regras.** Desde 27/12/2026 os Termos do jogo (seção 5) só admitem a automação do próprio jogo, e o
+  modo econômico é um cliente de fora. A equipe não citou esse caso; na dúvida, pergunte ao suporte ou use a página oficial
+  [pokeidle.io/multi](https://pokeidle.io/multi), que mostra até 4 contas. O cliente faz só o que o cliente oficial faz para
   manter a conexão: o mesmo `hello` (nick, token e id do aparelho que o jogo guardou no navegador da
   conta), `ping` a cada 25 s e reconexão com espera crescente (2 s → 60 s). Além disso, manda ações de jogo
   em dois casos: quando **você clica** num botão da tela mínima abaixo e quando uma das
   [automações](../README.md#automações) está ligada (auto-compra, melhor hunt, passe…).
+- Se o jogo pedir a **verificação de humano**, o app para as automações da conta, reabre a página do jogo e avisa: só você
+  responde. Enquanto ela estiver pendente, a conta não volta ao modo econômico sozinha.
 - Se o jogo recusar (conta aberta em outro lugar, código 4001; IP bloqueado, 4003; ou erro na
   entrada, como token inválido ou rede cheia), o cliente **para e avisa**, sem insistir.
 - Nick, token e id do aparelho ficam guardados **criptografados com o DPAPI do Windows** (só o seu
@@ -280,7 +283,7 @@ e escolha essa pasta.
 ## Botões do ThoseIdles no perfil
 
 As ferramentas do app ficam **no seu perfil** (painel do treinador, à esquerda), numa linha logo
-abaixo das moedas, com o mesmo visual delas: **📘 PokéIdle Hub** e, se ligado, **🎯 Sniper**. Nada
+abaixo das moedas, com o mesmo visual delas: **📘 PokéIdle Hub**. Nada
 flutua por cima do jogo.
 
 ## PokéIdle Hub (Pokédex, Calculadora de XP, Vale a pena?, Mercado, Guias)
@@ -311,24 +314,13 @@ abre numa janela do app, no perfil da conta (o login do Discord dos Guias fica n
 do Hub vão para o navegador padrão. A página do jogo só consegue pedir uma das páginas conhecidas do
 Hub, com o texto da ficha; o app confere a origem da mensagem.
 
-## Mercado PvP, Garimpador P5 e Sniper de preço
+## Mercado PvP
 
 O **Mercado PvP** lista as ofertas de Pokémon do jogo com os filtros do RMT (tipos, shiny, P5, Mega, lendários, Z-Move, TM AoE,
 faixas e ordem). Funciona também no modo econômico.
 
-- **Garimpador P5:** avisa com som, na ilha e com notificação do Windows quando aparece um P5 acima dos seus mínimos de nota,
-  qualidade e Poder PvP.
-- **Sniper de preço:** avisa quando um anúncio da sua lista chega ao preço que você definiu ou fica bem abaixo do normal.
-
-Os dois **só avisam, nunca compram**. Clicar na notificação abre o anúncio no jogo.
-
-## Rotom Sniper (sniper do Mercado)
-
-O sniper próprio do ThoseIdles foi removido. No lugar, o app carrega a extensão oficial **"Rotom Sniper - Assistente PokéIdle"** (Chrome Web Store, id `olccbpdjdkbfgondiiaicmlifhbcggmk`): ligue "Rotom Sniper" nas configurações e o app baixa a extensão do servidor do Google (o mesmo que o Chrome usa), confere o arquivo (SHA-256) e o manifesto, e carrega em cada conta. O painel dela ("Cockpit") abre no botão **🎯 Rotom** no topo da conta, numa janela do app no perfil daquela conta. Ela se atualiza sozinha: ao abrir o app e a cada 12 h o ThoseIdles procura versão nova na loja e, havendo, baixa, valida e aplica em todas as contas abertas (cada conta recarrega a página do jogo uma vez).
-
-A validação aceita só o que a extensão usa hoje: scripts e recursos **só no pokeidle.io**, as permissões `storage` e `tabs`, um service worker e o painel. Uma versão futura que peça outro site, acesso a todos os sites ou outra permissão (cookies, por exemplo) é recusada e o motivo aparece na tela. A extensão não manda dados para fora: fala só com o pokeidle.io e baixa sprites do GitHub (PokeAPI).
-
-Use por sua conta e risco: ela compra sozinha no Mercado pelas regras que você configurar.
+A busca só roda quando você abre a tela ou clica em Buscar. O Garimpador P5, o Sniper de preço e a extensão Rotom Sniper saíram na 4.1.4: a
+equipe do jogo não permite automação no RMT. Se a Rotom estava instalada pelo app, ela é retirada dos perfis.
 
 ## Atualização pelo próprio app
 

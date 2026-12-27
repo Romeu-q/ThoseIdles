@@ -49,11 +49,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string _notice = "";
 
     private readonly HuntExtensionService? _hunt;
-    private readonly HuntExtensionService? _rotom;
     private bool _huntBusy;
 
     public MainViewModel(SettingsService settingsService, BrowserSessionManager manager, MemoryMonitor memory, BenchmarkService benchmark,
-        HuntExtensionService? hunt = null, HuntExtensionService? rotom = null)
+        HuntExtensionService? hunt = null)
     {
         _settingsService = settingsService;
         _settings = settingsService.Current;
@@ -61,7 +60,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _memory = memory;
         _benchmark = benchmark;
         _hunt = hunt;
-        _rotom = rotom;
         DownloadHuntCommand = new AsyncCommand(DownloadHuntAsync, () => _hunt is not null && !_huntBusy);
 
         Accounts = manager.Sessions.Select(s => new AccountViewModel(s, this, _settings)).ToList();
@@ -551,7 +549,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             if (_fundoOcupado) return;
             _fundoOcupado = true;
-            try { await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); await MelhorHuntAutomaticaAsync(); await PasseAutomaticoAsync(); }
+            try { foreach (var a in Accounts) await VerificacaoAsync(a); await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); await MelhorHuntAutomaticaAsync(); await PasseAutomaticoAsync(); }
             catch (Exception ex) { LoggingService.Log.Info($"Fundo: {ex.Message}"); }
             finally { _fundoOcupado = false; }
         };
@@ -573,7 +571,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (!sess.IsRunning) { _foraDaTelaDesde.Remove(a.Slot); _ecoAutomatico.Remove(a.Slot); continue; }
             if (ForaDaTela(a))
             {
-                if (!_settings.UltraEconomy || sess.IsEconomy || !sess.HasEconomySession) continue;
+                if (!_settings.UltraEconomy || sess.IsEconomy || !sess.HasEconomySession || sess.VerificacaoPendente) continue;
                 if (!_foraDaTelaDesde.TryGetValue(a.Slot, out var desde)) { _foraDaTelaDesde[a.Slot] = agora; continue; }
                 if (agora - desde < TimeSpan.FromMinutes(agora - _abertoEm < TimeSpan.FromMinutes(5) ? 0 : 2)) continue;
                 if (await sess.EnterEconomyAsync() is null)
@@ -594,6 +592,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Verificação de humano pedida pelo jogo: avisa uma vez; as automações desta conta esperam a pessoa responder.</summary>
+    private async Task VerificacaoAsync(AccountViewModel a)
+    {
+        var antes = _verificacaoAvisada.Contains(a.Slot);
+        await a.Session.AtualizarVerificacaoAsync();
+        if (!a.Session.VerificacaoPendente) { _verificacaoAvisada.Remove(a.Slot); return; }
+        if (antes) return;
+        _verificacaoAvisada.Add(a.Slot);
+        Notice = $"⚠ {a.DisplayName}: o jogo pediu a verificação de humano. Abra a conta e responda; até lá as ações dela ficam suspensas.";
+    }
+    private readonly HashSet<int> _verificacaoAvisada = new();
+
+    /// <summary>Primeira abertura depois da mudança dos Termos do jogo.</summary>
+    internal void AvisarRegrasNovas() =>
+        Notice = "O jogo mudou as regras de automação: Rotom Sniper, Garimpador e Sniper de preço saíram do app; auto-compra, passe e tier da Outland foram desligados. Veja em Configurações → Automático.";
+
     private readonly DateTime _abertoEm = DateTime.UtcNow;
     private readonly Dictionary<int, DateTime> _huntTentativa = new();
 
@@ -609,7 +623,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         foreach (var a in Accounts)
         {
             var s = a.Session;
-            if (!s.IsRunning || !s.Game.Recebeu) continue;
+            if (!s.IsRunning || !s.Game.Recebeu || s.VerificacaoPendente) continue;
             if (_passeEm.TryGetValue(a.Slot, out var t) && DateTime.UtcNow - t < TimeSpan.FromHours(3)) continue;
             try
             {
@@ -629,7 +643,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         foreach (var a in Accounts)
         {
             var s = a.Session; var g = s.Game;
-            if (!s.IsRunning || !g.Recebeu || g.Ativo is null || g.NoSafari) continue;
+            if (!s.IsRunning || !g.Recebeu || g.Ativo is null || g.NoSafari || s.VerificacaoPendente) continue;
             if (s.PrecisaDoRanking()) { _ = s.AtualizarRankingAsync(); continue; }
             if (s.MelhoresHunts.FirstOrDefault() is not { } top || top.Slug == g.HuntSlug) { _huntTentativa.Remove(a.Slot); continue; }
             if (_huntTentativa.TryGetValue(a.Slot, out var t) && DateTime.UtcNow - t < TimeSpan.FromMinutes(1)) continue;
@@ -946,66 +960,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             SaveSettings();
             Notice = "Os botões do PokéIdle Hub mudam nas contas a partir de agora (“↻ Reiniciar esta conta”, na faixa do topo dela, aplica já).";
         }
-    }
-
-    public bool EnableSniper
-    {
-        get => _settings.EnableSniper;
-        set
-        {
-            if (_settings.EnableSniper == value) return;
-            _settings.EnableSniper = value;
-            OnPropertyChanged();
-            SaveSettings();
-            _ = AplicarRotomAsync(baixar: value);
-        }
-    }
-
-    /// <summary>
-    /// Rotom Sniper (a extensão oficial do sniper do Mercado): ao ligar, baixa a versão mais nova da loja do Google
-    /// (validada: só o jogo, só "storage"/"tabs") e aplica às contas; ao desligar, tira dos perfis.
-    /// </summary>
-    public async Task AplicarRotomAsync(bool baixar)
-    {
-        if (_rotom is null) return;
-        try
-        {
-            if (baixar)
-            {
-                Notice = "Baixando a Rotom Sniper da loja do Google…";
-                var (ok, msg) = await _rotom.DownloadLatestAsync(RuntimeVersion);
-                if (!ok && _rotom.InstalledFolder is null) { Notice = $"Rotom Sniper: {msg}"; return; }
-                _rotom.CleanupOldVersions();
-            }
-            await _manager.ApplyHuntExtensionAsync();
-            Notice = _settings.EnableSniper
-                ? $"Rotom Sniper v{_rotom.InstalledVersion} nas contas abertas. Abra o painel dela no botão \"🎯 Rotom\" da conta. Use por sua conta e risco: ela compra sozinha no Mercado."
-                : "Rotom Sniper desligada: saiu das contas abertas.";
-        }
-        catch (Exception ex)
-        {
-            LoggingService.Log.Error("Falha ao aplicar a Rotom Sniper", ex);
-            Notice = $"Falha ao aplicar a Rotom Sniper: {ex.Message}";
-        }
-    }
-
-    /// <summary>Atualização automática da Rotom: ao abrir o app e a cada 12 h (junto com a /hunt). Versão nova é baixada, validada e aplicada sozinha nas contas abertas.</summary>
-    private async Task CheckRotomUpdateAsync(TimeSpan timeout)
-    {
-        if (_rotom is null || !_settings.EnableSniper || _rotom.InstalledVersion is null) return;
-        using var cts = new CancellationTokenSource(timeout);
-        try
-        {
-            if (await _rotom.CheckForUpdateAsync(RuntimeVersion, cts.Token) is not { } info) return;
-            var (ok, message) = await _rotom.InstallUpdateAsync(info, cts.Token);
-            if (!ok) { Notice = $"Atualização da Rotom Sniper falhou: {message}"; return; }
-            // Atualiza sozinha: aplica a versão nova em todas as contas abertas (cada uma recarrega a página do jogo uma vez).
-            await _manager.ApplyHuntExtensionAsync();
-            _rotom.CleanupOldVersions();
-            Notice = $"Rotom Sniper atualizada sozinha para a v{info.Version} nas contas abertas.";
-            LoggingService.Log.Info($"Rotom Sniper atualizada automaticamente para v{info.Version}.");
-        }
-        catch (Exception ex) { LoggingService.Log.Warn($"Verificação da Rotom Sniper falhou: {ex.Message}"); }
     }
 
     // ------------------------------------------------------------------ atualização do app
@@ -1381,7 +1335,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task CheckHuntUpdateAsync(TimeSpan timeout)
     {
-        await CheckRotomUpdateAsync(timeout);
         if (_hunt is null || _huntBusy || !_settings.EnableHuntExtension || !_settings.AutoUpdateHuntExtension || _hunt.InstalledVersion is null)
             return;
         using var cts = new CancellationTokenSource(timeout);

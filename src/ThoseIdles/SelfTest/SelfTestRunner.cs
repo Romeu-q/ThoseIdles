@@ -1031,39 +1031,28 @@ public sealed class SelfTestRunner
 
     private async Task RunSniperTestsAsync()
     {
-        await Test("Rotom Sniper (extensão oficial): baixada da loja, validada (só o jogo), carregada no perfil da conta e Cockpit aberto", async () =>
+        await Test("regras de 27/12/2026: nada automático vem ligado e a verificação de humano para a conta e abre o jogo", async () =>
         {
-            var vm = (ThoseIdles.ViewModels.MainViewModel)_window.DataContext;
-            // Política: a versão real da loja passa; pedir mais do que storage/tabs no jogo é recusado.
-            var jogo = new[] { "https://pokeidle.io/*" };
-            string Validar(string json) { using var d = JsonDocument.Parse(json); return HuntExtensionService.ValidateManifestAmplo(d.RootElement, jogo) ?? "ok"; }
-            const string baseM = "\"manifest_version\":3,\"name\":\"Rotom\",\"version\":\"1.0\",\"content_scripts\":[{\"matches\":[\"https://pokeidle.io/*\"],\"js\":[\"a.js\"]}],\"background\":{\"service_worker\":\"b.js\"},\"permissions\":[\"storage\",\"tabs\"],\"host_permissions\":[\"https://pokeidle.io/*\"]";
-            var aceita = Validar("{" + baseM + "}") == "ok";
-            var todosSites = Validar("{" + baseM.Replace("\"host_permissions\":[\"https://pokeidle.io/*\"]", "\"host_permissions\":[\"<all_urls>\"]") + "}");
-            var cookies = Validar("{" + baseM.Replace("[\"storage\",\"tabs\"]", "[\"storage\",\"cookies\"]") + "}");
-            var outroSite = Validar("{" + baseM.Replace("\"matches\":[\"https://pokeidle.io/*\"]", "\"matches\":[\"https://evil.example/*\"]") + "}");
-            var recusas = todosSites != "ok" && cookies.Contains("cookies") && outroSite != "ok";
+            var novo = new AppSettings(); var conta = new AccountSettings();
+            var desligado = !novo.AutoPasse && !novo.AutoMelhorHunt && !novo.EnableHuntExtension && !conta.AutoBuyBalls && !conta.AutoBuyPotions && !conta.AutoBuyRevives && !conta.AutoOutlandTier;
 
-            // Ligar: baixa a versão real da loja e aplica às contas abertas.
-            await _window.Dispatcher.InvokeAsync(() => vm.EnableSniper = true);
-            var ativa = await WaitUntil(() => _manager[1].RotomAtiva, TimeSpan.FromSeconds(90));
-            var versao = Directory.Exists(AppPaths.RotomExtensionFolder) ? File.ReadAllText(Path.Combine(AppPaths.RotomExtensionFolder, "current.txt")).Trim() : "?";
-            var naConta = _manager[1].Account.RotomExtensionId is { Length: > 0 };
-            // O Cockpit abre numa janela do app, no perfil da conta.
-            await await _window.Dispatcher.InvokeAsync(() => _manager[1].AbrirCockpitRotomAsync());
-            Window? cockpit = null;
-            var abriu = await WaitUntil(() => _window.Dispatcher.Invoke(() => (cockpit = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.Title.Contains("Rotom") || w.Title.Contains("Cockpit") || w.Title.Contains("Sniper"))) is not null), TimeSpan.FromSeconds(20));
-            await Task.Delay(2500);
-            var titulo = await _window.Dispatcher.InvokeAsync(() => cockpit?.Title ?? "");
-            await _window.Dispatcher.InvokeAsync(() => cockpit?.Close());
-            // Desligar tira dos perfis.
-            await _window.Dispatcher.InvokeAsync(() => vm.EnableSniper = false);
-            var saiu = await WaitUntil(() => !_manager[1].RotomAtiva, TimeSpan.FromSeconds(60));
-
-            var ok = aceita && recusas && ativa && naConta && abriu && saiu;
-            return ok
-                ? Pass($"Rotom Sniper v{versao} da loja: aceita; recusaria <all_urls> ({todosSites}), cookies ({cookies}) e outro site ({outroSite}); carregada no perfil da conta 1; Cockpit abriu (“{titulo}”); desligar tirou dos perfis")
-                : Fail($"aceita={aceita} recusas={recusas}([{todosSites}] [{cookies}] [{outroSite}]) ativa={ativa} naConta={naConta} abriu={abriu}({titulo}) saiu={saiu} versao={versao}");
+            var s = _manager[2];
+            await SetGameSession(s, "rico2", "rico2tok", "disp-2222-abcd");
+            await await _window.Dispatcher.InvokeAsync(() => s.EnterEconomyAsync());
+            var leve = await WaitUntil(() => s.IsEconomy && s.Status == SessionStatus.Connected, TimeSpan.FromSeconds(20));
+            await s.Economy!.EnviarAsync(new { t = "teste.eco", msg = new { t = "captcha.pedir" } });
+            var pediu = await WaitUntil(() => s.VerificacaoPendente && !s.IsEconomy && s.Core is not null && s.Status == SessionStatus.Connected, TimeSpan.FromSeconds(100));
+            // O Resumo avisa; o app espera a pessoa enquanto a janela do jogo está aberta e volta ao normal quando ela some.
+            var aviso = SummaryBuilder.Build(new[] { s }, DailyTotals.Instance, 4).Alertas.Any(a => a.Texto.Contains("verificação de humano"));
+            await await _window.Dispatcher.InvokeAsync(() => s.Core!.ExecuteScriptAsync("(()=>{const d=document.createElement('div');d.id='desafio-humano';document.body.append(d)})()"));
+            await await _window.Dispatcher.InvokeAsync(() => s.AtualizarVerificacaoAsync());
+            var espera = s.VerificacaoPendente;
+            await await _window.Dispatcher.InvokeAsync(() => s.Core!.ExecuteScriptAsync("document.querySelector('#desafio-humano').remove()"));
+            await await _window.Dispatcher.InvokeAsync(() => s.AtualizarVerificacaoAsync());
+            var livre = !s.VerificacaoPendente;
+            return desligado && leve && pediu && aviso && espera && livre
+                ? Pass("padrões desligados; \"captcha.pedir\" no modo econômico abriu a página do jogo, avisou no Resumo e só liberou depois de respondido")
+                : Fail($"desligado={desligado} leve={leve} pediu={pediu} aviso={aviso} espera={espera} livre={livre}");
         });
     }
 

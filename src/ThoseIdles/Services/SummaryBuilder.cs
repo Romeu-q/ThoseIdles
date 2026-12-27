@@ -110,6 +110,8 @@ public static class SummaryBuilder
         var linhas = new List<CartaoLinha>();
         void Avisar(string texto, string corTexto) => alertas.Add(new Alerta(s.Slot, nome, cor, texto, corTexto));
 
+        if (s.VerificacaoPendente) Avisar("O jogo pediu a verificação de humano: abra esta conta e responda", Vermelho);
+
         // Status que pede atenção (desconectada, parada, na cidade…) vira aviso.
         if (s.IsRunning && statusCor is Vermelho or Ambar) Avisar(status, statusCor);
 

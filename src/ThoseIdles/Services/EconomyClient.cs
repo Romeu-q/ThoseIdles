@@ -197,10 +197,15 @@ public sealed partial class EconomyClient : IAsyncDisposable
                         SetState(EconomyState.Connected, ConnectedText());
                         LoggingService.Log.Info($"[conta{_slot}] Modo econômico conectado (bola automática: {AutoBall?.ToString() ?? "?"}, VIP: {IsVip?.ToString() ?? "?"}).");
                         // O mesmo aviso do Modo Economia do jogo: sem tela, o servidor não precisa mandar o mapa.
-                        // Com o bot do Top Catch ligado, pede o campo (para ver os caídos); senão, o mesmo aviso do Modo Economia.
                         await SendAsync(ws, new { t = "cliente.economia", ativo = !QuerCampo }, stop);
                         await VerificarAutoCompraAsync();
                         await VerificarAutoOutlandTierAsync();
+                    }
+                    else if (type == "captcha.pedir")
+                    {
+                        // O jogo quer confirmar que há uma pessoa. Só ela pode responder, na página do jogo: o app não responde nem insiste.
+                        LoggingService.Log.Warn($"[conta{_slot}] O jogo pediu a verificação de humano.");
+                        VerificacaoPedida?.Invoke(this, EventArgs.Empty);
                     }
                     else if (type == "batalha")
                     {
@@ -266,7 +271,9 @@ public sealed partial class EconomyClient : IAsyncDisposable
                         // Recusado ao entrar (token, rede cheia, banimento...): não insiste.
                         var key = ReadString(message, "chave") ?? ReadString(message, "msg") ?? "erro";
                         await CloseQuietly(ws);
-                        return new Outcome(true, false, $"O jogo recusou a entrada ({key}). Abra o jogo desta conta para entrar de novo.");
+                        return new Outcome(true, false, key == "termos.precisaAceite"
+                            ? "O jogo mudou os Termos de Uso. Abra o jogo desta conta para ler e aceitar."
+                            : $"O jogo recusou a entrada ({key}). Abra o jogo desta conta para entrar de novo.");
                     }
                     message.SetLength(0);
                 }
@@ -554,6 +561,8 @@ public sealed partial class EconomyClient : IAsyncDisposable
     public string? UltimoErro { get; private set; }
     public DateTime UltimoErroEm { get; private set; }
     public event EventHandler<string>? ErroRecebido;
+    /// <summary>O servidor pediu a verificação de humano ("captcha.pedir"): é preciso abrir a página do jogo.</summary>
+    public event EventHandler? VerificacaoPedida;
 
     /// <summary>
     /// Manda uma ação de jogo ao servidor (a mesma mensagem que o cliente oficial manda ao clicar: "hunt.select",

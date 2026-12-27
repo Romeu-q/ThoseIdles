@@ -203,10 +203,6 @@
                             </Button.Style>
                             <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE7B7;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Top Catch" /></StackPanel>
                         </Button>
-                        <Button Style="{StaticResource AcaoIlha}" Command="{Binding RotomCommand}" Click="OnAcao" ToolTip="Abre o painel da Rotom Sniper desta conta"
-                                Visibility="{Binding RotomAtiva, Converter={StaticResource BoolToVis}}">
-                            <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE7C1;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Sniper" /></StackPanel>
-                        </Button>
                         <Button Style="{StaticResource AcaoIlha}" Click="OnMais" ToolTip="Mais opções desta conta">
                             <StackPanel><TextBlock Style="{StaticResource IconeAcao}" Text="&#xE712;" /><TextBlock Style="{StaticResource NomeAcao}" Text="Mais" /></StackPanel>
                         </Button>

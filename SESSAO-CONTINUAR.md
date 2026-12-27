@@ -214,3 +214,13 @@ Rodar/ver a tela só no Windows.
   `sessao-hunt.mjs` do jogo); faltava mostrar. Chance base 1/24.000: 0 na sessão é normal.
 - README refeito; detalhes técnicos em `docs/`. Telas de `docs/img` usam contas fictícias.
 - `tools/zsync_manifest.mjs`: mesmo formato do .py, para PCs sem Python.
+
+## 22. Regras novas do jogo, v1.588.9 (4.1.4)
+- Termos de 27/12/2026, seção 5: proibida toda automação de fora do jogo (48 h até ban permanente). Mensagem fixada por um adm no
+  chat: /hunt, troca de hunt e resgates Twitch/Kick ainda permitidos; RMT, PvP, Torre e o que prejudica outros, não.
+- Removidos: Rotom Sniper (`RemoverRotomAsync` tira dos perfis), Garimpador P5 e Sniper de preço.
+- Top Catch mantido (desligado de fábrica): o usuário informou que ainda é permitido; não está na mensagem fixada.
+- `Regras20261227`: desliga uma vez passe, auto-compra e tier da Outland. Melhor hunt e /hunt ficam como estavam.
+- `captcha.pedir`: `BrowserSession.Verificacao.cs` sai do modo econômico e espera a pessoa. NUNCA responder pelo usuário.
+- Montador PvP: alcance por espécie vem de `/shared/alcances-pvp.mjs` (antes só pela conta dos atributos).
+- `StartAsync`: abertura da página com limite de 60 s e nova tentativa (o WebView2 travou 1 vez no autoteste ao reabrir logo após fechar).
