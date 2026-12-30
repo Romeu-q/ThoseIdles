@@ -231,6 +231,10 @@ public sealed partial class EconomyClient : IAsyncDisposable
                     {
                         if (QuerCampo) Parse(message, root => LerCampo(root, type == "campo.init"));
                     }
+                    else if (welcomed && type == "pvpMensal")
+                    {
+                        Parse(message, root => PvpMensalRecebido?.Invoke(root));
+                    }
                     else if (welcomed && type == "topCatch")
                     {
                         Parse(message, LerTopCatch);
@@ -563,6 +567,8 @@ public sealed partial class EconomyClient : IAsyncDisposable
     public event EventHandler<string>? ErroRecebido;
     /// <summary>O servidor pediu a verificação de humano ("captcha.pedir"): é preciso abrir a página do jogo.</summary>
     public event EventHandler? VerificacaoPedida;
+    /// <summary>Chegou o ranking mensal do PvP ("pvpMensal"); o elemento só vale durante a chamada.</summary>
+    public Action<JsonElement>? PvpMensalRecebido;
 
     /// <summary>
     /// Manda uma ação de jogo ao servidor (a mesma mensagem que o cliente oficial manda ao clicar: "hunt.select",

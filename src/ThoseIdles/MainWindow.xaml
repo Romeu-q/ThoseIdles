@@ -157,8 +157,6 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissGameNewsCommand}"
                         ToolTip="Já vi: não avisar mais sobre esta versão do jogo" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Content="Copiar para o Claude" Command="{Binding CopyGameNewsCommand}"
-                        ToolTip="Copia o changelog e os pontos para conferir; cole na conversa com o Claude para ele adaptar o ThoseIdles." />
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Ver novidades" Command="{Binding OpenGameNewsCommand}"
                         ToolTip="O que mudou no jogo e o que pode ter afetado o ThoseIdles." />
                 <TextBlock DockPanel.Dock="Left" Text="🆕" VerticalAlignment="Center" Margin="0,0,8,0" />

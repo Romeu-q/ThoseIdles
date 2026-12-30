@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using ThoseIdles.ViewModels;
 
@@ -10,6 +11,12 @@ public partial class AccountPanel : UserControl
     public AccountPanel() => InitializeComponent();
 
     private AccountViewModel? Vm => DataContext as AccountViewModel;
+
+    /// <summary>
+    /// Encaixa a página na árvore visual na hora. Com o Painel aberto a grade fica recolhida e o WPF pode não refazer o layout
+    /// dela: sem isto o WebView2 não ganha janela e a abertura da conta trava em "Iniciando navegador…".
+    /// </summary>
+    private void OnPaginaTrocada(object? sender, DataTransferEventArgs e) => Pagina.ApplyTemplate();
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => Vm?.OnPanelResized(e.NewSize.Width);
 

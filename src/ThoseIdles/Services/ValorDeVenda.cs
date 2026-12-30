@@ -95,13 +95,14 @@ public static class ValorDeVenda
     }
 
     /// <summary>O preço de venda a partir do objeto "pokemon" do evento de captura.</summary>
-    public static long? Preco(JsonElement pk)
+    /// <param name="nivelDeCaptura">No Safari o Pokémon nasce no dobro do nível, mas vende pelo nível normal da espécie (jogo 1.595.14).</param>
+    public static long? Preco(JsonElement pk, int? nivelDeCaptura = null)
     {
         int? I(string k) => pk.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
         if (I("speciesId") is not { } sid) return null;
         var q = pk.TryGetProperty("quality", out var qv) && qv.ValueKind == JsonValueKind.Number ? qv.GetDouble() : 1;
         var shiny = pk.TryGetProperty("shiny", out var s) && s.ValueKind == JsonValueKind.True;
-        return Preco(sid, I("especieOrigem"), I("level") ?? 1, q, shiny);
+        return Preco(sid, I("especieOrigem"), nivelDeCaptura ?? I("level") ?? 1, q, shiny);
     }
 
     // ------------------------------------------------------------------ a conta do jogo

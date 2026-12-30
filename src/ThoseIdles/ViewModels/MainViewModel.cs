@@ -549,7 +549,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             if (_fundoOcupado) return;
             _fundoOcupado = true;
-            try { foreach (var a in Accounts) await VerificacaoAsync(a); await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); await MelhorHuntAutomaticaAsync(); await PasseAutomaticoAsync(); }
+            try { foreach (var a in Accounts) { await VerificacaoAsync(a); await a.Session.AtualizarPvpMensalAsync(); } await EconomiaAutomaticaAsync(); await AvisosDiscordAsync(); await MelhorHuntAutomaticaAsync(); await PasseAutomaticoAsync(); }
             catch (Exception ex) { LoggingService.Log.Info($"Fundo: {ex.Message}"); }
             finally { _fundoOcupado = false; }
         };
@@ -1099,13 +1099,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ICommand OpenGameNewsCommand => new RelayCommand(() =>
     {
         if (_gameReport is { } r) ThoseIdles.Views.NovidadesJogoWindow.Mostrar(r, System.Windows.Application.Current?.MainWindow);
-    });
-
-    public ICommand CopyGameNewsCommand => new RelayCommand(() =>
-    {
-        if (_gameReport is not { } r) return;
-        try { System.Windows.Clipboard.SetText(GameUpdateWatcher.TextoParaClaude(r)); Notice = "Novidades copiadas: cole na conversa com o Claude para ele adaptar o ThoseIdles."; }
-        catch { Notice = "Não deu para copiar agora; tente de novo."; }
     });
 
     public ICommand DismissGameNewsCommand => new RelayCommand(() =>

@@ -24,11 +24,6 @@ public static class NovidadesJogoWindow
             Titulo("O que pode ter afetado o ThoseIdles", "Accent");
             foreach (var c in r.Conferencias) Item(c, "Danger");
             foreach (var p in r.PodeAfetar) Item(p);
-            corpo.Children.Add(new TextBlock
-            {
-                Text = "Para adaptar: clique em \"Copiar para o Claude\" e cole na conversa com ele.",
-                FontSize = 12, Foreground = B("Muted"), Margin = new Thickness(6, 4, 0, 0), TextWrapping = TextWrapping.Wrap,
-            });
         }
         else
         {
@@ -42,14 +37,8 @@ public static class NovidadesJogoWindow
             foreach (var i in n.Itens) Item(i);
         }
 
-        var copiar = new Button { Content = "Copiar para o Claude", Style = (Style)app.FindResource("PrimaryButton"), Margin = new Thickness(0, 0, 8, 0) };
-        copiar.Click += (_, _) =>
-        {
-            try { Clipboard.SetText(GameUpdateWatcher.TextoParaClaude(r)); copiar.Content = "✓ Copiado"; } catch { }
-        };
         var fechar = new Button { Content = "Fechar", Style = (Style)app.FindResource("BarButton") };
         var rodape = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(14, 8, 14, 12) };
-        rodape.Children.Add(copiar);
         rodape.Children.Add(fechar);
 
         var raiz = new DockPanel();

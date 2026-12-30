@@ -166,7 +166,7 @@ public static class GameUpdateWatcher
             foreach (var (k, v) in hashes) estado.Modulos[k] = v;
             Salvar(estado);
             Ultimo = rel;
-            File.WriteAllText(Path.Combine(AppPaths.Root, "jogo-novidades.txt"), TextoParaClaude(rel));
+            File.WriteAllText(Path.Combine(AppPaths.Root, "jogo-novidades.txt"), TextoDoRelatorio(rel));
             LoggingService.Log.Info($"Jogo atualizou: {string.Join(", ", novas.Select(n => $"v{n.Versao}"))}; pode afetar: {(podeAfetar.Count == 0 ? "nada do app" : string.Join("; ", podeAfetar))}; conferências: {conferencias.Count}.");
             RenovarDados();
             VersaoNova?.Invoke(rel);
@@ -186,13 +186,13 @@ public static class GameUpdateWatcher
         catch (Exception ex) { LoggingService.Log.Info($"Jogo: renovar o catálogo falhou ({ex.Message})."); }
     }
 
-    /// <summary>O relatório em texto, para colar numa conversa com o Claude e pedir a adaptação.</summary>
-    public static string TextoParaClaude(Relatorio r)
+    /// <summary>O relatório em texto, guardado em jogo-novidades.txt.</summary>
+    public static string TextoDoRelatorio(Relatorio r)
     {
         var sb = new StringBuilder();
         sb.AppendLine(r.Novidades.Count > 0
-            ? $"O PokeIdle atualizou ({string.Join(", ", r.Novidades.Select(n => $"v{n.Versao} de {n.Data}"))}). Adapte o ThoseIdles (v{AppUpdateService.CurrentVersion}) se precisar."
-            : $"O PokeIdle mudou regras que o ThoseIdles copia (sem aviso de novidade no jogo). Adapte o ThoseIdles (v{AppUpdateService.CurrentVersion}) se precisar.");
+            ? $"O PokeIdle atualizou ({string.Join(", ", r.Novidades.Select(n => $"v{n.Versao} de {n.Data}"))}). ThoseIdles v{AppUpdateService.CurrentVersion}."
+            : $"O PokeIdle mudou regras que o ThoseIdles copia (sem aviso de novidade no jogo). ThoseIdles v{AppUpdateService.CurrentVersion}.");
         foreach (var n in r.Novidades)
         {
             sb.AppendLine().AppendLine($"## Novidades v{n.Versao} ({n.Data}, aviso {n.Aviso})");

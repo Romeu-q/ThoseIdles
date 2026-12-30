@@ -607,6 +607,29 @@ public sealed class AccountViewModel : ObservableObject
     }
     /// <summary>Os shinies que a conta VIU na sessão (a bola revela), capturados ou não.</summary>
     public string ShiniesVistosTexto => Session.Stats.ShiniesVistos is var n && n == 1 ? "1 shiny visto" : $"{n} shiny vistos";
+    // ---- PvP: pontos da temporada (Tracker) e o ranking do mês, que premia do 1º ao 2000º
+    private static string Milhar(long n) => n.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+    public string PvpPontosTexto => PvpRankService.Obter(Session.Game.Nick) is var (r, sem) && r is not null ? Milhar(r.Pontos) : sem ? "0" : "—";
+    public string PvpPontosDica => PvpRankService.Obter(Session.Game.Nick).Rank is { } r
+        ? $"Pontos da temporada atual do PvP: {r.Nome}{(r.Posicao is { } p ? $", {Milhar(p)}º no ranking da temporada" : "")}"
+        : "Pontos da temporada atual do PvP";
+    public string PvpMesPontosTexto => Session.PvpMes is { } p ? Milhar(p.Pontos) : "—";
+    public string PvpMesVagaTexto => Session.PvpMes is not { } p ? "—" : p.Vaga is { } v ? $"{Milhar(v)}º" : "fora";
+    public bool PvpMesPremiado => Session.PvpMes?.Vaga is not null;
+    /// <summary>Embaixo dos números: o prêmio de agora, ou o que falta para entrar.</summary>
+    public string PvpMesDetalhe => Session.PvpMes switch
+    {
+        null => "Esperando o jogo mandar a colocação do mês…",
+        { Vaga: not null, Premio: > 0 } p => $"Prêmio nesta posição, por enquanto: {Milhar(p.Premio)} gemas",
+        { Vaga: not null } => "Dentro da premiação (1º ao 2.000º)",
+        { Motivo: "equipe" } => "A equipe do jogo não entra na premiação",
+        { Motivo: "banido" } => "Conta fora do ranking do mês",
+        { Motivo: "conta" } => "Conta nova demais para a premiação deste mês",
+        { } p when p.Validas < p.PartidasMin => $"Faltam {p.PartidasMin - p.Validas} partidas válidas para entrar na premiação ({p.Validas}/{p.PartidasMin})",
+        { Pontos: <= 0 } => "Sem pontos neste mês",
+        _ => "Fora das 2.000 posições premiadas",
+    };
+
     public string ShiniesVistosNumero => Session.Stats.ShiniesVistos.ToString();
     public string ShiniesCapturadosNumero => Session.Stats.ShiniesCapturados.ToString();
     public string ShiniesCapturadosTexto => Session.Stats.ShiniesCapturados is var n && n == 1 ? "1 capturado" : $"{n} capturados";
@@ -843,7 +866,7 @@ public sealed class AccountViewModel : ObservableObject
             XpHora = OuroHora = AbatesHora = 0;
         }
         foreach (var n in new[] { nameof(XpHoraTexto), nameof(OuroHoraTexto), nameof(AbatesHoraTexto), nameof(NivelTexto), nameof(NivelNumero), nameof(HuntTexto),
-                     nameof(AtivoTexto), nameof(OuroTexto), nameof(Vip), nameof(ShiniesTexto), nameof(ShiniesVistosTexto), nameof(ShiniesCapturadosTexto), nameof(ShiniesVistosNumero), nameof(ShiniesCapturadosNumero), nameof(CapturasTexto), nameof(SessaoTexto),
+                     nameof(AtivoTexto), nameof(OuroTexto), nameof(Vip), nameof(PvpPontosTexto), nameof(PvpPontosDica), nameof(PvpMesPontosTexto), nameof(PvpMesVagaTexto), nameof(PvpMesPremiado), nameof(PvpMesDetalhe), nameof(ShiniesTexto), nameof(ShiniesVistosTexto), nameof(ShiniesCapturadosTexto), nameof(ShiniesVistosNumero), nameof(ShiniesCapturadosNumero), nameof(CapturasTexto), nameof(SessaoTexto),
                      nameof(LinhaCurta), nameof(Estado), nameof(TemProgresso), nameof(ProgressoNivelValor), nameof(ProgressoNivelTexto), nameof(ProgressoPct),
                      nameof(TemPokemonProgresso), nameof(PokemonProgressoValor), nameof(PokemonPct), nameof(PokemonNivelTexto), nameof(PokemonProgressoTexto) })
             OnPropertyChanged(n);

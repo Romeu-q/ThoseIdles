@@ -43,6 +43,7 @@ Depois disso o app se atualiza sozinho, baixando só o que mudou e conferindo o 
 - XP e ouro por hora, com gráfico
 - Progresso do treinador e do Pokémon em campo
 - **Shinies vistos e capturados** na sessão
+- **Pontos do PvP** e a colocação no ranking do mês, que premia do 1º ao 2.000º
 - Abates, capturas e drops, inclusive da Outland
 - Bônus de XP ativos e quanto tempo falta
 - Estoque de bolas e para quantos dias dá

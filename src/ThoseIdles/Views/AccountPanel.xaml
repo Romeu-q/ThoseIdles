@@ -168,7 +168,7 @@
                         <local:CartaoRam HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12" />
                     </ScrollViewer>
                     <TextBlock Visibility="Collapsed" Text="{Binding StatusDetail}" />
-                    <ContentPresenter Content="{Binding Session.WebView}" />
+                    <ContentPresenter x:Name="Pagina" Content="{Binding Session.WebView, NotifyOnTargetUpdated=True}" TargetUpdated="OnPaginaTrocada" />
                 </Grid>
 
                 <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"

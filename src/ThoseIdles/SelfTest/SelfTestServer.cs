@@ -280,6 +280,11 @@ public sealed class SelfTestServer : IDisposable
             }
             return false;
         }
+        if (type == "pvp.mensal")
+        {
+            await Send("""{"t":"pvpMensal","mes":"2026-12","partidasMin":10,"faixas":[{"de":1,"ate":100,"porPosicao":900},{"de":101,"ate":500,"porPosicao":120},{"de":501,"ate":2000,"porPosicao":30}],"eu":{"pos":351,"vaga":347,"pontos":1284,"validas":42,"motivo":null},"tabela":{"pagina":0,"total":0,"linhas":[]}}""");
+            return false;
+        }
         if (type == "ping")
         {
             Interlocked.Increment(ref _pings);

@@ -178,6 +178,36 @@
                 </UniformGrid>
             </Border>
 
+            <!-- PvP: pontos da temporada e o ranking do mês (o que premia do 1º ao 2000º) -->
+            <Border Margin="0,8,0,0" Background="{StaticResource Background}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                <StackPanel>
+                    <UniformGrid Columns="3">
+                        <StackPanel ToolTip="{Binding PvpPontosDica}">
+                            <TextBlock Style="{StaticResource Rotulo}" Text="Pontos PvP" />
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding PvpPontosTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" Foreground="{StaticResource TextPrimary}" />
+                        </StackPanel>
+                        <StackPanel ToolTip="Pontos que valem para o ranking do mês">
+                            <TextBlock Style="{StaticResource Rotulo}" Text="Pontos no mês" />
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding PvpMesPontosTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left" Foreground="{StaticResource TextPrimary}" />
+                        </StackPanel>
+                        <StackPanel ToolTip="Sua posição na premiação mensal do PvP, que vai do 1º ao 2.000º. Atualiza a cada 10 minutos.">
+                            <TextBlock Style="{StaticResource Rotulo}" Text="Colocação no mês" />
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding PvpMesVagaTexto, NotifyOnTargetUpdated=True}" local:Transicoes.Pular="True" HorizontalAlignment="Left">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PvpMesPremiado}" Value="True"><Setter Property="Foreground" Value="{StaticResource AccentGold}" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </UniformGrid>
+                    <TextBlock Text="{Binding PvpMesDetalhe}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <!-- Avisos da conta (sem bolas, parada, bônus acabando…) -->
             <ItemsControl ItemsSource="{Binding AvisosConta}" Margin="0,8,0,0">
                 <ItemsControl.ItemTemplate>

@@ -224,3 +224,12 @@ Rodar/ver a tela só no Windows.
 - `captcha.pedir`: `BrowserSession.Verificacao.cs` sai do modo econômico e espera a pessoa. NUNCA responder pelo usuário.
 - Montador PvP: alcance por espécie vem de `/shared/alcances-pvp.mjs` (antes só pela conta dos atributos).
 - `StartAsync`: abertura da página com limite de 60 s e nova tentativa (o WebView2 travou 1 vez no autoteste ao reabrir logo após fechar).
+
+## 23. PvP no Painel (4.1.5)
+- `BrowserSession.Pvp.cs`: pede `pvp.mensal` (página 0) a cada 10 min e lê `eu` da resposta `pvpMensal`. `vaga` = colocação premiada; `pos` conta
+  também quem não concorre, não usar. Com a página aberta, quem pede é o `conta-relay.js` (nunca com a tela do ranking aberta).
+- Pontos da temporada continuam vindo do Tracker (`PvpRankService`).
+- Trava ao reabrir a conta com o Painel na frente: a grade recolhida não refazia o layout e o WebView2 ficava sem janela.
+  Correção em `AccountPanel.OnPaginaTrocada` (`ApplyTemplate`); o teste das regras reproduz o caso.
+- Venda (jogo 1.595.14): vale o nível de captura da espécie; no Safari, `nivelAoCapturarSafari` do evento, não o dobro.
+- Saiu o botão "Copiar para o Claude"; o relatório continua em `jogo-novidades.txt`.

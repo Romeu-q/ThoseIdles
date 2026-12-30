@@ -137,7 +137,7 @@ XP/h, abates/h, capturas, shinies); e cinco abas:
 
 **Ouro da sessão:** soma o ouro dos abates **e o valor de venda (estimado) dos Pokémon capturados**, com a conta do jogo: valor da espécie × (1 + Nv/50, até o Nv 100) × qualidade × 10 se shiny. O Resumo mostra quanto disso veio das capturas.
 
-**Novidades do jogo:** a cada 6 horas o ThoseIdles confere se o PokeIdle lançou versão nova (pela mesma lista de novidades que o jogo mostra: `/shared/aviso-jogo.mjs`, com os textos em `/i18n.mjs`). Quando lança, ele renova os dados do jogo que guarda (catálogo de espécies e valores de venda), mostra uma faixa com a versão e abre o changelog em **Ver novidades**, apontando **o que pode ter afetado o app**: os assuntos do changelog que o ThoseIdles usa (Market, Outland, hunts, Centro, automações…), as regras do jogo que o app copia e mudaram (valor de venda, tiers da Outland) e campos que o servidor parou de mandar. O botão **Copiar para o Claude** copia tudo para colar numa conversa e pedir a adaptação. O app não muda o próprio código sozinho.
+**Novidades do jogo:** a cada 6 horas o ThoseIdles confere se o PokeIdle lançou versão nova (pela mesma lista de novidades que o jogo mostra: `/shared/aviso-jogo.mjs`, com os textos em `/i18n.mjs`). Quando lança, ele renova os dados do jogo que guarda (catálogo de espécies e valores de venda), mostra uma faixa com a versão e abre o changelog em **Ver novidades**, apontando **o que pode ter afetado o app**: os assuntos do changelog que o ThoseIdles usa (Market, Outland, hunts, Centro, automações…), as regras do jogo que o app copia e mudaram (valor de venda, tiers da Outland) e campos que o servidor parou de mandar. O app não muda o próprio código sozinho.
 
 **Visual:** tema escuro único, com cartões e números animados. Shiny, drop raro e nível novo soltam confete no cartão da conta. **Reduzir animações**, em Configurações → Geral, desliga os movimentos.
 
@@ -163,6 +163,8 @@ O **Painel** mostra um cartão por conta, com as contas rodando por trás. O app
 - progresso do nível do treinador e do Pokémon, com a previsão do próximo nível;
 - **XP/h e ouro/h**, com mini-gráfico, e o bônus de XP somado (VIP, lives, evento, guild…);
 - o que a sessão rendeu: ouro, autovenda, XP, abates, **shinies vistos** e **shinies capturados**;
+- **PvP:** pontos da temporada, pontos do mês e a colocação na premiação mensal (1º ao 2.000º), com o prêmio de agora ou o
+  que falta para entrar. O app só consulta o ranking, no máximo a cada 10 minutos;
 - pokébolas, drops da sessão e os **drops da Outland**, que ficam guardados entre as sessões.
 
 As taxas por hora contam desde que a conta entrou na hunt de agora. **Resetar sessão** zera os números da sessão; o total do dia

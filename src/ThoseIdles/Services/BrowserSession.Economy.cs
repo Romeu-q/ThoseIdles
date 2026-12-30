@@ -113,6 +113,7 @@ public sealed partial class BrowserSession
         eco.StateChanged += OnEconomyStateChanged;
         eco.TokenRenewed += OnEconomyTokenRenewed;
         eco.VerificacaoPedida += OnVerificacaoPedida;
+        eco.PvpMensalRecebido = ReceberPvpMensal;
         eco.Stats = _pageStats; // o mesmo contador da página: entrar no modo leve não zera a sessão
         _eco = eco;
         LigarStats();

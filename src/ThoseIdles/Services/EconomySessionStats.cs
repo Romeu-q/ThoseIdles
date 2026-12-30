@@ -304,7 +304,7 @@ public sealed class EconomySessionStats
                         break;
                     case "capturado":
                         Capturas++;
-                        if (e.TryGetProperty("pokemon", out var pv) && pv.ValueKind == JsonValueKind.Object && ValorDeVenda.Preco(pv) is { } venda)
+                        if (e.TryGetProperty("pokemon", out var pv) && pv.ValueKind == JsonValueKind.Object && ValorDeVenda.Preco(pv, Num(e, "nivelAoCapturarSafari") is { } base_ ? (int)base_ : null) is { } venda)
                         {
                             Ouro += venda; OuroHunt += venda; OuroCapturas += venda;
                         }

@@ -83,6 +83,9 @@ public sealed partial class BrowserSession
                     _pageStats.LerBolas(root);
                     _pageGame.Apply(root);
                     break;
+                case "pvpMensal":
+                    ReceberPvpMensal(root);
+                    break;
                 case "batalha":
                     _pageStats.Somar(root);
                     _pageGame.Evento(root);

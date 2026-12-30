@@ -1031,6 +1031,36 @@ public sealed class SelfTestRunner
 
     private async Task RunSniperTestsAsync()
     {
+        await Test("PvP do mês no Painel: pontos e colocação, com a página aberta e no modo econômico", async () =>
+        {
+            var vm = (ThoseIdles.ViewModels.MainViewModel)_window.DataContext;
+            PvpMensal? L(string json) { using var d = JsonDocument.Parse(json); return PvpMensal.Ler(d.RootElement); }
+            var fora = L("""{"t":"pvpMensal","mes":"2026-12","eu":{"pos":9,"vaga":null,"pontos":50,"validas":3,"motivo":"partidas"}}""");
+            var leitura = fora is { Vaga: null, Validas: 3, PartidasMin: 10 } && L("""{"t":"pvpMensal","erro":true}""") is null && L("""{"t":"pvpMensal","mes":"2026-12","eu":null}""") is { Pontos: 0 };
+
+            var pag = _manager[1];
+            await pag.Core!.ExecuteScriptAsync("""window.__ws.send(JSON.stringify({ t: 'teste.eco', msg: {"t":"welcome","estado":{"cheio":true,"level":100,"nick":"x"}} }))""");
+            await WaitUntil(() => pag.Game.Recebeu, TimeSpan.FromSeconds(10));
+            await await _window.Dispatcher.InvokeAsync(() => pag.AtualizarPvpMensalAsync());
+            var pagina = await WaitUntil(() => pag.PvpMes is { Vaga: 347, Pontos: 1284, Premio: 120 }, TimeSpan.FromSeconds(10));
+
+            var eco = _manager[3];
+            await SetGameSession(eco, "rico3", "rico3tok", "disp-3333-abcd");
+            await await _window.Dispatcher.InvokeAsync(() => eco.EnterEconomyAsync());
+            await WaitUntil(() => eco.IsEconomy && eco.Status == SessionStatus.Connected && eco.Game.Recebeu, TimeSpan.FromSeconds(20));
+            await await _window.Dispatcher.InvokeAsync(() => eco.AtualizarPvpMensalAsync());
+            var leve = await WaitUntil(() => eco.PvpMes is { Vaga: 347 }, TimeSpan.FromSeconds(10));
+
+            var texto = await _window.Dispatcher.InvokeAsync(() => vm.Accounts.First(a => a.Slot == 1) is var c ? $"{c.PvpMesPontosTexto} | {c.PvpMesVagaTexto} | {c.PvpMesDetalhe}" : "");
+            await _window.Dispatcher.InvokeAsync(() => { vm.ResumoCompacto = false; vm.IsSummaryMode = true; });
+            await Task.Delay(1500);
+            await _window.Dispatcher.InvokeAsync(() => FotoDe((System.Windows.FrameworkElement)_window.FindName("ModoRamTela"), "foto-pvp.png"));
+            await await _window.Dispatcher.InvokeAsync(() => eco.ExitEconomyAsync());
+            await WaitUntil(() => eco.Core is not null && eco.Status == SessionStatus.Connected, TimeSpan.FromSeconds(60));
+            return leitura && pagina && leve && texto.StartsWith("1.284 | 347º")
+                ? Pass(texto)
+                : Fail($"leitura={leitura} pagina={pagina} leve={leve} texto={texto}");
+        });
         await Test("regras de 27/12/2026: nada automático vem ligado e a verificação de humano para a conta e abre o jogo", async () =>
         {
             var novo = new AppSettings(); var conta = new AccountSettings();
@@ -1040,8 +1070,19 @@ public sealed class SelfTestRunner
             await SetGameSession(s, "rico2", "rico2tok", "disp-2222-abcd");
             await await _window.Dispatcher.InvokeAsync(() => s.EnterEconomyAsync());
             var leve = await WaitUntil(() => s.IsEconomy && s.Status == SessionStatus.Connected, TimeSpan.FromSeconds(20));
+            // Com o Painel aberto a grade fica recolhida e o WPF não refaz o layout dela: a página tem de abrir mesmo assim.
+            await _window.Dispatcher.InvokeAsync(() =>
+            {
+                ((ThoseIdles.ViewModels.MainViewModel)_window.DataContext).IsSummaryMode = true;
+                _window.UpdateLayout();
+                foreach (var painel in Visuais<AccountPanel>(_window))
+                    foreach (var filho in Visuais<System.Windows.Controls.ContentPresenter>(painel))
+                        for (DependencyObject? x = filho; x is not null and not SessionLayoutPanel; x = System.Windows.Media.VisualTreeHelper.GetParent(x)) (x as UIElement)?.InvalidateMeasure();
+            });
             await s.Economy!.EnviarAsync(new { t = "teste.eco", msg = new { t = "captcha.pedir" } });
-            var pediu = await WaitUntil(() => s.VerificacaoPendente && !s.IsEconomy && s.Core is not null && s.Status == SessionStatus.Connected, TimeSpan.FromSeconds(100));
+            var relogio = System.Diagnostics.Stopwatch.StartNew();
+            var pediu = await WaitUntil(() => s.VerificacaoPendente && !s.IsEconomy && s.Core is not null && s.Status == SessionStatus.Connected, TimeSpan.FromSeconds(20)); // menos que o limite de 60 s: não vale abrir só na segunda tentativa
+            LoggingService.Log.Info($"[autoteste] página reaberta em {relogio.Elapsed.TotalSeconds:0.0} s");
             // O Resumo avisa; o app espera a pessoa enquanto a janela do jogo está aberta e volta ao normal quando ela some.
             var aviso = SummaryBuilder.Build(new[] { s }, DailyTotals.Instance, 4).Alertas.Any(a => a.Texto.Contains("verificação de humano"));
             await await _window.Dispatcher.InvokeAsync(() => s.Core!.ExecuteScriptAsync("(()=>{const d=document.createElement('div');d.id='desafio-humano';document.body.append(d)})()"));
@@ -1665,7 +1706,7 @@ public sealed class SelfTestRunner
             var novaOk = rel is { MaisNova: { } n } && n.Aviso == ultima.Aviso && n.Itens.Count > 0 && rel.Novidades.Count == 1;
             var regraOk = rel?.Conferencias.Any(c => c.Contains("sell-value.mjs") && c.Contains("ValorDeVenda")) == true;
             var semRepetir = await GameUpdateWatcher.ChecarAsync() is null;
-            var txt = rel is null ? "" : GameUpdateWatcher.TextoParaClaude(rel);
+            var txt = rel is null ? "" : GameUpdateWatcher.TextoDoRelatorio(rel);
             var arquivo = File.Exists(Path.Combine(AppPaths.Root, "jogo-novidades.txt"));
 
             // Faixa na janela e a janela de novidades.
